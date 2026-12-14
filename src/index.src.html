@@ -357,7 +357,11 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .chip .av{width:22px;height:22px}
 .ttlink{display:flex;gap:12px;align-items:center}.ttlink .qr{width:132px;height:132px;flex:none}
 .ttl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}.ttl b{font:800 17px/1.1 var(--disp)}.ttl .muted{font-size:13px;line-height:1.3}
-.names2 .foot2{margin-top:auto;font-size:12.5px}
+.names2{align-items:flex-start}.names2 .back{width:54px;height:76px;opacity:.6;align-self:center;margin-top:6px}
+.p2row{display:flex;gap:8px}.p2row input{flex:1;min-width:0;font:600 18px Barlow,sans-serif;color:var(--ink);background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:8px 12px;min-height:46px;user-select:text;-webkit-user-select:text}
+.p2row .btn{flex:none;padding:0 12px}.ttp.wait{border-style:dashed;border-color:var(--mute)}.ttp.wait{width:100%;text-align:left;align-self:stretch}.ttp.wait .tw{display:flex;flex-direction:column;align-items:flex-start;min-width:0;margin-right:auto}.ttp.wait b{color:var(--ink);font-size:15px}.ttp.wait small{line-height:1.2}
+.tts{gap:5px;padding-top:8px;padding-bottom:8px}.tts h2{font-size:19px}.tts .field{gap:2px}.tts .ttp{min-height:42px;padding:3px 6px 3px 8px}.tts .p2row input,.tts .p2row .btn{min-height:42px}
+.tts .set2{gap:3px 10px}.tts .set2>div{gap:2px}.tts .step button{width:36px;height:34px}.tts .row .btn{min-height:42px}
 .fsplit{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:2px}.fsplit th{text-align:left;color:var(--mute);font-weight:600}.fsplit td{text-align:center;color:var(--mute)}
 .fsplit tr+tr td{font:700 15px var(--disp);color:var(--ink)}.fsplit th,.fsplit td{padding:4px 6px}.fsplit tr+tr{border-top:1px solid #ffffff1a}
 .clsum{display:flex;gap:8px}.clsum>div{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:10px;background:#0005}
@@ -441,7 +445,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.5
+   Kessel Sabacc Table Tracker v0.2.6
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -455,7 +459,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.5', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.6', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -573,29 +577,31 @@ function titleV(){
  </div><p class="ver foot">v${VERSION}</p></div>`;
 }
 function namesV(seat){
- const ol=ONLINE_OK;
- if(seat===1){   /* Player 2's own half: their name, or their profile linked from their own phone */
-  const S=tt.set,s1=S.seats[1],k=S.link,me=net.profile&&net.profile.pid;
+ const ol=ONLINE_OK, S=tt.set, s1=S.seats[1], k=S.link;
+ if(seat===1){   /* Player 2's half: shows their link code to scan, or who they are once set */
   let body;
-  if(s1)body=`<div class="ttp" style="--oc:${setupColour(1)}">${avatarIc(s1)}<b>${esc(s1.name)}</b><small>Linked</small><button class="btn sm ghost" data-a="tt-unlink">Unlink</button></div>
+  if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
+   <div class="ttl"><b>${k.tname?`${esc(k.tname)}, Check Your Phone`:'Scan with Your Phone'}</b><span class="muted">${k.tname?'Confirm the request on your phone, or scan this code.':'Or tap Join a Game on your phone and enter:'}</span>${codeChip(k.code)}</div></div>`;
+  else if(s1)body=`<div class="ttp" style="--oc:${setupColour(1)}">${avatarIc(s1)}<b>${esc(s1.name)}</b><small>Linked</small></div>
    <p class="muted">This night counts towards ${esc(s1.name)}’s stats.</p>`;
-  else if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
-   <div class="ttl"><b>${k.tname?`Waiting for ${esc(k.tname)}`:'Scan with Your Phone'}</b><span class="muted">${k.tname?'Confirm on your phone, or scan this code.':'Or tap Join a Game on your phone and enter:'}</span>${codeChip(k.code)}
-   <button class="btn sm ghost" data-a="tt-cancel">Cancel</button></div></div>`;
-  else{const rec=ol?opps.filter(o=>o.pid!==me):[];
-   body=`<label class="field"><span>Name</span><input data-name="1" value="${esc(draft.names[1]||'')}" maxlength="16" placeholder="Player 2" autocomplete="off" enterkeyhint="done"></label>
-   ${ol?`<button class="btn" data-a="tt-link">${icon('user','bi')}Link My Profile</button>
-   ${rec.length?`<div class="recent"><span>Recent</span>${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`
-    :'<p class="muted">Link your profile with your own phone to keep this night in your stats.</p>'}`:''}`}
-  return `<div class="pane names2"><h2>Player 2</h2>${body}<p class="muted foot2">Player 1 confirms the players and settings on the other side.</p></div>`;
+  else body=`<p class="muted">Player 1 is setting up the table.${ol?' If they link your profile, a code for you to scan appears here.':''}</p>${icon('back','back')}`;
+  return `<div class="pane names2"><h2>Player 2</h2>${body}</div>`;
  }
  const s=draft.settings,p0=ttMe();
  const p1=p0?`<div class="field"><span>Player 1 (you, bottom)</span><div class="ttp" style="--oc:${setupColour(0)}">${avatarIc(p0)}<b>${esc(p0.name)}</b><small>Your profile</small><button class="btn sm ghost" data-a="tt-guest">Play as Guest</button></div></div>`
   :`<div class="field"><span>Player 1 (you, bottom)${ol&&net.profile?' <button class="lnk" data-a="tt-guest">Use My Profile</button>':''}</span><input data-name="0" value="${esc(draft.names[0]||'')}" maxlength="16" placeholder="Player 1" autocomplete="off" enterkeyhint="done"></div>`;
+ const p2=s1?`<div class="ttp" style="--oc:${setupColour(1)}">${avatarIc(s1)}<b>${esc(s1.name)}</b><small>Linked</small><button class="btn sm ghost" data-a="tt-unlink">Unlink</button></div>`
+  :k?`<div class="ttp wait"><span class="tw"><b>${k.tname?`Waiting for ${esc(k.tname)}`:'Waiting for Player 2'}</b><small>${k.tname?'to confirm on their phone':'to scan the code on their side'}</small></span><button class="btn sm ghost" data-a="tt-cancel">Cancel</button></div>`
+  :`<div class="p2row"><input data-name="1" value="${esc(draft.names[1]||'')}" maxlength="16" placeholder="Add Player 2" autocomplete="off" enterkeyhint="done">${ol?`<button class="btn" data-a="tt-pick">${icon('user','bi')}Link Player 2</button>`:''}</div>`;
  const stp=(k,label,val)=>`<div><span>${label}</span><span class="step"><button data-a="step" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="step" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`;
- return `<div class="pane"><h2>Who’s Playing?</h2>${p1}
+ const pick=S.pick&&!k&&!s1?(()=>{const me=net.profile&&net.profile.pid,rec=opps.filter(o=>o.pid!==me);
+  return `<div class="ov"><div class="sheet"><h3>Link Player 2</h3>
+  <p class="muted">${rec.length?'Tap someone you’ve played before to send a request to their phone, or show a code on their side for them to scan.':'Show a code on Player 2’s side. They scan it with their own phone and confirm, and this night counts towards their stats.'}</p>
+  ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
+  <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
+ return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2 (top)</span>${p2}</div>
  <div class="set2">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Tokens Each',s.tokens)}</div>
- <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names" ${tt.set.link?'disabled':''}>Confirm Players</button></div></div>`;
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){
  const g=st.game,r=g.coin,spinning=r!=null&&Date.now()-flipAt<1700;

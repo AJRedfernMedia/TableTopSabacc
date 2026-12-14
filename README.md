@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.5. Two ways to play:
+**Current version:** v0.2.6. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -37,12 +37,12 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 ## Table Top stats (v0.2.5)
 
 - **Player 1** is the phone's profile, unless they choose **Play as Guest**.
-- **Player 2** taps **Link My Profile** on their half and scans the QR code with their own phone, or enters the 6 symbols under Join a Game, then confirms. Remembered players appear under **Recent**: tapping one sends a request that they confirm on their phone.
+- **Player 2** is set up from Player 1's side: type a name to add them, or tap **Link Player 2**. Linking shows a QR code on Player 2's half, which they scan with their own phone (or enter the 6 symbols under Join a Game) and confirm. Remembered players are listed too: tapping one sends a request that they confirm on their phone.
 - Nobody can add a night to someone else's profile without that person confirming on their own phone.
 - The phone keeps every move of the night and sends them after each round (or later, if there is no signal). The server replays them with the same rules engine before adding the stats, and each round, game and night counts once.
 - Table Top results go into the same totals as online games, with a Table Top and Online breakdown on the Profile screen.
 - **New Night** keeps the same players linked.
-- **Claim This Game**: a guest's half of the final screen can show a QR code and an 8-character code. Scanning it (or entering it under Profile) within 24 hours adds that night to their profile.
+- **Claim This Game**: a guest's half (including a Player 2 added by name) of the final screen can show a QR code and an 8-character code. Scanning it (or entering it under Profile) within 24 hours adds that night to their profile.
 
 ## Admin portal (v0.2.1)
 

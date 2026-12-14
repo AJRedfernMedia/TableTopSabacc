@@ -257,11 +257,11 @@ function lobbyV(){
    The phone keeps the night's moves and sends them after each round; the server
    replays them to count the stats. A guest can claim a finished night later. */
 const TTKEY='kessel-sabacc-tt'+SLOT, OPPKEY='kessel-sabacc-opponents'+SLOT;
-const freshSet=()=>({gid:null,as:null,seats:[null,null],link:null,from:null});
+const freshSet=()=>({gid:null,as:null,seats:[null,null],link:null,from:null,pick:false});
 const tt=Object.assign({guest0:false,night:{gid:null,as:null,from:null,log:[],dirty:false},set:freshSet()},loadJSON(TTKEY)||{});
-tt.set.link=null;
+tt.set.link=null;tt.set.pick=false;
 let opps=loadJSON(OPPKEY)||[];
-const saveTT=()=>saveJSON(TTKEY,{guest0:tt.guest0,night:tt.night,set:Object.assign({},tt.set,{link:null})});
+const saveTT=()=>saveJSON(TTKEY,{guest0:tt.guest0,night:tt.night,set:Object.assign({},tt.set,{link:null,pick:false})});
 const ttMini=p=>p&&{pid:p.pid,name:p.name,colour:p.colour,avatar:p.avatar||null};
 const linkUrl=(k,code)=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set(k,code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 /* Player 1 on this phone: the profile, unless they chose to play as a guest */
@@ -616,7 +616,9 @@ function onlineHandle(a,el,seat,u){
  case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
  case 'as-done':net.as=null;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
- case 'tt-link':ttLink(el.dataset.pid||null);return false;
+ case 'tt-pick':tt.set.pick=true;break;
+ case 'tt-pick-x':tt.set.pick=false;break;
+ case 'tt-link':tt.set.pick=false;ttLink(el.dataset.pid||null);return false;
  case 'tt-cancel':case 'tt-unlink':ttUnlink();break;
  case 'tt-claim':ttClaim(seat);return false;
  case 'lk-yes':{const k=net.link;if(!k||net.busy)return false;net.seen.add(k.code);busy(true);

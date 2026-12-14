@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.3. Two ways to play:
+**Current version:** v0.2.4. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -26,7 +26,7 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Lobby**: the host sets the seat order (drag or arrows), removes players and changes settings before starting.
 - **Privacy**: the server only ever sends a phone its own Shift Tokens and hand. Everyone else's stay hidden until played or revealed.
 - **During play**: a "Your turn" alert with an optional sound and buzz, a strip showing every other player, and a Table tab for the whole table.
-- **Someone's phone dies**: the host or table screen can give them random tokens, Draw or Stand for them, or enter their hand. Their Shift Tokens are never shown. They can rejoin from the start screen at any time.
+- **Someone's phone dies**: the host (a player's phone or the Table Screen, if it is hosting) can give them random tokens, Stand for them (Draw too, if the admin allows it), or enter their hand. Their Shift Tokens are never shown. They can rejoin from the start screen at any time.
 - **Host handover**: the host can hand over, and anyone can take over if the host has been offline for 45 seconds. Only the host can undo.
 - Three or more players use all 16 Shift Tokens; targeted tokens ask who to target.
 - **Table screens** need no player profile: a phone or tablet can host or join as the table screen with just the code.

@@ -363,11 +363,15 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .seatc{display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--oc) 55%,transparent);background:color-mix(in srgb,var(--oc) 9%,#0006);min-width:0}
 .seatc.on{border-color:var(--oc);box-shadow:0 0 14px -4px var(--oc);background:color-mix(in srgb,var(--oc) 18%,#0006)}
 .seatc.out{opacity:.5}.seatc.won{border-width:3px}
-.sct{display:flex;align-items:center;gap:6px;min-width:0}.sct b{color:var(--oc);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}.sct .dot{margin-left:auto}
+.sct{display:flex;align-items:center;gap:9px;min-width:0}.sct b{color:var(--oc);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}.sct .dot{margin-left:auto}
 .sct b small{color:var(--mute);font-weight:500}
 /* the dealer tag: a solid light label, so it reads apart from the coloured name */
-.dtag{flex:none;font:800 10.5px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;padding:4px 7px 3px;border-radius:6px;background:var(--ink);color:#06262b;box-shadow:0 0 0 1.5px var(--oc)}
-#app.wide .seats .dtag{font-size:12.5px;padding:5px 9px 4px}
+.dtag{flex:none;font:800 10.5px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px 3px;border-radius:6px;background:var(--oc);color:#151208;margin-left:4px}
+#app.wide .seats .dtag{font-size:12.5px;padding:5px 10px 4px}
+.btn.rejoin{flex-direction:column;gap:6px;padding:10px 16px;min-height:0}
+.codechip{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px 5px;border-radius:10px;background:#06262b;border:1px solid #ffffff2e}
+.codechip .code{gap:5px}.codechip .code svg{width:20px;height:20px}
+.cct{font:700 12px/1 var(--disp);letter-spacing:.25em;color:var(--mute);padding-left:.25em}
 .scs{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seatc.on .scs{color:var(--oc);font-weight:600}
 .scr{display:flex;align-items:center;gap:8px;min-height:16px}
 .scp{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:var(--mute)}
@@ -494,7 +498,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.3
+   Kessel Sabacc Table Tracker v0.2.4
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -508,7 +512,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.3', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.4', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /* ============================================================
@@ -900,7 +904,7 @@ function titleV(){
   <g transform="rotate(12 100 70)"><rect x="70" y="18" width="56" height="84" rx="8" fill="#e0525a"/><rect x="76" y="24" width="44" height="72" rx="5" fill="none" stroke="#5c1418" stroke-width="2"/><circle cx="98" cy="60" r="13" fill="none" stroke="#5c1418" stroke-width="4"/></g>
  </svg>
  <h1>Kessel Sabacc</h1><p class="muted">Table tracker for turns, Shift Tokens and credits</p>
- ${sv&&sv.code?`<button class="btn primary big" data-a="rejoin">Rejoin Game <small>${codeIcons(sv.code,'ci')}</small></button>`:''}
+ ${sv&&sv.code?`<button class="btn primary big rejoin" data-a="rejoin"><span>Rejoin Game</span>${codeChip(sv.code)}</button>`:''}
  <div class="modes">
   <button class="mode" data-a="play">${icon('back','mi')}<b>Table Top</b><span>Two players share one phone</span></button>
   <button class="mode" data-a="go-host">${icon('v-sylop','mi')}<b>Host a Game</b><span>2 to 6 players, own phones</span></button>
@@ -1233,7 +1237,7 @@ function useView(v){
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
- if(v.state){st=v.state;if(net.as!=null&&!((v.me.host||v.me.role==='table')&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ if(v.state){st=v.state;if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
 }
@@ -1311,11 +1315,15 @@ async function rejoin(quiet){
 
 /* ---------- small pieces ---------- */
 const codeIcons=(code,cls='')=>`<span class="code ${cls}" aria-label="Code ${esc(code)}">${[...code].map(c=>icon('v-'+(CODE_SYM[c]||c))).join('')}</span>`;
+/* the code on a coloured button: symbols on a dark panel so every colour shows, with the letters underneath */
+const codeChip=code=>`<span class="codechip">${codeIcons(code,'ci')}<span class="cct">${esc(code)}</span></span>`;
 const avatarIc=(m,cls='av')=>m&&m.avatar?icon(m.avatar,cls):`<span class="${cls} ini">${esc((m&&m.name||'?').slice(0,1).toUpperCase())}</span>`;
 const memberOf=i=>net.view&&net.view.members.find(m=>m.seat===i);
 const helper=()=>mode==='online'&&net.view&&(net.view.me.host||net.view.me.role==='table');
 const isAbsent=i=>mode==='online'&&net.view&&net.view.absent.includes(i);
 const helperFor=i=>helper()&&isAbsent(i);
+/* playing for an offline player is for the host only, whether the host is a player's phone or the Table Screen */
+const canProxy=()=>mode==='online'&&net.view&&net.view.me.host;
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
 function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Tokens Each',s.tokens,act)}</div>`}
@@ -1452,7 +1460,7 @@ function seatCard(i,big){
  const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'';
  const pot=q.inv?(q.inv<=4?'<i></i>'.repeat(q.inv):`<i></i><em>×${q.inv}</em>`):'';
  const r=g.results&&g.results.rows.find(x=>x.i===i);
- const canAct=big&&helper()&&off&&proxyNeeded(i);
+ const canAct=big&&canProxy()&&off&&proxyNeeded(i);
  return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>

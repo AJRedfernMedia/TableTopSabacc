@@ -143,13 +143,15 @@ async def main():
                 await pg.wait_for_timeout(300)
             await settle(pages)
             await shot(table, "13-table-absent")
-            await table.click(f"[data-a=as][data-i='{away}']"); await table.wait_for_timeout(300)
-            await shot(table, "14-table-proxy")
+            print("non-host table screen can play for others:", await table.locator("[data-a=as]").count() > 0)
+            await host.click("[data-a=view-tab][data-t=table]"); await host.wait_for_timeout(300)
+            await host.click(f"[data-a=as][data-i='{away}']"); await host.wait_for_timeout(300)
+            await shot(host, "14-host-proxy")
             h = hands[away]
-            for fam, c in zip(("sand", "blood"), h): await table.click(f"[data-a=card][data-f={fam}][data-v='{c}']"); await table.wait_for_timeout(400)
-            if "imp" in h and not (await state(table))["game"]["fx"]["fraud"]:
-                await table.click("[data-a=roll]"); await table.wait_for_timeout(1000); await table.click("[data-a=die] >> nth=1")
-            await table.click("[data-a=lock]"); await settle(pages, 2600)
+            for fam, c in zip(("sand", "blood"), h): await host.click(f"[data-a=card][data-f={fam}][data-v='{c}']"); await host.wait_for_timeout(400)
+            if "imp" in h and not (await state(host))["game"]["fx"]["fraud"]:
+                await host.click("[data-a=roll]"); await host.wait_for_timeout(1000); await host.click("[data-a=die] >> nth=1")
+            await host.click("[data-a=lock]"); await settle(pages, 2600)
             g = (await state(host))["game"]
             print("results", [(r["i"], r["e"]["label"], r["win"]) for r in g["results"]["rows"]])
             await shot(host, "15-results"); await shot(table, "15-table-results")

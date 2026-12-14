@@ -363,11 +363,15 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .seatc{display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--oc) 55%,transparent);background:color-mix(in srgb,var(--oc) 9%,#0006);min-width:0}
 .seatc.on{border-color:var(--oc);box-shadow:0 0 14px -4px var(--oc);background:color-mix(in srgb,var(--oc) 18%,#0006)}
 .seatc.out{opacity:.5}.seatc.won{border-width:3px}
-.sct{display:flex;align-items:center;gap:6px;min-width:0}.sct b{color:var(--oc);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}.sct .dot{margin-left:auto}
+.sct{display:flex;align-items:center;gap:9px;min-width:0}.sct b{color:var(--oc);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}.sct .dot{margin-left:auto}
 .sct b small{color:var(--mute);font-weight:500}
 /* the dealer tag: a solid light label, so it reads apart from the coloured name */
-.dtag{flex:none;font:800 10.5px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;padding:4px 7px 3px;border-radius:6px;background:var(--ink);color:#06262b;box-shadow:0 0 0 1.5px var(--oc)}
-#app.wide .seats .dtag{font-size:12.5px;padding:5px 9px 4px}
+.dtag{flex:none;font:800 10.5px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px 3px;border-radius:6px;background:var(--oc);color:#151208;margin-left:4px}
+#app.wide .seats .dtag{font-size:12.5px;padding:5px 10px 4px}
+.btn.rejoin{flex-direction:column;gap:6px;padding:10px 16px;min-height:0}
+.codechip{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px 5px;border-radius:10px;background:#06262b;border:1px solid #ffffff2e}
+.codechip .code{gap:5px}.codechip .code svg{width:20px;height:20px}
+.cct{font:700 12px/1 var(--disp);letter-spacing:.25em;color:var(--mute);padding-left:.25em}
 .scs{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seatc.on .scs{color:var(--oc);font-weight:600}
 .scr{display:flex;align-items:center;gap:8px;min-height:16px}
 .scp{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:var(--mute)}
@@ -419,7 +423,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.3
+   Kessel Sabacc Table Tracker v0.2.4
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -433,7 +437,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.3', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.4', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -540,7 +544,7 @@ function titleV(){
   <g transform="rotate(12 100 70)"><rect x="70" y="18" width="56" height="84" rx="8" fill="#e0525a"/><rect x="76" y="24" width="44" height="72" rx="5" fill="none" stroke="#5c1418" stroke-width="2"/><circle cx="98" cy="60" r="13" fill="none" stroke="#5c1418" stroke-width="4"/></g>
  </svg>
  <h1>Kessel Sabacc</h1><p class="muted">Table tracker for turns, Shift Tokens and credits</p>
- ${sv&&sv.code?`<button class="btn primary big" data-a="rejoin">Rejoin Game <small>${codeIcons(sv.code,'ci')}</small></button>`:''}
+ ${sv&&sv.code?`<button class="btn primary big rejoin" data-a="rejoin"><span>Rejoin Game</span>${codeChip(sv.code)}</button>`:''}
  <div class="modes">
   <button class="mode" data-a="play">${icon('back','mi')}<b>Table Top</b><span>Two players share one phone</span></button>
   <button class="mode" data-a="go-host">${icon('v-sylop','mi')}<b>Host a Game</b><span>2 to 6 players, own phones</span></button>

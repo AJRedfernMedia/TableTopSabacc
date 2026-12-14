@@ -95,14 +95,14 @@ function createCore(store,E,opts={}){
   const pres=await store.presence(row.id), t=now();
   const online=pid=>t-(pres[pid]||0)<ONLINE_MS;
   const st=row.state, mySeat=seatOf(row,me.id), mem=member(row,me.id), host=isHost(row,me.id);
-  const helper=host||(mem&&mem.role==='table');
+  /* only the host may play for an offline player, so only the host is sent that player's hand */
   let state=null, absent=[];
   if(st){
    state=E.mergeView(E.publicView(st),E.privateView(st,mySeat));
    absent=st.players.map((p,i)=>online(p.pid)?-1:i).filter(i=>i>=0&&i!==mySeat);
-   /* a host or Table Screen entering cards for an absent player needs that player's hand, never their tokens */
+   /* the host entering cards for an absent player needs that player's hand, never their tokens */
    const g=st.game;
-   if(helper&&g&&g.phase==='reveal'&&!g.results)absent.forEach(i=>{if(g.ps[i].hand)state.game.ps[i].hand=E.clone(g.ps[i].hand)});
+   if(host&&g&&g.phase==='reveal'&&!g.results)absent.forEach(i=>{if(g.ps[i].hand)state.game.ps[i].hand=E.clone(g.ps[i].hand)});
   }
   return {session:{id:row.id,code:row.code,status:row.status,host:row.host,hostOnline:online(row.host),settings:row.settings,version:row.version},
    me:{pid:me.id,role:mem?mem.role:null,seat:mySeat,host},
@@ -274,7 +274,7 @@ function createCore(store,E,opts={}){
     if(SEATED.has(type)){
      if(Number.isInteger(a0.seat)&&a0.seat!==mine){
       if(!st.players[a0.seat])fail('No such player.');
-      if(!helper)fail('Only the host or the Table Screen can play for someone else.',403);
+      if(!host)fail('Only the host can play for someone else.',403);
       if(!off(a0.seat))fail(`${st.players[a0.seat].name} is online, so they need to do this themselves.`,409);
       if(!PROXY_OK.has(type))fail('Shift Tokens can only be played by their owner.',403);
       if(type==='DRAW'&&!(await site()).play.proxyDraw)fail('Only Stand is allowed when playing for someone who is offline.',403);

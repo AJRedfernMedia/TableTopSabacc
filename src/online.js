@@ -39,7 +39,7 @@ function useView(v){
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
- if(v.state){st=v.state;if(net.as!=null&&!((v.me.host||v.me.role==='table')&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ if(v.state){st=v.state;if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
 }
@@ -117,11 +117,15 @@ async function rejoin(quiet){
 
 /* ---------- small pieces ---------- */
 const codeIcons=(code,cls='')=>`<span class="code ${cls}" aria-label="Code ${esc(code)}">${[...code].map(c=>icon('v-'+(CODE_SYM[c]||c))).join('')}</span>`;
+/* the code on a coloured button: symbols on a dark panel so every colour shows, with the letters underneath */
+const codeChip=code=>`<span class="codechip">${codeIcons(code,'ci')}<span class="cct">${esc(code)}</span></span>`;
 const avatarIc=(m,cls='av')=>m&&m.avatar?icon(m.avatar,cls):`<span class="${cls} ini">${esc((m&&m.name||'?').slice(0,1).toUpperCase())}</span>`;
 const memberOf=i=>net.view&&net.view.members.find(m=>m.seat===i);
 const helper=()=>mode==='online'&&net.view&&(net.view.me.host||net.view.me.role==='table');
 const isAbsent=i=>mode==='online'&&net.view&&net.view.absent.includes(i);
 const helperFor=i=>helper()&&isAbsent(i);
+/* playing for an offline player is for the host only, whether the host is a player's phone or the Table Screen */
+const canProxy=()=>mode==='online'&&net.view&&net.view.me.host;
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
 function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Tokens Each',s.tokens,act)}</div>`}
@@ -258,7 +262,7 @@ function seatCard(i,big){
  const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'';
  const pot=q.inv?(q.inv<=4?'<i></i>'.repeat(q.inv):`<i></i><em>×${q.inv}</em>`):'';
  const r=g.results&&g.results.rows.find(x=>x.i===i);
- const canAct=big&&helper()&&off&&proxyNeeded(i);
+ const canAct=big&&canProxy()&&off&&proxyNeeded(i);
  return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>

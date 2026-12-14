@@ -260,7 +260,7 @@ function seatCard(i,big){
  const r=g.results&&g.results.rows.find(x=>x.i===i);
  const canAct=big&&helper()&&off&&proxyNeeded(i);
  return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
- <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dl" title="Dealer">D</span>':''}<span class="dot ${off?'off':''}"></span></div>
+ <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
  ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>`:''}

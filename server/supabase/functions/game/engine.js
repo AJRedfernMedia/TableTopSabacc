@@ -9,7 +9,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.1';
+const VERSION='0.2.2';
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],

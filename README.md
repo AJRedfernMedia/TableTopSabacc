@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.1. Two ways to play:
+**Current version:** v0.2.2. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -31,6 +31,8 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - Three or more players use all 16 Shift Tokens; targeted tokens ask who to target.
 - **Table screens** need no player profile: a phone or tablet can host or join as the table screen with just the code.
 - **Prime Sabacc and Cook the Books** in the same round: the one played last wins.
+- **Player names are unique** (ignoring capitals), so nobody appears twice in a game.
+- **Playing for an offline player** allows Stand only, unless the admin portal also allows Draw.
 
 ## Admin portal (v0.2.1)
 
@@ -39,7 +41,7 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Overview**: players, games being played, lobbies, last activity, days before the free server may pause, games and players for the last 8 weeks, and a CSV export of player stats.
 - **Players**: search, stats, a move code for someone who has lost access, rename, merge two profiles, reset stats, delete.
 - **Games**: open and recent games with who is online, end a game, change the host, remove someone from a lobby or a table screen.
-- **Site settings**: an announcement on the start screen, switching online play off for maintenance, and the default game settings.
+- **Site settings**: an announcement on the start screen, switching online play off for maintenance, the default game settings, and whether Draw is allowed when playing for an offline player.
 - **Admin log**: every change made in the portal.
 
 ## Files

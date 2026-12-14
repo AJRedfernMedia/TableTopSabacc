@@ -81,6 +81,7 @@ function createAdmin(store,E,core){
   },
   async 'player.rename'(req,admin){
    const p=await player(req.id), name=core.cleanName(req.name); if(!name)fail('Enter a name.');
+   const same=await store.findProfileByName(name); if(same&&same.id!==p.id)fail('That name is already taken. Try adding an initial, like “Sam R”.',409);
    await store.updateProfile(p.id,{name});
    await logIt(admin,'Renamed a player',{from:p.name,to:name});
    return {ok:true};
@@ -134,7 +135,7 @@ function createAdmin(store,E,core){
   async 'game.remove'(req,admin){
    const s=await session(req.id), m=s.members.find(x=>x.pid===req.pid);
    if(!m)fail('That person is not in this game.');
-   if(s.status!=='lobby'&&m.role==='player')fail('Players can’t be removed once the game has started. The host or table screen can play for them, or you can end the game.',409);
+   if(s.status!=='lobby'&&m.role==='player')fail('Players can’t be removed once the game has started. The host or Table Screen can play for them, or you can end the game.',409);
    const members=s.members.filter(x=>x.pid!==m.pid);
    const host=s.host===m.pid?((members.find(x=>x.role==='player')||members[0]||{}).pid||null):s.host;
    await bump(s,{members,host});
@@ -146,7 +147,7 @@ function createAdmin(store,E,core){
   async settings(){return core.site()},
   async 'settings.save'(req,admin){
    const a=req.announcement||{}, o=req.online||{};
-   const next={announcement:{on:!!a.on,text:str(a.text,240).trim()},online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{})};
+   const next={announcement:{on:!!a.on,text:str(a.text,240).trim()},online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw)}};
    if(next.announcement.on&&!next.announcement.text)fail('Write the announcement first, or switch it off.');
    for(const k in next)await store.setSetting(k,next[k]);
    await logIt(admin,'Changed site settings',next);

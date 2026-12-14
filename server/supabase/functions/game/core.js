@@ -18,7 +18,7 @@ const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW
 const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','ROLL','DIE','LOCK','UNLOCK']);
 const TABLE_WIDE=new Set(['FLIP','COIN_OK','DEALT','REVEAL','NEXT']);
 const HOST_ONLY=new Set(['NEW_GAME','END_NIGHT']);
-const SITE_DEFAULTS={announcement:{on:false,text:''},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3}};
+const SITE_DEFAULTS={announcement:{on:false,text:''},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false}};
 
 class GameError extends Error{constructor(message,status=400,code='bad'){super(message);this.status=status;this.code=code}}
 const fail=(m,s,c)=>{throw new GameError(m,s,c)};
@@ -53,7 +53,7 @@ function createCore(store,E,opts={}){
   if(a.i===0||a.i===1)b.i=a.i;
   return b;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults))}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw)}}}
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net)}});
@@ -100,7 +100,7 @@ function createCore(store,E,opts={}){
   if(st){
    state=E.mergeView(E.publicView(st),E.privateView(st,mySeat));
    absent=st.players.map((p,i)=>online(p.pid)?-1:i).filter(i=>i>=0&&i!==mySeat);
-   /* a host or table screen entering cards for an absent player needs that player's hand, never their tokens */
+   /* a host or Table Screen entering cards for an absent player needs that player's hand, never their tokens */
    const g=st.game;
    if(helper&&g&&g.phase==='reveal'&&!g.results)absent.forEach(i=>{if(g.ps[i].hand)state.game.ps[i].hand=E.clone(g.ps[i].hand)});
   }
@@ -129,7 +129,7 @@ function createCore(store,E,opts={}){
   fail('Could not make a game code. Try again.',503,'busy');
  }
  const memberFor=(p,role,row)=>{
-  if(p.kind==='table'){const n=row?row.members.filter(m=>m.table).length:0;return {pid:p.id,name:n?`Table screen ${n+1}`:'Table screen',colour:p.colour,avatar:null,role:'table',table:true}}
+  if(p.kind==='table'){const n=row?row.members.filter(m=>m.table).length:0;return {pid:p.id,name:n?`Table Screen ${n+1}`:'Table Screen',colour:p.colour,avatar:null,role:'table',table:true}}
   return {pid:p.id,name:p.name,colour:p.colour,avatar:p.avatar,role:role==='table'?'table':'player'}};
  const roleFor=(p,role)=>p.kind==='table'?'table':role==='table'?'table':'player';
  const players=row=>row.members.filter(m=>m.role==='player');
@@ -140,16 +140,19 @@ function createCore(store,E,opts={}){
 
  const ops={
   async 'profile.save'(req){
-   if(req.kind==='table'){   /* a table screen: an identity for the device, not a player, so no profile and no stats */
-    const key=newKey(); const p=await store.insertProfile({secret_hash:await sha(key),name:'Table screen',colour:E.COLOURS[2],avatar:null,kind:'table'});
+   if(req.kind==='table'){   /* a Table Screen: an identity for the device, not a player, so no profile and no stats */
+    const key=newKey(); const p=await store.insertProfile({secret_hash:await sha(key),name:'Table Screen',colour:E.COLOURS[2],avatar:null,kind:'table'});
     return {pid:p.id,key,profile:pubProfile(p)};
    }
    const name=cleanName(req.name); if(!name)fail('Enter a name.');
    const data={name,colour:cleanColour(req.colour),avatar:cleanAvatar(req.avatar)};
    let p=null; try{if(req.pid&&req.key)p=await auth(req)}catch(e){p=null}
    if(p&&p.kind==='table')p=null;
-   if(p){await store.updateProfile(p.id,data);return {profile:pubProfile(Object.assign(p,data))}}
-   const key=newKey(); p=await store.insertProfile(Object.assign({secret_hash:await sha(key),kind:'player'},data));
+   const same=store.findProfileByName?await store.findProfileByName(name):null;   /* names are unique, so nobody shows up twice in a game */
+   if(same&&(!p||same.id!==p.id))fail('That name is already taken. Try adding an initial, like “Sam R”.',409,'name');
+   const taken=e=>{if(e&&e.code==='23505')fail('That name is already taken. Try adding an initial, like “Sam R”.',409,'name');throw e};
+   if(p){await store.updateProfile(p.id,data).catch(taken);return {profile:pubProfile(Object.assign(p,data))}}
+   const key=newKey(); p=await store.insertProfile(Object.assign({secret_hash:await sha(key),kind:'player'},data)).catch(taken);
    return {pid:p.id,key,profile:pubProfile(p)};
   },
   async 'profile.get'(req,me){return {profile:pubProfile(me)}},
@@ -185,7 +188,7 @@ function createCore(store,E,opts={}){
    const row=await mutate(found.id,null,next=>{
     const m=member(next,me.id);
     if(m){if(next.status==='lobby'&&m.role!==role){if(role==='player'&&players(next).length>=MAX_PLAYERS)fail('This game already has 6 players.');m.role=role;if(role==='player')m.colour=freeColour(next,me.id,m.colour);return}return false}
-    if(next.status!=='lobby'&&role==='player')fail('This game has already started. You can join as the table screen to watch.',409,'started');
+    if(next.status!=='lobby'&&role==='player')fail('This game has already started. You can join as the Table Screen to watch.',409,'started');
     if(role==='player'&&players(next).length>=MAX_PLAYERS)fail('This game already has 6 players.',409,'full');
     const nm=memberFor(me,role,next); if(role==='player')nm.colour=freeColour(next,me.id,nm.colour);
     next.members.push(nm);
@@ -271,9 +274,10 @@ function createCore(store,E,opts={}){
     if(SEATED.has(type)){
      if(Number.isInteger(a0.seat)&&a0.seat!==mine){
       if(!st.players[a0.seat])fail('No such player.');
-      if(!helper)fail('Only the host or the table screen can play for someone else.',403);
+      if(!helper)fail('Only the host or the Table Screen can play for someone else.',403);
       if(!off(a0.seat))fail(`${st.players[a0.seat].name} is online, so they need to do this themselves.`,409);
       if(!PROXY_OK.has(type))fail('Shift Tokens can only be played by their owner.',403);
+      if(type==='DRAW'&&!(await site()).play.proxyDraw)fail('Only Stand is allowed when playing for someone who is offline.',403);
       seat=a0.seat;
      }else{if(mine<0)fail('You are not playing in this game.',403);seat=mine}
     }
@@ -345,6 +349,7 @@ function memoryStore(){
   async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null},d);profiles.set(p.id,p);return c(p)},
   async updateProfile(i,d){Object.assign(profiles.get(i),d)},
   async findProfileByMove(h){for(const p of profiles.values())if(p.move_hash===h)return c(p);return null},
+  async findProfileByName(n){const l=String(n).toLowerCase();for(const p of profiles.values())if(p.kind!=='table'&&p.name.toLowerCase()===l)return c(p);return null},
   async addStats(i,d){const p=profiles.get(i);if(p)for(const k in d)p[k]=(p[k]||0)+d[k]},
   async getSession(i){return sessions.has(i)?c(sessions.get(i)):null},
   async findLiveSession(code){for(const s of sessions.values())if(s.code===code&&s.status!=='ended')return c(s);return null},

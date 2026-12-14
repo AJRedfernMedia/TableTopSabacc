@@ -4,7 +4,7 @@
 const MOVE_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ONLINE_MS=30000, MOVE_MS=15*60000;
 const LIMITS={startCredits:[100,100000],buyIn:[25,10000],chips:[1,20],tokens:[1,6]};
-const SITE_DEFAULTS={announcement:{on:false,text:''},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3}};
+const SITE_DEFAULTS={announcement:{on:false,text:''},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false}};
 function createCore(store,E){
  const randStr=(alpha,n)=>Array.from({length:n},()=>alpha[E.rnd(alpha.length)]).join('');
  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -18,7 +18,7 @@ function createCore(store,E){
   if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;
   return s;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults))}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw)}}}
  return {ONLINE_MS,site,cleanSettings,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
 }
 root.SabaccCore={createCore};

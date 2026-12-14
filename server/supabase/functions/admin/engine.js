@@ -1,7 +1,7 @@
 /* Table Top Sabacc: the game engine (see src/engine.js). The admin function only needs its colours, badges and random numbers. */
 (function(root){
 "use strict";
-const VERSION='0.2.1';
+const VERSION='0.2.2';
 const TOKEN_IDS=['free-draw','refund','extra-refund','embezzlement','major-fraud','cook-the-books','mark-down','prime-sabacc','general-tariff','target-tariff','general-audit','target-audit','exhaustion','direct-transaction','embargo','immunity'];
 const COLOURS=['#e8b964','#e0525a','#38cbbb','#a796ff','#8fd3ff','#b9d65c','#ff9f5a','#f27fd0'];
 const AVATARS=TOKEN_IDS.slice();

@@ -15,6 +15,10 @@ export const store = {
   async insertProfile(d: Row) { return must(await db.from("profiles").insert(d).select("*").single()); },
   async updateProfile(id: string, d: Row) { must(await db.from("profiles").update({ ...d, updated_at: new Date().toISOString() }).eq("id", id)); },
   async findProfileByMove(h: string) { return must(await db.from("profiles").select("*").eq("move_hash", h).maybeSingle()); },
+  async findProfileByName(n: string) {
+    const rows = must(await db.from("profiles").select("*").eq("kind", "player").ilike("name", n.replace(/[%_\\]/g, (c) => "\\" + c)).limit(1)) as Row[];
+    return rows[0] || null;
+  },
   async addStats(id: string, d: Record<string, number>) { must(await db.rpc("add_stats", { p: id, d })); },
   async getSession(id: string) { return isId(id) ? must(await db.from("sessions").select("*").eq("id", id).maybeSingle()) : null; },
   async findLiveSession(code: string) { return must(await db.from("sessions").select("*").eq("code", code).neq("status", "ended").maybeSingle()); },
@@ -73,7 +77,7 @@ export const store = {
     let x = db.from("sessions").select("*").order("updated_at", { ascending: false }).limit(limit || 200);
     if (live) x = x.neq("status", "ended");
     if (since) x = x.gte("created_at", new Date(since).toISOString());
-    if (member) x = x.contains("members", [{ pid: member }]);
+    if (member) x = x.contains("members", JSON.stringify([{ pid: member }]));   // jsonb: send JSON, not a Postgres array
     return must(await x) as Row[];
   },
   async insertLog(e: Row) { must(await db.from("admin_log").insert(e)); },

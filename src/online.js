@@ -124,7 +124,7 @@ const isAbsent=i=>mode==='online'&&net.view&&net.view.absent.includes(i);
 const helperFor=i=>helper()&&isAbsent(i);
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
-function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-in per game',fmt(s.buyIn),act)}${stepper('chips','Chips per game',s.chips,act)}${stepper('tokens','Shift Tokens each',s.tokens,act)}</div>`}
+function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Tokens Each',s.tokens,act)}</div>`}
 function stepSettings(s,k,d){const [lo,hi,stp]=LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;return s}
 
 /* ---------- sound and vibration for "your turn" ---------- */
@@ -143,9 +143,9 @@ function alerts(prev,next){
  const s=me.seat,g=next.game,pg=prev&&prev.game;
  const turnKey=x=>x&&x.phase==='play'?`${x.no}.${x.round}.${x.turn}.${x.pos}`:'';
  let t=null;
- if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your turn',`Round ${g.round}, turn ${g.turn} of 3`];
- else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
- else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal time','All three turns are done.'];
+ if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, turn ${g.turn} of 3`];
+ else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re Dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
+ else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
  if(!t)return;
  net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);chime();
 }
@@ -165,50 +165,50 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake
 /* ---------- screens before the game ---------- */
 function offlineV(){
  return `<div class="pane center"><div class="stack">
- <h2>Online play runs on the website</h2>
+ <h2>Online Play Runs on the Website</h2>
  <p class="muted">This copy can’t reach the game server. Open the website on each phone to host or join a game:</p>
  <p class="link">${esc(SITE)}</p>
- <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="copy" data-t="${esc(SITE)}">Copy link</button></div></div></div>`;
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="copy" data-t="${esc(SITE)}">Copy Link</button></div></div></div>`;
 }
 function profileV(){
  const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null,sound:true},net.profile||{}));
  const s=net.stats, first=!net.profile;
  const st2=s?`<div class="stats">
-  <div><b>${s.games}</b><span>Games</span></div><div><b>${s.gamesWon}</b><span>Games won</span></div><div><b>${s.games?Math.round(100*s.gamesWon/s.games):0}%</b><span>Win rate</span></div>
-  <div><b>${s.roundsWon}/${s.rounds}</b><span>Rounds won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits overall</span></div></div>`:'';
+  <div><b>${s.games}</b><span>Games</span></div><div><b>${s.gamesWon}</b><span>Games Won</span></div><div><b>${s.games?Math.round(100*s.gamesWon/s.games):0}%</b><span>Win Rate</span></div>
+  <div><b>${s.roundsWon}/${s.rounds}</b><span>Rounds Won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights Won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits Overall</span></div></div>`:'';
  const move=net.move?`<div class="movebox"><p class="muted">On your new phone, open the website and enter this code under Profile. It works once, for ${net.move.mins} minutes.</p><p class="mcode">${esc(net.move.code)}</p></div>`:'';
- return `<div class="pane scroll">
- <header class="who"><span class="nm">${first?'Set up your profile':'Your profile'}</span></header>
+ return `<div class="pane scroll page">
+ <header class="who"><span class="nm">${first?'Set Up Your Profile':'Your Profile'}</span></header>
  <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
  <div class="field"><span>Colour</span><div class="swatches">${COLOURS.map(c=>`<button class="sw ${d.colour===c?'on':''}" style="--oc:${c}" data-a="pf-colour" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
  <div class="field"><span>Badge</span><div class="avs"><button class="avb ${!d.avatar?'on':''}" data-a="pf-avatar" data-v="" aria-label="Initial">${avatarIc({name:d.name||'?'},'av')}</button>${AVATARS.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(T[id].name)}">${icon(id)}</button>`).join('')}</div></div>
  <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and buzz when it’s my turn</span></label>
- <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and continue':'Save'}</button></div>
- ${first?`<div class="sub"><h3>Played before on another phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
-  <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use code</button></div></div>`
- :`<div class="sub"><h3>Your stats</h3>${st2||'<p class="muted">Loading…</p>'}</div>
-  <div class="sub"><h3>Moving to a new phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
-  <button class="btn" data-a="pf-move">${net.move?'Get a new code':'Get a move code'}</button></div>`}
+ <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
+ ${first?`<div class="sub"><h3>Played Before on Another Phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
+  <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div></div>`
+ :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}</div>
+  <div class="sub"><h3>Moving to a New Phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
+  <button class="btn" data-a="pf-move">${net.move?'Get a New Code':'Get a Move Code'}</button></div>`}
  </div>`;
 }
 function hostV(){
  const r=net.hostRole;
- return `<div class="pane scroll"><header class="who"><span class="nm">Host a game</span></header>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Host a game</span></header>
  <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
- <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m playing</b><span>This phone is my seat</span></button>
- <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
- <h3>Game settings</h3>${settingsV(draft.settings,'step')}
- <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="host-go">Create game</button></div></div>`;
+ <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m Playing</b><span>This phone is my seat</span></button>
+ <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
+ <h3>Game Settings</h3>${settingsV(draft.settings,'step')}
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
 }
 function joinV(){
  const c=net.code, r=net.role;
  const slots=Array.from({length:6},(x,i)=>`<span class="slot ${i===c.length?'cur':''}">${c[i]?icon('v-'+(CODE_SYM[c[i]]||c[i])):''}</span>`).join('');
- return `<div class="pane scroll"><header class="who"><span class="nm">Join a game</span></header>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Join a game</span></header>
  <p class="muted">Enter the 6 symbols shown on the host’s screen.</p>
  <div class="slots">${slots}</div><p class="codet">${c?esc(c):'&nbsp;'}</p>
  <div class="keypad">${KEYPAD.map(k=>`<button data-a="key" data-k="${k}" aria-label="${k==='S'?'Sylop':k==='I'?'Impostor':k}" ${c.length>=6?'disabled':''}>${icon('v-'+(CODE_SYM[k]||k))}</button>`).join('')}</div>
  <div class="row"><button class="btn" data-a="key-del" ${c?'':'disabled'}>Delete</button><button class="btn" data-a="key-clear" ${c?'':'disabled'}>Clear</button></div>
- <div class="roles two"><button class="role ${r==='player'?'on':''}" data-a="jrole" data-r="player"><b>I’m playing</b></button><button class="role ${r==='table'?'on':''}" data-a="jrole" data-r="table"><b>Table screen</b></button></div>
+ <div class="roles two"><button class="role ${r==='player'?'on':''}" data-a="jrole" data-r="player"><b>I’m Playing</b></button><button class="role ${r==='table'?'on':''}" data-a="jrole" data-r="table"><b>Table Screen</b></button></div>
  <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="join-go" ${c.length===6?'':'disabled'}>Join</button></div></div>`;
 }
 function lobbyV(){
@@ -220,17 +220,17 @@ function lobbyV(){
   <b>${esc(m.name)}</b>${m.host?'<span class="badge host">Host</span>':''}${m.pid===me.pid?'<span class="badge you">You</span>':''}<span class="dot ${m.online?'':'off'}" aria-label="${m.online?'Online':'Offline'}"></span>
   ${host?`<span class="lact"><button data-a="seat-up" data-pid="${m.pid}" ${i?'':'disabled'} aria-label="Move up">▲</button><button data-a="seat-down" data-pid="${m.pid}" ${i<order.length-1?'':'disabled'} aria-label="Move down">▼</button>${m.pid!==me.pid?`<button data-a="kick" data-pid="${m.pid}" aria-label="Remove ${esc(m.name)}">✕</button>`:''}</span>`:''}</div>`;
  const s=S.settings;
- return `<div class="pane scroll lobby">
- <header class="who"><span class="nm">Game lobby</span><button class="btn ghost sm" data-a="menu">Menu</button></header>
- <div class="codebox"><div><span class="tl">Game code</span>${codeIcons(S.code,'big')}<p class="codet">${esc(S.code)}</p>
-  <div class="row"><button class="btn sm" data-a="share">Share link</button><button class="btn sm" data-a="copy" data-t="${esc(joinLink(S.code))}">Copy link</button></div></div>
+ return `<div class="pane scroll page lobby">
+ <header class="who"><span class="nm">Game Lobby</span><button class="btn ghost sm" data-a="menu">Menu</button></header>
+ <div class="codebox"><div><span class="tl">Game Code</span>${codeIcons(S.code,'big')}<p class="codet">${esc(S.code)}</p>
+  <div class="row"><button class="btn sm" data-a="share">Share Link</button><button class="btn sm" data-a="copy" data-t="${esc(joinLink(S.code))}">Copy Link</button></div></div>
   <div class="qr" id="qr" aria-label="QR code to join"></div></div>
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
- ${tb.length?`<p class="muted">${tb.length===1?'1 table screen':tb.length+' table screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
+ ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
  <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Token')} each</p>`}
- ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch this phone to the table screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a player instead</button>':''}
- <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
+ ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
+ <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
 }
 
@@ -280,20 +280,20 @@ function tableV(){
  switch(g.phase){
   case 'pick':centre=`<p class="tbig">Choosing Shift Tokens</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
-   centre=r==null?`<p class="tbig">Who starts?</p><button class="btn primary big" data-a="flip">Spin to start</button>`
-    :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start round ${g.round}</button>`;break}
+   centre=r==null?`<p class="tbig">Who Starts?</p><button class="btn primary big" data-a="flip">Spin to Start</button>`
+    :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
   case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.</p>${helper()?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
   case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
-  case 'preveal':centre=`<p class="tbig">Time to reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
-  case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See game result':'Next round'}</button>`
-   :`<p class="tbig">Showing hands</p><p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
+  case 'preveal':centre=`<p class="tbig">Time to Reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
+  case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Round'}</button>`
+   :`<p class="tbig">Showing Hands</p><p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
    centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
-   ${host?`<div class="row"><button class="btn" data-a="endnight">End night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New game</button></div>`:''}${historyV(g)}`;break}
+   ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:''}${historyV(g)}`;break}
  }
  return `<div class="pane scroll tview">
- <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table view'}</b></div>
- <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${isT?codeIcons(S.code,'sm'):''}${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
+ <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
  ${fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
  <div class="tcentre">${centre}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
@@ -310,17 +310,17 @@ function proxyPickV(seat){
 }
 function onlineMenu(seat){
  const v=net.view,me=v.me,u=ui[seat];
- if(u.give)return `<div class="ov"><div class="sheet menu"><h3>Hand over host</h3><p class="muted">The new host starts games, sets the seats and can undo.</p>
+ if(u.give)return `<div class="ov"><div class="sheet menu"><h3>Hand Over Host</h3><p class="muted">The new host starts games, sets the seats and can undo.</p>
   ${v.members.filter(m=>m.pid!==me.pid).map(m=>`<button class="btn" style="color:${m.colour}" data-a="give" data-pid="${m.pid}">${esc(m.name)}${m.online?'':' (offline)'}</button>`).join('')||'<p class="muted">Nobody else is here yet.</p>'}
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
  ${inGame?'<button class="btn" data-a="rules">Rules and Shift Tokens</button>':''}
- ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to my seat':'Show the whole table'}</button>`:''}
- ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo last move</button>`:''}
- ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End night and crown the winner</button>':''}
- ${me.host?'<button class="btn" data-a="give-open">Hand over host</button>':!v.session.hostOnline?'<button class="btn" data-a="claim">Host is offline: take over as host</button>':''}
- <button class="btn ghost" data-a="leave">${inGame&&me.role==='player'&&!ended?'Leave for now':'Leave game'}</button>
+ ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
+ ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
+ ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
+ ${me.host?'<button class="btn" data-a="give-open">Hand Over Host</button>':!v.session.hostOnline?'<button class="btn" data-a="claim">Host Is Offline: Take Over as Host</button>':''}
+ <button class="btn ghost" data-a="leave">${inGame&&me.role==='player'&&!ended?'Leave for Now':'Leave Game'}</button>
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
@@ -336,7 +336,7 @@ function soloHTML(){
  const banner=net.as!=null?`<div class="proxyb" style="--oc:${col(seat)}"><span>Playing for <b>${name(seat)}</b>, who is offline</span><button class="btn sm" data-a="as-done">Done</button></div>`:'';
  return `${banner}<section class="half solo ${live?'live':''}" data-seat="${seat}" style="--pc:${col(seat)}">${seatHTML(seat)}${alertV()}</section>${me.role==='player'&&net.as==null?tabsV():''}`;
 }
-function tabsV(){return `<nav class="tabsb"><button class="${net.tab==='me'?'on':''}" data-a="view-tab" data-t="me">My seat</button><button class="${net.tab==='table'?'on':''}" data-a="view-tab" data-t="table">Table</button></nav>`}
+function tabsV(){return `<nav class="tabsb"><button class="${net.tab==='me'?'on':''}" data-a="view-tab" data-t="me">My Seat</button><button class="${net.tab==='table'?'on':''}" data-a="view-tab" data-t="table">Table</button></nav>`}
 
 function afterRender(app){
  keepAwake();
@@ -346,7 +346,8 @@ function afterRender(app){
   if(window.qrcode)draw();else loadScript('vendor/qrcode.js').then(draw).catch(()=>{});
  }
  if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
-  api('profile.get').then(r=>{net.stats=r.profile.stats;render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
+  api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
+   if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
 }
 
 /* ---------- drag to reorder seats in the lobby ---------- */
@@ -419,14 +420,14 @@ function onlineHandle(a,el,seat,u){
    .then(v=>{net.saved=Object.assign({},net.saved,{as:to});useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'start':call('lobby.start',{});return false;
  case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
-  ask(seat,playing?'Leave for now?':'Leave this game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can Draw or Stand for you.':'You can join again with the code while the game is open.',playing?'Leave for now':'Leave',
+  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can Draw or Stand for you.':'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
    ()=>{const sid=net.sid;if(!playing)api('session.leave',{sid}).catch(()=>{});leaveOnline(!playing);view='title';render()});break}
  case 'leave-done':leaveOnline(true);view='title';break;
  case 'give-open':u.give=true;break;
  case 'give':u.give=false;u.menu=false;call('host.give',{to:el.dataset.pid});return false;
  case 'claim':u.menu=false;call('host.claim',{});return false;
  case 'view-tab':net.tab=el.dataset.t;u.menu=false;break;
- case 'as':net.as=+el.dataset.i;net.tab='me';break;
+ case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
  case 'as-done':net.as=null;break;
  case 'proxy-deal':{const i=+el.dataset.i;(async()=>{if(await sendAct({type:'DEAL',seat:i}))await sendAct({type:'READY',seat:i});net.as=null;render()})();return false}
  default:return false;

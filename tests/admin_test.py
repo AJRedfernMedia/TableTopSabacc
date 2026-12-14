@@ -23,11 +23,13 @@ async def main():
                 return mk()
             # two players and a table screen that hosts without a profile
             phones = []
-            for i, n in enumerate(["Ann", "Bob"]):
+            for i, n in enumerate(["Ann", "Bob", "ann"]):
                 ctx = await b.new_context(viewport={"width": 395, "height": 755}); pg = await page(ctx, i)
                 await pg.goto(BASE + "/?api=/api"); await pg.click("[data-a=go-profile]"); await pg.fill("input[data-pf=name]", n)
-                await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(300); phones.append(pg)
-            tctx = await b.new_context(viewport={"width": 1024, "height": 768}); table = await page(tctx, "table")
+                await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(300)
+                if i == 2: print("same name refused:", await pg.inner_text(".msg")); await ctx.close(); continue
+                phones.append(pg)
+            tctx = await b.new_context(viewport={"width": 395, "height": 755}, device_scale_factor=2); table = await page(tctx, "table")
             await table.goto(BASE + "/?api=/api"); await table.click("[data-a=go-host]"); await table.click("[data-a=hrole][data-r=table]")
             await table.click("[data-a=host-go]"); await table.wait_for_selector(".lobby")
             v = await table.evaluate("window.__ks.net.view"); code = v["session"]["code"]
@@ -35,7 +37,7 @@ async def main():
             for pg in phones:
                 await pg.goto(BASE + f"/?api=/api&join={code}"); await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
             await table.wait_for_timeout(1200); await table.screenshot(path=str(SHOTS / "1-table-host-lobby.png"))
-            await table.click("[data-a=start]"); await table.wait_for_timeout(1200)
+            await table.click("[data-a=start]"); await table.wait_for_timeout(1200); await table.screenshot(path=str(SHOTS / "1b-table-phone.png"))
             # admin portal
             actx = await b.new_context(viewport={"width": 1100, "height": 900}); ad = await page(actx, "admin")
             await ad.goto(BASE + "/admin.html?api=1"); await ad.wait_for_selector(".stat"); await ad.screenshot(path=str(SHOTS / "2-overview.png"), full_page=True)
@@ -76,6 +78,6 @@ async def main():
             await b.close()
     finally:
         srv.terminate()
-    # Ann's first phone is signed out on purpose once her move code is used: its one 401 is expected
-    print("ERRORS", [e for e in ERRORS if not (e.startswith("0:") and "401" in e)])
+    # the refused duplicate name gives one 409; Ann's first phone is signed out on purpose once her move code is used: its one 401 is expected
+    print("ERRORS", [e for e in ERRORS if not (e.startswith("0:") and "401" in e) and not (e.startswith("2:") and "409" in e)])
 asyncio.run(main())

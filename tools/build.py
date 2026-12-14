@@ -1,4 +1,7 @@
-"""Builds index.html (the live page) from src/index.src.html and the SVG assets.
+"""Builds index.html (the live page) from src/index.src.html, the shared
+engine (src/engine.js), the online client (src/online.js) and the SVG assets.
+Also copies the engine and server core beside the Supabase edge function,
+ready to deploy.
 
 Run from anywhere:  python3 tools/build.py
 """
@@ -29,8 +32,16 @@ def main():
     for f in sorted((SRC / "values").glob("*.svg")):
         key = names.get(f.stem) or f.stem.replace("dice-", "")
         symbols.append(symbol(f, f"i-v-{key}", wrap_fill=True))
-    page = (SRC / "index.src.html").read_text().replace("/*ICONS*/", "\n".join(symbols))
+    page = (SRC / "index.src.html").read_text()
+    for mark, text in (("/*ICONS*/", "\n".join(symbols)),
+                       ("/*ENGINE*/", (SRC / "engine.js").read_text()),
+                       ("/*ONLINE*/", (SRC / "online.js").read_text())):
+        assert page.count(mark) == 1, mark
+        page = page.replace(mark, text)
     (ROOT / "index.html").write_text(page)
+    fn = ROOT / "server" / "supabase" / "functions" / "game"
+    (fn / "engine.js").write_text((SRC / "engine.js").read_text())
+    (fn / "core.js").write_text((ROOT / "server" / "core.js").read_text())
     print(f"{len(symbols)} icons; {len(page)} bytes -> index.html")
 
 

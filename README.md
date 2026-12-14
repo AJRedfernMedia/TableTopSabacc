@@ -2,7 +2,10 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.1.23. Two players on one phone, sitting at either end, each with their own half of the screen.
+**Current version:** v0.2.0. Two ways to play:
+
+- **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
+- **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
 
 ## What it does
 
@@ -14,25 +17,47 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Hand ranking**: Pure Sabacc, Prime Sabacc (1/1), Sabacc (2's) to (5's), Cheap Sabacc (6/6), then the smallest difference. Cook the Books flips the Sabacc order.
 - **Game over and night totals**: round history per game, and the winner of the night is whoever has the most Galactic Credits.
 - Progress is saved on the device, so a locked screen or refresh carries on where you left off.
+- The screen stays awake while a game is open (on browsers that support it).
+
+## Online play (v0.2)
+
+- **Profiles**: a name, colour and badge, saved on the phone. Stats (games, wins, rounds, nights, credits) are kept online. A one-time **move code** takes a profile to a new phone.
+- **Host a game** as a player or as the table screen, choose the settings, then share the code, QR code or link. Codes use the card symbols: Sylop, 1 to 6 and Impostor.
+- **Lobby**: the host sets the seat order (drag or arrows), removes players and changes settings before starting.
+- **Privacy**: the server only ever sends a phone its own Shift Tokens and hand. Everyone else's stay hidden until played or revealed.
+- **During play**: a "Your turn" alert with an optional sound and buzz, a strip showing every other player, and a Table tab for the whole table.
+- **Someone's phone dies**: the host or table screen can give them random tokens, Draw or Stand for them, or enter their hand. Their Shift Tokens are never shown. They can rejoin from the start screen at any time.
+- **Host handover**: the host can hand over, and anyone can take over if the host has been offline for 45 seconds. Only the host can undo.
+- Three or more players use all 16 Shift Tokens; targeted tokens ask who to target.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
 | `index.html` | The live page. Built, not edited by hand. |
-| `src/index.src.html` | The page's source: styles, game engine and screens. |
+| `src/index.src.html` | The page's source: styles and screens. |
+| `src/engine.js` | The game rules (`reduce(state, action)`), shared by the page and the server. |
+| `src/online.js` | Online play on the page: profiles, hosting, joining, lobby, server link. |
+| `server/core.js` | The online game server: profiles, sessions, moves, privacy, stats. |
+| `server/supabase/` | The database migration and the `game` edge function for Supabase. |
+| `vendor/` | Supabase's browser library (live updates) and a QR code generator, both MIT licensed. |
+| `tools/devserver.js` | A local server with the game server in memory, for testing online play. |
+| `tests/online_game.py` | Plays an online game with 2 to 6 phones and a table screen against the local server. |
 | `src/icons/` | Shift Token icons (SVG, coloured by the page). |
 | `src/values/` | Card and dice value icons: Sylop, 1 to 6, Impostor. |
-| `tools/build.py` | Puts the icons into the source and writes `index.html`. |
+| `tools/build.py` | Puts the engine, online code and icons into the source and writes `index.html`. Copies the engine and server beside the edge function. |
 | `tests/unit.py` | Rule checks for rankings, tokens, dealer and Reveal steps. |
 | `tests/play_game.py` | Plays a full game through the page on a phone-sized screen. |
 
 ## Making a change
 
-1. Edit `src/index.src.html` (or swap an SVG in `src/icons/` or `src/values/`).
+1. Edit the files in `src/` (or swap an SVG in `src/icons/` or `src/values/`).
 2. Run `python3 tools/build.py` to rebuild `index.html`.
-3. Optionally run the tests (they need `pip install playwright` and `playwright install chromium`).
-4. Commit and push to `main`. GitHub Pages publishes the new version automatically.
+3. Run the tests (they need `pip install playwright` and `playwright install chromium`): `tests/unit.py`, `tests/play_game.py` and `tests/online_game.py 3`.
+4. If `src/engine.js` or `server/` changed, redeploy the `game` edge function from `server/supabase/functions/game/`.
+5. Commit to `preview`, test, then merge into `main`. GitHub Pages publishes `main`.
+
+The online server runs on a free Supabase project. Free projects pause after a week without use; restore it from the Supabase dashboard if online play stops answering.
 
 ## Credits
 

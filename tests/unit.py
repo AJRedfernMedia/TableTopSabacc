@@ -50,6 +50,27 @@ JS = r"""
  s=reduce(s,{type:'REVEAL'}); out.push(['hands after Reveal', s.game.phase==='reveal'&&!!s.game.ps[0].hand]);
  for(const q of [0,1]){s=reduce(s,{type:'HAND',seat:q,fam:'sand',card:2});s=reduce(s,{type:'HAND',seat:q,fam:'blood',card:q?4:2});s=reduce(s,{type:'LOCK',seat:q})}
  s=reduce(s,{type:'NEXT'}); out.push(['round 2 dealer swaps', s.game.phase==='deal'&&s.game.dealer===0&&s.game.lead===1]);
+ // v0.2: 3 to 6 players, sitting out, Prime Sabacc dice, privacy
+ const E=SabaccEngine;
+ out.push(['2 players: 12 tokens, 3+ players: all 16', E.poolFor(2).length===12&&E.poolFor(3).length===16]);
+ let m=reduce(null,{type:'START',players:[{name:'A'},{name:'B'},{name:'C'},{name:'D'}],settings:{startCredits:1000,buyIn:100,chips:4,tokens:2}});
+ out.push(['4 players start', m.game.ps.length===4&&m.game.pot===400]);
+ for(const q of [0,1,2,3]){m=reduce(m,{type:'DEAL',seat:q,ids:q===0?['prime-sabacc','embargo']:['general-tariff','target-audit','refund']});m=reduce(m,{type:'READY',seat:q})}
+ m=reduce(m,{type:'FLIP',result:2}); m=reduce(m,{type:'COIN_OK'});
+ out.push(['4 players: order and dealer', m.game.order.join()==='2,3,0,1'&&m.game.dealer===1]);
+ m=reduce(m,{type:'DEALT'}); m=reduce(m,{type:'STAND',seat:2}); m=reduce(m,{type:'STAND',seat:3});
+ out.push(['prime needs its dice first', reduce(m,{type:'TOKEN',seat:0,id:'prime-sabacc',value:5}).game.fx.prime===5]);
+ const pr=reduce(m,{type:'PRIME_ROLL',seat:0,dice:[2,3]});
+ out.push(['prime value must be a rolled die', reduce(pr,{type:'TOKEN',seat:0,id:'prime-sabacc',value:5})===pr&&reduce(pr,{type:'TOKEN',seat:0,id:'prime-sabacc',value:3}).game.fx.prime===3]);
+ out.push(['prime dice cannot be rerolled', reduce(pr,{type:'PRIME_ROLL',seat:0,dice:[6,6]})===pr]);
+ const pv=E.publicView(pr);
+ out.push(['public view hides unplayed tokens and dice', pv.game.ps[0].tokens.every(t=>t.id===null)&&!pv.game.ps[0].primeDice]);
+ const mv=E.mergeView(pv,E.privateView(pr,0));
+ out.push(['own phone sees own tokens', mv.game.ps[0].tokens[0].id==='prime-sabacc'&&mv.game.ps[1].tokens[0].id===null]);
+ let x=reduce(null,{type:'START',players:[{name:'A'},{name:'B'},{name:'C'}],settings:{startCredits:300,buyIn:100,chips:1,tokens:1}});
+ x.players[2].credits=50; x.game.phase='over'; x.game.over=true;
+ x=reduce(x,{type:'NEW_GAME'});
+ out.push(['short of buy-in sits out', x.game.ps[2].sitOut&&x.game.ps[2].out&&x.game.pot===200&&x.players[2].credits===50]);
  return out;
 }"""
 async def main():

@@ -1,0 +1,412 @@
+/* ---------- 5. ONLINE PLAY ----------
+   Profiles, hosting and joining by symbol code, the lobby, and the
+   link to the game server. The server keeps the real game and only
+   sends this phone what it is allowed to see. */
+const SUPA={url:'https://skfhbqfaubjgervucaqp.supabase.co',key:'sb_publishable_YoB1IMmWe8e-_RItji6w5A_s3QIc6JH'};
+const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('slot')||'';
+const API=DEV||SUPA.url+'/functions/v1/game';
+const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
+const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT;
+const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
+const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const net={profile:loadJSON(PKEY),saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
+ as:null,tab:'me',msg:null,alert:null,next:null,code:'',role:'player',hostRole:'player',move:null,moveIn:'',stats:null,pf:null,order:null,drag:null};
+
+/* ---------- talking to the server ---------- */
+async function api(op,body={}){
+ const p=net.profile||{};let r;   /* pid and key always come last so nothing in body can replace them */
+ try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
+  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key}))})}
+ catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
+ return j;
+}
+function flash(text){net.msg=text;clearTimeout(flash.t);flash.t=setTimeout(()=>{net.msg=null;render()},3800);render()}
+function msgV(){return net.msg?`<button class="msg" data-a="msg-x">${esc(net.msg)}</button>`:''}
+const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+function busy(on){net.busy=on;document.getElementById('app').classList.toggle('busy',on)}
+
+function useView(v){
+ if(net.view&&net.view.session.id===v.session.id&&v.session.version<net.view.session.version)return;   /* an older answer arrived late */
+ const prev=mode==='online'?st:null;
+ net.view=v; net.sid=v.session.id; mode='online';
+ net.saved={sid:v.session.id,code:v.session.code}; saveJSON(SKEY,net.saved);
+ if(v.state){st=v.state;if(net.as!=null&&!((v.me.host||v.me.role==='table')&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ else{st=null;net.as=null;view='lobby'}
+ subscribe();schedulePoll();render();
+}
+function leaveOnline(forget){
+ clearTimeout(net.timer);unsubscribe();
+ if(forget){net.saved=null;saveJSON(SKEY,null)}
+ const was=mode==='online';
+ net.sid=null;net.view=null;net.as=null;net.tab='me';mode='duo';
+ if(was){st=loadLocal();past=[];ui.forEach(u=>Object.assign(u,mkUi()))}
+}
+async function subscribe(){
+ if(DEV||net.chan||!net.sid)return;
+ const sid=net.sid;
+ try{
+  await loadScript('vendor/supabase.js');
+  if(!net.sb)net.sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(net.chan||net.sid!==sid)return;
+  net.chan=net.sb.channel('s:'+sid).on('broadcast',{event:'bump'},m=>{if(net.sid===sid&&net.view&&m.payload&&m.payload.v>net.view.session.version)refresh()})
+   .subscribe(status=>{net.live=status==='SUBSCRIBED';schedulePoll()});
+ }catch(e){net.live=false}
+}
+function unsubscribe(){if(net.chan){try{net.sb.removeChannel(net.chan)}catch(e){}net.chan=null;net.live=false}}
+function schedulePoll(){clearTimeout(net.timer);if(!net.sid)return;net.timer=setTimeout(refresh,document.hidden?30000:net.live?10000:DEV?1000:2500)}
+async function refresh(){
+ if(!net.sid)return; if(net.busy)return schedulePoll();
+ const sid=net.sid;
+ try{const v=await api('session.view',{sid});if(net.sid===sid)useView(v)}
+ catch(e){if(e.code==='gone'||e.code==='notmember'){leaveOnline(true);view='title';flash(e.code==='gone'?'That game has finished.':'You are no longer in that game.')}}
+ finally{schedulePoll()}
+}
+/* moves are sent one at a time, in the order they were tapped */
+let actQ=Promise.resolve();
+function sendAct(a){
+ const sid=net.sid;
+ const run=async()=>{if(net.sid!==sid)return false;busy(true);
+  try{useView(await api('game.act',{sid,action:a}));return true}
+  catch(e){flash(e.message);if(e.code==='rejected')refresh();return false}
+  finally{busy(false)}};
+ const p=actQ.then(run,run); actQ=p.catch(()=>{}); return p;
+}
+async function call(op,body,after){
+ if(net.busy)return; busy(true);
+ try{const r=await api(op,Object.assign({sid:net.sid},body));if(r&&r.session)useView(r);if(after)after(r)}
+ catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+function onlineUndo(){call('game.undo',{})}
+function startOnline(){
+ if(!ONLINE_OK)return;
+ const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase();
+ if(mv){net.moveIn=mv;view='profile';render();return}
+ if(/^[S1-6I]{6}$/.test(j)){net.code=j;if(!net.profile){net.next='join';view='profile'}else view='join';render();return}
+ if(net.saved&&net.profile)rejoin(true);
+}
+async function rejoin(quiet){
+ const sv=net.saved; if(!sv)return;
+ busy(true);
+ try{const v=await api('session.view',{sid:sv.sid});
+  if(v.session.status==='ended'&&quiet){leaveOnline(true);return}
+  useView(v)}
+ catch(e){if(e.code==='gone'||e.code==='notmember'||e.code==='auth'){leaveOnline(true)}if(!quiet)flash(e.message)}
+ finally{busy(false);render()}
+}
+
+/* ---------- small pieces ---------- */
+const codeIcons=(code,cls='')=>`<span class="code ${cls}" aria-label="Code ${esc(code)}">${[...code].map(c=>icon('v-'+(CODE_SYM[c]||c))).join('')}</span>`;
+const avatarIc=(m,cls='av')=>m&&m.avatar?icon(m.avatar,cls):`<span class="${cls} ini">${esc((m&&m.name||'?').slice(0,1).toUpperCase())}</span>`;
+const memberOf=i=>net.view&&net.view.members.find(m=>m.seat===i);
+const helper=()=>mode==='online'&&net.view&&(net.view.me.host||net.view.me.role==='table');
+const isAbsent=i=>mode==='online'&&net.view&&net.view.absent.includes(i);
+const helperFor=i=>helper()&&isAbsent(i);
+const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
+function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
+function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-in per game',fmt(s.buyIn),act)}${stepper('chips','Chips per game',s.chips,act)}${stepper('tokens','Shift Tokens each',s.tokens,act)}</div>`}
+function stepSettings(s,k,d){const [lo,hi,stp]=LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;return s}
+
+/* ---------- sound and vibration for "your turn" ---------- */
+let actx=null;
+function unlockSound(){if(actx||!window.AudioContext&&!window.webkitAudioContext)return;try{actx=new (window.AudioContext||window.webkitAudioContext)();const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){actx=null}}
+function chime(){
+ if(net.profile&&net.profile.sound===false)return;
+ try{if(navigator.vibrate)navigator.vibrate([90,60,90])}catch(e){}
+ if(!actx)return;
+ try{if(actx.state==='suspended')actx.resume();const t=actx.currentTime;
+  [[659,0],[880,.16]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
+   g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
+}
+function alerts(prev,next){
+ const me=net.view&&net.view.me; if(!me||me.seat<0||!next||!next.game)return;
+ const s=me.seat,g=next.game,pg=prev&&prev.game;
+ const turnKey=x=>x&&x.phase==='play'?`${x.no}.${x.round}.${x.turn}.${x.pos}`:'';
+ let t=null;
+ if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your turn',`Round ${g.round}, turn ${g.turn} of 3`];
+ else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
+ else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal time','All three turns are done.'];
+ if(!t)return;
+ net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);chime();
+}
+function alertV(){const a=net.alert;if(!a)return '';
+ return `<button class="yt" data-a="alert-x"><span class="ytw">${esc(a.title)}</span><span class="muted">${esc(a.text)}</span><span class="tap">Tap to close</span></button>`}
+
+/* ---------- keep the screen awake while playing ---------- */
+let wake=null;
+async function keepAwake(){
+ const want=(view==='game'&&!!st)||view==='lobby';
+ if(!want){if(wake){wake.release().catch(()=>{});wake=null}return}
+ if(wake||document.hidden||!('wakeLock' in navigator))return;
+ try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(net.sid)refresh()}else schedulePoll()});
+
+/* ---------- screens before the game ---------- */
+function offlineV(){
+ return `<div class="pane center"><div class="stack">
+ <h2>Online play runs on the website</h2>
+ <p class="muted">This copy can’t reach the game server. Open the website on each phone to host or join a game:</p>
+ <p class="link">${esc(SITE)}</p>
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="copy" data-t="${esc(SITE)}">Copy link</button></div></div></div>`;
+}
+function profileV(){
+ const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null,sound:true},net.profile||{}));
+ const s=net.stats, first=!net.profile;
+ const st2=s?`<div class="stats">
+  <div><b>${s.games}</b><span>Games</span></div><div><b>${s.gamesWon}</b><span>Games won</span></div><div><b>${s.games?Math.round(100*s.gamesWon/s.games):0}%</b><span>Win rate</span></div>
+  <div><b>${s.roundsWon}/${s.rounds}</b><span>Rounds won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits overall</span></div></div>`:'';
+ const move=net.move?`<div class="movebox"><p class="muted">On your new phone, open the website and enter this code under Profile. It works once, for ${net.move.mins} minutes.</p><p class="mcode">${esc(net.move.code)}</p></div>`:'';
+ return `<div class="pane scroll">
+ <header class="who"><span class="nm">${first?'Set up your profile':'Your profile'}</span></header>
+ <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
+ <div class="field"><span>Colour</span><div class="swatches">${COLOURS.map(c=>`<button class="sw ${d.colour===c?'on':''}" style="--oc:${c}" data-a="pf-colour" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
+ <div class="field"><span>Badge</span><div class="avs"><button class="avb ${!d.avatar?'on':''}" data-a="pf-avatar" data-v="" aria-label="Initial">${avatarIc({name:d.name||'?'},'av')}</button>${AVATARS.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(T[id].name)}">${icon(id)}</button>`).join('')}</div></div>
+ <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and buzz when it’s my turn</span></label>
+ <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and continue':'Save'}</button></div>
+ ${first?`<div class="sub"><h3>Played before on another phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
+  <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use code</button></div></div>`
+ :`<div class="sub"><h3>Your stats</h3>${st2||'<p class="muted">Loading…</p>'}</div>
+  <div class="sub"><h3>Moving to a new phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
+  <button class="btn" data-a="pf-move">${net.move?'Get a new code':'Get a move code'}</button></div>`}
+ </div>`;
+}
+function hostV(){
+ const r=net.hostRole;
+ return `<div class="pane scroll"><header class="who"><span class="nm">Host a game</span></header>
+ <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
+ <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m playing</b><span>This phone is my seat</span></button>
+ <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
+ <h3>Game settings</h3>${settingsV(draft.settings,'step')}
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="host-go">Create game</button></div></div>`;
+}
+function joinV(){
+ const c=net.code, r=net.role;
+ const slots=Array.from({length:6},(x,i)=>`<span class="slot ${i===c.length?'cur':''}">${c[i]?icon('v-'+(CODE_SYM[c[i]]||c[i])):''}</span>`).join('');
+ return `<div class="pane scroll"><header class="who"><span class="nm">Join a game</span></header>
+ <p class="muted">Enter the 6 symbols shown on the host’s screen.</p>
+ <div class="slots">${slots}</div><p class="codet">${c?esc(c):'&nbsp;'}</p>
+ <div class="keypad">${KEYPAD.map(k=>`<button data-a="key" data-k="${k}" aria-label="${k==='S'?'Sylop':k==='I'?'Impostor':k}" ${c.length>=6?'disabled':''}>${icon('v-'+(CODE_SYM[k]||k))}</button>`).join('')}</div>
+ <div class="row"><button class="btn" data-a="key-del" ${c?'':'disabled'}>Delete</button><button class="btn" data-a="key-clear" ${c?'':'disabled'}>Clear</button></div>
+ <div class="roles two"><button class="role ${r==='player'?'on':''}" data-a="jrole" data-r="player"><b>I’m playing</b></button><button class="role ${r==='table'?'on':''}" data-a="jrole" data-r="table"><b>Table screen</b></button></div>
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="join-go" ${c.length===6?'':'disabled'}>Join</button></div></div>`;
+}
+function lobbyV(){
+ const v=net.view,S=v.session,me=v.me,host=me.host;
+ const ps=v.members.filter(m=>m.role==='player'), tb=v.members.filter(m=>m.role==='table');
+ const order=net.order&&net.order.length===ps.length?net.order.map(pid=>ps.find(m=>m.pid===pid)).filter(Boolean):ps;
+ const row=(m,i)=>`<div class="lrow ${net.drag===m.pid?'drag':''}" data-pid="${m.pid}" style="--oc:${m.colour}">
+  ${host?`<span class="grip" data-grip="${m.pid}" aria-hidden="true">⋮⋮</span>`:''}<span class="seatno">${i+1}</span>${avatarIc(m)}
+  <b>${esc(m.name)}</b>${m.host?'<span class="badge host">Host</span>':''}${m.pid===me.pid?'<span class="badge you">You</span>':''}<span class="dot ${m.online?'':'off'}" aria-label="${m.online?'Online':'Offline'}"></span>
+  ${host?`<span class="lact"><button data-a="seat-up" data-pid="${m.pid}" ${i?'':'disabled'} aria-label="Move up">▲</button><button data-a="seat-down" data-pid="${m.pid}" ${i<order.length-1?'':'disabled'} aria-label="Move down">▼</button>${m.pid!==me.pid?`<button data-a="kick" data-pid="${m.pid}" aria-label="Remove ${esc(m.name)}">✕</button>`:''}</span>`:''}</div>`;
+ const s=S.settings;
+ return `<div class="pane scroll lobby">
+ <header class="who"><span class="nm">Game lobby</span><button class="btn ghost sm" data-a="menu">Menu</button></header>
+ <div class="codebox"><div><span class="tl">Game code</span>${codeIcons(S.code,'big')}<p class="codet">${esc(S.code)}</p>
+  <div class="row"><button class="btn sm" data-a="share">Share link</button><button class="btn sm" data-a="copy" data-t="${esc(joinLink(S.code))}">Copy link</button></div></div>
+  <div class="qr" id="qr" aria-label="QR code to join"></div></div>
+ <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
+ <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
+ ${tb.length?`<p class="muted">Table screen${tb.length>1?'s':''}: ${tb.map(m=>esc(m.name)+(m.host?' (host)':'')).join(', ')}</p>`:''}
+ <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Token')} each</p>`}
+ ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch this phone to the table screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a player instead</button>':''}
+ <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
+ </div>`;
+}
+
+/* ---------- in the game ---------- */
+function statusOf(i){
+ const g=st.game,q=g.ps[i];
+ if(q.sitOut)return 'Sitting out'; if(q.out)return 'Out of chips';
+ switch(g.phase){
+  case 'pick':return q.ready?'Ready':'Choosing tokens';
+  case 'coin':return 'Ready';
+  case 'deal':return g.dealer===i?'Dealing':'Waiting';
+  case 'play':return activeOf(g)===i?'Playing now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
+  case 'preveal':return q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Done';
+  case 'reveal':if(g.results){const r=g.results.rows.find(x=>x.i===i);return r?(r.win?'Won the round':'Lost the round'):''}
+   return q.hand&&q.hand.locked?'Locked in':'Choosing hand';
+  default:return '';
+ }
+}
+/* an offline player who is holding the table up: their pick, their turn, or their hand */
+function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;
+ return (g.phase==='pick'&&!q.ready)||(g.phase==='play'&&activeOf(g)===i)||(g.phase==='reveal'&&!g.results&&!!q.hand&&!q.hand.locked)}
+function seatCard(i,big){
+ const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
+ const on=g.phase==='play'&&activeOf(g)===i, me=net.view.me.seat===i;
+ const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'';
+ const pot=q.inv?(q.inv<=4?'<i></i>'.repeat(q.inv):`<i></i><em>×${q.inv}</em>`):'';
+ const r=g.results&&g.results.rows.find(x=>x.i===i);
+ const canAct=big&&helper()&&off&&proxyNeeded(i);
+ return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
+ <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dl" title="Dealer">D</span>':''}<span class="dot ${off?'off':''}"></span></div>
+ <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
+ <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
+ ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>`:''}
+ ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
+ </div>`;
+}
+function stripV(seat){
+ const g=st.game; if(!g)return '';
+ const ids=st.players.map((p,i)=>i).filter(i=>i!==seat&&!g.ps[i].sitOut);
+ return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>seatCard(i,false)).join('')}</div>`;
+}
+function tableV(){
+ const g=st.game,v=net.view,S=v.session,host=v.me.host,isT=v.me.role==='table';
+ if(st.screen==='final')return finalV(-1);
+ const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
+ let centre='';
+ switch(g.phase){
+  case 'pick':centre=`<p class="tbig">Choosing Shift Tokens</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
+  case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
+   centre=r==null?`<p class="tbig">Who starts?</p><button class="btn primary big" data-a="flip">Spin to start</button>`
+    :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start round ${g.round}</button>`;break}
+  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.</p>${helper()?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
+  case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
+  case 'preveal':centre=`<p class="tbig">Time to reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
+  case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See game result':'Next round'}</button>`
+   :`<p class="tbig">Showing hands</p><p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
+  case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
+   centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
+   ${host?`<div class="row"><button class="btn" data-a="endnight">End night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New game</button></div>`:''}${historyV(g)}`;break}
+ }
+ return `<div class="pane scroll tview">
+ <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table view'}</b></div>
+ <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${isT?codeIcons(S.code,'sm'):''}${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ ${fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
+ <div class="tcentre">${centre}</div>
+ <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
+ </div>`;
+}
+function resRows(g){
+ return g.results.rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="h">${handIcons(g.ps[r.i].hand)}${esc(r.e.label)}</span><span class="d">${r.win?(r.back?`Takes back ${plural(r.back,'chip')}.`:'Wins the round.'):`Loses ${plural(r.lost+r.pen,'chip')}.`} ${r.out?'Out of chips.':`${plural(r.chips,'chip')} left.`}</span></div>`).join('');
+}
+function proxyPickV(seat){
+ const g=st.game,p=g.ps[seat];
+ return `<div class="pane center"><div class="stack" style="align-items:center"><h2>${name(seat)} is offline</h2>
+ <p class="muted">${p.ready?`${name(seat)}’s tokens are locked in.`:`You can give ${name(seat)} random Shift Tokens so the game can start. Nobody sees which ones until they’re played.`}</p>
+ ${p.ready?'':`<button class="btn primary big" data-a="proxy-deal" data-i="${seat}">Random tokens for ${name(seat)}</button>`}</div></div>`;
+}
+function onlineMenu(seat){
+ const v=net.view,me=v.me,u=ui[seat];
+ if(u.give)return `<div class="ov"><div class="sheet menu"><h3>Hand over host</h3><p class="muted">The new host starts games, sets the seats and can undo.</p>
+  ${v.members.filter(m=>m.pid!==me.pid).map(m=>`<button class="btn" style="color:${m.colour}" data-a="give" data-pid="${m.pid}">${esc(m.name)}${m.online?'':' (offline)'}</button>`).join('')||'<p class="muted">Nobody else is here yet.</p>'}
+  <button class="btn primary" data-a="close">Back</button></div></div>`;
+ const inGame=!!st, ended=v.session.status==='ended';
+ return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
+ ${inGame?'<button class="btn" data-a="rules">Rules and Shift Tokens</button>':''}
+ ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to my seat':'Show the whole table'}</button>`:''}
+ ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo last move</button>`:''}
+ ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End night and crown the winner</button>':''}
+ ${me.host?'<button class="btn" data-a="give-open">Hand over host</button>':!v.session.hostOnline?'<button class="btn" data-a="claim">Host is offline: take over as host</button>':''}
+ <button class="btn ghost" data-a="leave">${inGame&&me.role==='player'&&!ended?'Leave for now':'Leave game'}</button>
+ <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
+}
+function soloHTML(){
+ const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV}[view];
+ const pc=net.profile?net.profile.colour:'var(--sand)';
+ if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
+ if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
+ if(!st||!net.view)return `<section class="half solo"><div class="pane center"><p class="muted">Loading…</p></div></section>`;
+ const me=net.view.me;
+ if(layout==='table')return `<section class="half solo tsec" data-seat="${TABLE}" style="--pc:${pc}">${tableV()}${overlays(TABLE)}${toastV(TABLE)}${fxPopV(TABLE)}</section>${me.seat>=0?tabsV():''}`;
+ const seat=net.as!=null?net.as:me.seat;
+ const live=st.screen==='game'&&st.game&&st.game.phase==='play'&&activeOf(st.game)===seat;
+ const banner=net.as!=null?`<div class="proxyb" style="--oc:${col(seat)}"><span>Playing for <b>${name(seat)}</b>, who is offline</span><button class="btn sm" data-a="as-done">Done</button></div>`:'';
+ return `${banner}<section class="half solo ${live?'live':''}" data-seat="${seat}" style="--pc:${col(seat)}">${seatHTML(seat)}${alertV()}</section>${me.role==='player'&&net.as==null?tabsV():''}`;
+}
+function tabsV(){return `<nav class="tabsb"><button class="${net.tab==='me'?'on':''}" data-a="view-tab" data-t="me">My seat</button><button class="${net.tab==='table'?'on':''}" data-a="view-tab" data-t="table">Table</button></nav>`}
+
+function afterRender(app){
+ keepAwake();
+ const qr=app.querySelector('#qr');
+ if(qr&&net.view){const link=joinLink(net.view.session.code);
+  const draw=()=>{try{const q=window.qrcode(0,'M');q.addData(link);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}};
+  if(window.qrcode)draw();else loadScript('vendor/qrcode.js').then(draw).catch(()=>{});
+ }
+ if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
+  api('profile.get').then(r=>{net.stats=r.profile.stats;render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
+}
+
+/* ---------- drag to reorder seats in the lobby ---------- */
+document.addEventListener('pointerdown',e=>{
+ const g=e.target.closest&&e.target.closest('[data-grip]'); if(!g||!net.view||!net.view.me.host)return;
+ e.preventDefault(); net.drag=g.dataset.grip; net.order=net.view.members.filter(m=>m.role==='player').map(m=>m.pid); render();
+});
+document.addEventListener('pointermove',e=>{
+ if(!net.drag)return; e.preventDefault();
+ const rows=[...document.querySelectorAll('.lrow')]; if(!rows.length)return;
+ let k=rows.findIndex(r=>{const b=r.getBoundingClientRect();return e.clientY<b.top+b.height/2}); if(k<0)k=rows.length-1;
+ const from=net.order.indexOf(net.drag); if(from<0||k===from)return;
+ net.order.splice(from,1); net.order.splice(k,0,net.drag); render();
+},{passive:false});
+document.addEventListener('pointerup',()=>{if(!net.drag)return;const order=net.order;net.drag=null;call('lobby.order',{order},()=>{net.order=null});render()});
+
+/* ---------- typing ---------- */
+function onlineInput(el){
+ if(el.dataset.pf==='name'&&net.pf)net.pf.name=el.value;
+ if(el.dataset.pf==='sound'&&net.pf)net.pf.sound=el.checked;
+ if(el.dataset.mv)net.moveIn=el.value.toUpperCase();
+}
+
+/* ---------- taps ---------- */
+function needProfile(next){if(net.profile)return false;net.next=next;net.pf=null;view='profile';return true}
+function onlineHandle(a,el,seat,u){
+ switch(a){
+ case 'go-host':if(!ONLINE_OK){view='offline';break}if(needProfile('host'))break;view='host';break;
+ case 'go-join':if(!ONLINE_OK){view='offline';break}if(needProfile('join'))break;view='join';break;
+ case 'go-profile':if(!ONLINE_OK){view='offline';break}net.pf=null;net.stats=null;net.move=null;view='profile';break;
+ case 'rejoin':if(!ONLINE_OK){view='offline';break}rejoin(false);break;
+ case 'copy':{const t=el.dataset.t;try{navigator.clipboard.writeText(t).then(()=>flash('Link copied.'),()=>flash(t))}catch(e){flash(t)}return false}
+ case 'share':{const link=joinLink(net.view.session.code);
+  if(navigator.share)navigator.share({title:'Kessel Sabacc',text:`Join my Kessel Sabacc game. Code ${net.view.session.code}`,url:link}).catch(()=>{});
+  else{try{navigator.clipboard.writeText(link);flash('Link copied.')}catch(e){flash(link)}}return false}
+ case 'msg-x':net.msg=null;break;
+ case 'alert-x':net.alert=null;break;
+ case 'pf-colour':net.pf.colour=el.dataset.c;break;
+ case 'pf-avatar':net.pf.avatar=el.dataset.v||null;break;
+ case 'pf-back':net.next=null;view=net.sid?(st?'game':'lobby'):'title';break;
+ case 'pf-save':{const d=net.pf,name=(d.name||'').trim();if(!name){flash('Enter your name first.');return false}
+  busy(true);api('profile.save',{name,colour:d.colour,avatar:d.avatar}).then(r=>{
+   net.profile=Object.assign({},net.profile||{},{pid:r.pid||net.profile.pid,key:r.key||net.profile.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:d.sound!==false});
+   saveJSON(PKEY,net.profile);net.stats=r.profile.stats;
+   const nx=net.next;net.next=null;view=nx||'title';if(!nx)flash('Profile saved.');
+  }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+ case 'pf-redeem':busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{
+   net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);
+   net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);
+  }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'pf-move':busy(true);api('profile.move').then(r=>{net.move={code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
+  .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'hrole':net.hostRole=el.dataset.r;break;
+ case 'host-go':if(net.busy)return false;busy(true);api('session.create',{role:net.hostRole,settings:clone(draft.settings)}).then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
+ case 'key-del':net.code=net.code.slice(0,-1);break;
+ case 'key-clear':net.code='';break;
+ case 'jrole':net.role=el.dataset.r;break;
+ case 'join-go':if(net.busy)return false;busy(true);api('session.join',{code:net.code,role:net.role}).then(v=>{net.code='';useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'lstep':call('lobby.settings',{settings:stepSettings(clone(net.view.session.settings),el.dataset.k,+el.dataset.d)});return false;
+ case 'seat-up':case 'seat-down':{const ids=net.view.members.filter(m=>m.role==='player').map(m=>m.pid),k=ids.indexOf(el.dataset.pid),j=k+(a==='seat-up'?-1:1);
+  if(k<0||j<0||j>=ids.length)return false;[ids[k],ids[j]]=[ids[j],ids[k]];call('lobby.order',{order:ids});return false}
+ case 'kick':{const m=net.view.members.find(x=>x.pid===el.dataset.pid);ask(seat,`Remove ${m?m.name:'this player'}?`,'They can join again with the code.','Remove',()=>call('lobby.kick',{to:el.dataset.pid}));break}
+ case 'lrole':call('session.join',{code:net.view.session.code,role:el.dataset.r});return false;
+ case 'start':call('lobby.start',{});return false;
+ case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
+  ask(seat,playing?'Leave for now?':'Leave this game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can Draw or Stand for you.':'You can join again with the code while the game is open.',playing?'Leave for now':'Leave',
+   ()=>{const sid=net.sid;if(!playing)api('session.leave',{sid}).catch(()=>{});leaveOnline(!playing);view='title';render()});break}
+ case 'leave-done':leaveOnline(true);view='title';break;
+ case 'give-open':u.give=true;break;
+ case 'give':u.give=false;u.menu=false;call('host.give',{to:el.dataset.pid});return false;
+ case 'claim':u.menu=false;call('host.claim',{});return false;
+ case 'view-tab':net.tab=el.dataset.t;u.menu=false;break;
+ case 'as':net.as=+el.dataset.i;net.tab='me';break;
+ case 'as-done':net.as=null;break;
+ case 'proxy-deal':{const i=+el.dataset.i;(async()=>{if(await sendAct({type:'DEAL',seat:i}))await sendAct({type:'READY',seat:i});net.as=null;render()})();return false}
+ default:return false;
+ }
+}

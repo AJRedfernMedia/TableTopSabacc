@@ -5,13 +5,22 @@
 const http=require('http'),fs=require('fs'),path=require('path');
 const E=require('../src/engine.js');
 const {createCore,memoryStore}=require('../server/core.js');
+const {createAdmin}=require('../server/admin.js');
 const ROOT=path.join(__dirname,'..'), PORT=+process.argv[2]||8787;
-const store=memoryStore(), core=createCore(store,E);
+const store=memoryStore(), core=createCore(store,E), admin=createAdmin(store,E,core);
+/* the admin API here skips sign-in: a stand-in admin, for local tests only */
+const DEV_ADMIN={id:'dev',email:'dev@localhost'};
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'image/svg+xml','.json':'application/json','.png':'image/png'};
 http.createServer((req,res)=>{
  if(req.method==='POST'&&req.url.startsWith('/api')){
   let body='';req.on('data',c=>{body+=c;if(body.length>1e6)req.destroy()});
   req.on('end',async()=>{let out;try{out=await core.handle(JSON.parse(body||'{}'))}catch(e){out={status:400,body:{error:'Bad JSON'}}}
+   res.writeHead(out.status,{'content-type':'application/json'});res.end(JSON.stringify(out.body))});
+  return;
+ }
+ if(req.method==='POST'&&req.url.startsWith('/admin-api')){
+  let body='';req.on('data',c=>{body+=c;if(body.length>1e6)req.destroy()});
+  req.on('end',async()=>{let out;try{out=await admin.handle(JSON.parse(body||'{}'),DEV_ADMIN)}catch(e){out={status:400,body:{error:'Bad JSON'}}}
    res.writeHead(out.status,{'content-type':'application/json'});res.end(JSON.stringify(out.body))});
   return;
  }

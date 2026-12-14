@@ -1,0 +1,81 @@
+"""Drives the admin portal against the local dev server (sign-in is skipped there)
+and checks that site settings reach the app. Screenshots go to tests/shots/admin/.
+Run: python3 tests/admin_test.py
+"""
+import asyncio, pathlib, subprocess
+from playwright.async_api import async_playwright
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = ROOT / "tests" / "shots" / "admin"; SHOTS.mkdir(parents=True, exist_ok=True)
+PORT = 8799; BASE = f"http://localhost:{PORT}"
+ERRORS = []
+
+async def main():
+    srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(PORT)], stdout=subprocess.PIPE); srv.stdout.readline()
+    try:
+        async with async_playwright() as p:
+            b = await p.chromium.launch()
+            def page(ctx, i):
+                async def mk():
+                    pg = await ctx.new_page()
+                    pg.on("console", lambda m: ERRORS.append(f"{i}: {m.text}") if m.type == "error" else None)
+                    pg.on("pageerror", lambda e: ERRORS.append(f"{i}: {e}"))
+                    return pg
+                return mk()
+            # two players and a table screen that hosts without a profile
+            phones = []
+            for i, n in enumerate(["Ann", "Bob"]):
+                ctx = await b.new_context(viewport={"width": 395, "height": 755}); pg = await page(ctx, i)
+                await pg.goto(BASE + "/?api=/api"); await pg.click("[data-a=go-profile]"); await pg.fill("input[data-pf=name]", n)
+                await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(300); phones.append(pg)
+            tctx = await b.new_context(viewport={"width": 1024, "height": 768}); table = await page(tctx, "table")
+            await table.goto(BASE + "/?api=/api"); await table.click("[data-a=go-host]"); await table.click("[data-a=hrole][data-r=table]")
+            await table.click("[data-a=host-go]"); await table.wait_for_selector(".lobby")
+            v = await table.evaluate("window.__ks.net.view"); code = v["session"]["code"]
+            print("table hosts without a profile:", v["me"]["role"], v["me"]["host"], "profile:", await table.evaluate("window.__ks.net.profile"))
+            for pg in phones:
+                await pg.goto(BASE + f"/?api=/api&join={code}"); await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
+            await table.wait_for_timeout(1200); await table.screenshot(path=str(SHOTS / "1-table-host-lobby.png"))
+            await table.click("[data-a=start]"); await table.wait_for_timeout(1200)
+            # admin portal
+            actx = await b.new_context(viewport={"width": 1100, "height": 900}); ad = await page(actx, "admin")
+            await ad.goto(BASE + "/admin.html?api=1"); await ad.wait_for_selector(".stat"); await ad.screenshot(path=str(SHOTS / "2-overview.png"), full_page=True)
+            await ad.click("[data-a=tab][data-t=players]"); await ad.wait_for_selector("[data-a=pick-player]")
+            await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_selector("[data-a=p-code]")
+            await ad.click("[data-a=p-code]"); await ad.wait_for_selector(".mcode")
+            mcode = await ad.inner_text(".mcode"); await ad.screenshot(path=str(SHOTS / "3-player.png"), full_page=True)
+            print("move code issued:", mcode)
+            # a fresh phone redeems it
+            nctx = await b.new_context(viewport={"width": 395, "height": 755}); np_ = await page(nctx, "new")
+            await np_.goto(BASE + "/?api=/api"); await np_.click("[data-a=go-profile]"); await np_.fill("input[data-mv]", mcode); await np_.click("[data-a=pf-redeem]")
+            await np_.wait_for_timeout(500); print("redeemed as:", await np_.evaluate("window.__ks.net.profile && window.__ks.net.profile.name"))
+            # rename
+            await ad.click("[data-a=p-rename]"); await ad.fill(".ov input", "Annie"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_timeout(500)
+            print("players after rename:", await ad.eval_on_selector_all("[data-a=pick-player] .name", "els=>els.map(e=>e.textContent)"))
+            # games
+            await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.screenshot(path=str(SHOTS / "4-games.png"), full_page=True)
+            # settings: announcement, defaults, then switch online off
+            await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
+            await ad.check("input[name=annOn]"); await ad.fill("input[name=annText]", "Sabacc night is Friday at 8pm")
+            await ad.fill("input[name=chips]", "6"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(500)
+            await ad.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
+            await np_.goto(BASE + "/?api=/api"); await np_.wait_for_selector(".banner"); await np_.screenshot(path=str(SHOTS / "6-app-banner.png"))
+            print("banner:", await np_.inner_text(".banner"), "| default chips:", await np_.evaluate("1") and await np_.evaluate("(()=>{return document.querySelector('.banner')?1:0})()"))
+            await ad.uncheck("input[name=onlineOn]"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(400)
+            await np_.goto(BASE + "/?api=/api"); await np_.wait_for_selector(".banner.off"); await np_.click("[data-a=go-host]"); await np_.wait_for_timeout(300)
+            print("online off message:", await np_.inner_text(".msg"))
+            await ad.check("input[name=onlineOn]"); await ad.uncheck("input[name=annOn]"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(300)
+            # end the game; phones are sent home
+            await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.click("[data-a=g-end]"); await ad.click(".ov [data-x=yes]")
+            await phones[1].wait_for_timeout(1800)
+            print("phone after end:", await phones[1].evaluate("window.__ks.net.view && window.__ks.net.view.session.status"))
+            await ad.click("[data-a=tab][data-t=log]"); await ad.wait_for_selector(".logrow"); await ad.screenshot(path=str(SHOTS / "7-log.png"), full_page=True)
+            print("log:", await ad.eval_on_selector_all(".logrow b", "els=>els.map(e=>e.textContent)"))
+            # mobile admin
+            await ad.set_viewport_size({"width": 390, "height": 844}); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector(".stat")
+            await ad.screenshot(path=str(SHOTS / "8-overview-phone.png"), full_page=True)
+            await b.close()
+    finally:
+        srv.terminate()
+    # Ann's first phone is signed out on purpose once her move code is used: its one 401 is expected
+    print("ERRORS", [e for e in ERRORS if not (e.startswith("0:") and "401" in e)])
+asyncio.run(main())

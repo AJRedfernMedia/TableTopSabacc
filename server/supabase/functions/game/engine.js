@@ -9,7 +9,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.0';
+const VERSION='0.2.1';
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -45,7 +45,7 @@ const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const cmp=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i]}return 0};
 
 /* ---------- 2. ENGINE ---------- */
-const fx0=()=>({cook:false,markdown:false,fraud:false,prime:null,immune:[],embargo:null,free:null});
+const fx0=()=>({cook:false,markdown:false,fraud:false,prime:null,immune:[],embargo:null,free:null,primeAt:null,cookAt:null});
 const hand0=()=>({sand:null,blood:null,dice:null,iv:{sand:null,blood:null},locked:false});
 const activeOf=g=>g.order[g.pos];
 function orderFrom(g,lead){const n=g.ps.length,o=[];for(let k=0;k<n;k++){const i=(lead+k)%n;if(!g.ps[i].out)o.push(i)}return o}
@@ -96,9 +96,22 @@ function evalHand(h,fx){
    value chosen with the Prime Sabacc token), then 2's to 5's, then Cheap
    (6/6). Cook the Books turns the whole Sabacc ladder upside down, so
    Cheap Sabacc becomes the best hand. Non-Sabacc hands always rank below. */
+/* When both Prime Sabacc and Cook the Books are active, the one played
+   last wins. Prime played last: its pair is the best hand and the rest of
+   the ladder stays flipped. Cook played last: the whole ladder flips,
+   Prime included. */
+const primeOnTop=fx=>!!(fx.cook&&fx.prime!=null&&(fx.primeAt||0)>(fx.cookAt||0));
 function rankKey(e,fx){
- if(e.sab){let r=e.pure?0:e.a===(fx.prime??1)?1:1+e.a;if(fx.cook)r=100-r;return[0,r,0]}
+ if(e.sab){
+  if(primeOnTop(fx)&&!e.pure&&e.a===fx.prime)return[0,-1,0];
+  let r=e.pure?0:e.a===(fx.prime??1)?1:1+e.a;if(fx.cook)r=100-r;return[0,r,0]}
  return[1,e.diff,e.a+e.b];
+}
+/* every Sabacc, best first, under the active effects (for the wording on screen) */
+function ladder(fx){
+ const list=[{pure:true,sab:true,a:0,b:0,diff:0,label:'Pure Sabacc'}].concat([1,2,3,4,5,6].map(v=>({pure:false,sab:true,a:v,b:v,diff:0,
+  label:v===(fx.prime??1)?`Prime Sabacc (${v}/${v})`:v===6?'Cheap Sabacc (6/6)':`Sabacc (${v}’s)`})));
+ return list.sort((x,y)=>cmp(rankKey(x,fx),rankKey(y,fx))).map(x=>x.label);
 }
 function score(s){
  const g=s.game,fx=g.fx;
@@ -169,9 +182,11 @@ function reduce(s0,a){
    case 'general-audit':{const hit=[];opp.forEach(i=>{if(g.ps[i].last!=='stand')return;if(imm(i)){shield.push(i);return}hit.push(`${P(i)} pays ${tax(i,2)}`)});txt=hit.length?`Audit: ${hit.join(', ')}.`:'No one in Stand was taxed.';break}
    case 'target-audit': if(imm(a.target))shield.push(a.target);else txt=`${P(a.target)} is audited for ${plural(tax(a.target,3),'chip')}.`; break;
    case 'major-fraud': g.fx.fraud=true; txt='Impostors are worth 6 until the next reveal.'; break;
-   case 'cook-the-books': g.fx.cook=true; txt='Sabacc rankings are inverted until the next reveal: Cheap Sabacc (6/6) is now the best hand.'; break;
+   case 'cook-the-books': g.fx.cook=true; g.fx.cookAt=g.events.length+1;
+    txt=g.fx.prime!=null?`Sabacc rankings are inverted until the next reveal, Prime Sabacc included: ${ladder(g.fx)[0]} is now the best hand.`:`Sabacc rankings are inverted until the next reveal: ${ladder(g.fx)[0]} is now the best hand.`; break;
    case 'mark-down': g.fx.markdown=true; txt='Sylops are worth 0 until the next reveal, so only Sylop + Sylop makes Sabacc.'; break;
-   case 'prime-sabacc': g.fx.prime=a.value; txt=`${a.value}/${a.value} is now Prime Sabacc, second only to Pure Sabacc, until the next reveal.`; break;
+   case 'prime-sabacc': g.fx.prime=a.value; g.fx.primeAt=g.events.length+1;
+    txt=g.fx.cook?`${a.value}/${a.value} is now Prime Sabacc. It was played after Cook the Books, so it is the best hand until the next reveal.`:`${a.value}/${a.value} is now Prime Sabacc, second only to Pure Sabacc, until the next reveal.`; break;
    case 'exhaustion': if(imm(a.target))shield.push(a.target);else txt=`${P(a.target)} must discard their hand and draw a new one.`; break;
    case 'direct-transaction': if(imm(a.target))shield.push(a.target);else txt=`${nm} and ${P(a.target)} swap hands now.`; break;
    case 'embargo':{const nx=nextActor(g); if(nx==null){txt='No turns left this round, so the Embargo has no effect.';break}
@@ -263,7 +278,7 @@ function withRandom(s,a){
  return b;
 }
 const api={VERSION,TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,shuffled,
- fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,
+ fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,
  reduce,publicView,privateView,mergeView,withRandom};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccEngine=api;

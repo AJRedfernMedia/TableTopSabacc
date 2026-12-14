@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://skfhbqfaubjgervucaqp.supabase.co wss://skfhbqfaubjgervucaqp.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Sabacc admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04141a;--panel:#0b2a2e;--panel2:#0f363a;--edge:#21504f;--ink:#eef6f2;--mute:#9cb9b2;--teal:#38cbbb;--sand:#e8b964;--blood:#e0525a;--good:#9ad77e;--disp:Oxanium,"Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+h1,h2,h3{font-family:var(--disp);margin:0;line-height:1.1}
+h1{font-size:24px}h2{font-size:19px}h3{font-size:16px}
+a{color:var(--teal)}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 16px 60px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top h1 span{color:var(--sand)}
+.who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
+.card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
+.auth{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
+.auth p{margin:0;color:var(--mute)}
+label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--mute)}
+input[type=text],input[type=email],input[type=password],input[type=number],input:not([type]),select,textarea{background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:9px 11px;min-height:42px;color:var(--ink);font-size:16px;width:100%}
+.code-in{font-family:var(--disp);letter-spacing:.3em;font-size:24px;text-align:center}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--edge);background:#0d3236;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--teal);color:#06262b;border-color:transparent;font-family:var(--disp);font-weight:800}
+.btn.danger{border-color:var(--blood);color:#ffb3b7;background:#2a0e12}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;font-weight:600}
+.tabs button.on{background:var(--teal);color:#06262b;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.stat b{display:block;font-family:var(--disp);font-size:26px;color:var(--teal)}
+.stat span{color:var(--mute);font-size:13px}
+.stat.warn b{color:var(--sand)}.stat.bad b{color:var(--blood)}
+.chart{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:150px;margin-top:10px}
+.bar{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:11.5px;color:var(--mute)}
+.bar i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--teal);min-height:2px}
+.bar i.p{background:var(--sand)}
+.bars2{display:flex;gap:3px;align-items:flex-end;width:100%;justify-content:center;height:110px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #ffffff14;vertical-align:top}
+th{font-size:12.5px;color:var(--mute);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
+.num{text-align:right;font-family:var(--disp);white-space:nowrap}
+.muted{color:var(--mute)}.small{font-size:13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7f7b;margin-right:5px;vertical-align:1px}.dot.on{background:var(--good)}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffffff1a}
+.pill.live{background:var(--good);color:#10200a}.pill.lobby{background:var(--sand);color:#1b1408}
+.name{font-weight:700}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:760px){.split{grid-template-columns:1fr}.hide-s{display:none}}
+.mcode{font-family:var(--disp);font-size:30px;letter-spacing:.12em;color:var(--sand)}
+.msg{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;max-width:92vw;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:#0b2a2ef5;box-shadow:0 10px 30px #000a}
+.msg.err{border-color:var(--blood);background:#2a0e12f5;color:#ffe3e5}
+.ov{position:fixed;inset:0;background:#020c10d9;display:grid;place-items:center;z-index:20;padding:16px}
+.ov .card{width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+.qr{background:#fff;border-radius:10px;padding:8px;width:200px;height:200px;margin:0 auto}.qr img{width:100%;height:100%}
+.secret{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;color:var(--mute);text-align:center}
+.tog{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px}.tog input{width:22px;height:22px;accent-color:var(--teal)}
+.set4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.logrow{padding:8px 0;border-bottom:1px solid #ffffff14}.logrow b{font-weight:600}
+.stack{display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted">Loading…</p></div>
+<script src="vendor/supabase.js"></script>
+<script>
+{
+/* ============================================================
+   Table Top Sabacc: admin portal.
+   This page holds no data and no secrets. Everything it shows
+   comes from the `admin` edge function, which only answers a
+   signed-in account that has passed its authenticator code and
+   is on the admins list. The sign-in lives in this tab only
+   (sessionStorage) and ends after 30 minutes without use.
+   ============================================================ */
+const SUPA={url:'https://skfhbqfaubjgervucaqp.supabase.co',key:'sb_publishable_YoB1IMmWe8e-_RItji6w5A_s3QIc6JH'};
+const QS=new URLSearchParams(location.search), DEV=QS.get('api')?'/admin-api':null;   /* local tests only */
+const IDLE_MS=30*60000;
+const sb=DEV?null:window.supabase.createClient(SUPA.url,SUPA.key,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-GB');
+const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
+ if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400)return Math.round(s/86400)+' days ago';
+ return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false};
+
+function flash(text,err){const m=document.createElement('div');m.className='msg'+(err?' err':'');m.textContent=text;document.body.appendChild(m);setTimeout(()=>m.remove(),err?5000:3000)}
+function ask({title,text,ok,danger,input,value}){
+ return new Promise(res=>{const o=document.createElement('div');o.className='ov';
+  o.innerHTML=`<div class="card"><h2>${esc(title)}</h2>${text?`<p class="muted" style="margin:0">${esc(text)}</p>`:''}${input?`<input value="${esc(value||'')}" maxlength="40" aria-label="${esc(input)}" placeholder="${esc(input)}">`:''}
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-x="no">Cancel</button><button class="btn ${danger?'danger':'primary'}" data-x="yes">${esc(ok)}</button></div></div>`;
+  document.body.appendChild(o);const inp=o.querySelector('input');if(inp)inp.focus();
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const v=inp?inp.value:true;o.remove();res(b.dataset.x==='yes'?v:null)})})}
+
+/* ---------- sign-in: email and password, then the authenticator code ---------- */
+async function checkStage(){
+ if(DEV){S.stage='app';S.email='dev@localhost';return}
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){S.stage='signin';return}
+ S.email=session.user.email;
+ const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aal.currentLevel==='aal2'){S.stage='app';return}
+ const {data:f}=await sb.auth.mfa.listFactors();
+ const totp=(f.totp||[]).find(x=>x.status==='verified');
+ if(totp){S.factor=totp.id;S.stage='mfa';return}
+ S.stage='enrol';
+}
+async function startEnrol(){
+ const {data:f}=await sb.auth.mfa.listFactors();
+ for(const x of (f.all||[]).filter(x=>x.status==='unverified'))await sb.auth.mfa.unenroll({factorId:x.id});   /* tidy half-finished attempts */
+ const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Sabacc admin '+new Date().toISOString().slice(0,10)});
+ if(error){flash(error.message,true);return}
+ S.enrol={id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};render();
+}
+async function verifyCode(factorId,code){
+ const {error}=await sb.auth.mfa.challengeAndVerify({factorId,code});
+ if(error){flash('That code didn’t work. Check the time on your phone and try the newest code.',true);return false}
+ return true;
+}
+async function signOut(why){if(sb)await sb.auth.signOut();sessionStorage.clear();S.stage='signin';S.data={};S.sel=null;S.enrol=null;render();if(why)flash(why)}
+let idle=0;const touchIdle=()=>{clearTimeout(idle);if(S.stage==='app'&&!DEV)idle=setTimeout(()=>signOut('Signed out after 30 minutes without use.'),IDLE_MS)};
+['click','keydown'].forEach(e=>document.addEventListener(e,touchIdle,true));
+
+/* ---------- talking to the admin server ---------- */
+async function call(op,body={}){
+ let url=DEV, headers={'content-type':'application/json'};
+ if(!DEV){const {data:{session}}=await sb.auth.getSession();if(!session){await signOut('Please sign in again.');throw new Error('signin')}
+  url=SUPA.url+'/functions/v1/admin';headers.authorization='Bearer '+session.access_token;headers.apikey=SUPA.key}
+ let r;try{r=await fetch(url,{method:'POST',headers,body:JSON.stringify(Object.assign({},body,{op})),cache:'no-store'})}catch(e){flash('Can’t reach the server. Check your connection.',true);throw e}
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401&&!DEV){await checkStage();render();throw new Error(j.error)}
+ if(!r.ok){flash(j.error||'Something went wrong.',true);throw new Error(j.error)}
+ return j;
+}
+async function load(tab){
+ S.tab=tab||S.tab;S.busy=true;render();
+ try{
+  if(S.tab==='overview')S.data.overview=await call('overview');
+  if(S.tab==='players'){S.data.players=(await call('players',{q:S.q})).players;if(S.sel&&S.sel.kind==='player')S.sel.data=await call('player',{id:S.sel.id})}
+  if(S.tab==='games')S.data.games=(await call('games',{which:S.which})).games;
+  if(S.tab==='settings')S.data.settings=await call('settings');
+  if(S.tab==='log')S.data.log=(await call('log')).entries;
+ }catch(e){}
+ S.busy=false;render();
+}
+
+/* ---------- screens ---------- */
+function authV(){
+ if(S.stage==='signin')return `<form class="card auth" data-f="signin" autocomplete="on"><h1>Sabacc <span style="color:var(--sand)">admin</span></h1><p>Sign in with your admin email and password.</p>
+  <label>Email<input type="email" name="email" autocomplete="username" required></label>
+  <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+  <button class="btn primary" type="submit">Continue</button></form>`;
+ if(S.stage==='mfa')return `<form class="card auth" data-f="mfa"><h1>Authenticator code</h1><p>Enter the 6-digit code from your authenticator app for ${esc(S.email)}.</p>
+  <input class="code-in" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code">
+  <button class="btn primary" type="submit">Verify</button><button class="btn" type="button" data-a="signout">Use another account</button></form>`;
+ if(S.stage==='enrol')return `<form class="card auth" data-f="enrol"><h1>Set up your authenticator</h1>
+  <p>Every admin sign-in needs a code from an authenticator app (for example 1Password, Google Authenticator or Microsoft Authenticator). This is a one-off step.</p>
+  ${S.enrol?`<div class="qr"><img src="${esc(S.enrol.qr)}" alt="QR code to add this account to your authenticator app"></div>
+  <p class="small">Can’t scan it? Enter this key in the app instead:</p><p class="secret">${esc(S.enrol.secret)}</p>
+  <label>Then enter the 6-digit code it shows<input class="code-in" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+  <button class="btn primary" type="submit">Turn on</button>`:`<button class="btn primary" type="button" data-a="enrol">Start</button>`}
+  <button class="btn" type="button" data-a="signout">Cancel</button></form>`;
+ return '<p class="muted">Loading…</p>';
+}
+function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Loading…</p>';
+ const max=Math.max(1,...o.weeks.map(w=>Math.max(w.games,w.players)));
+ const p=o.pause, pc=p.daysLeft==null?'':p.daysLeft<=2?'bad':p.daysLeft<=4?'warn':'';
+ return `<div class="grid">
+  <div class="card stat"><b>${fmt(o.players)}</b><span>Registered players</span></div>
+  <div class="card stat"><b>${fmt(o.liveGames)}</b><span>Games being played</span></div>
+  <div class="card stat"><b>${fmt(o.lobbies)}</b><span>Lobbies waiting</span></div>
+  <div class="card stat"><b style="font-size:20px">${esc(when(o.lastActivity))}</b><span>Last activity</span></div>
+  <div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days)</span></div>
+ </div>
+ <div class="card" style="margin-top:12px"><div class="row"><h2>Last 8 weeks</h2><button class="btn sm" data-a="csv" style="margin-left:auto">Export player stats (CSV)</button></div>
+  <div class="chart">${o.weeks.map(w=>`<div class="bar" title="Week of ${esc(w.week)}: ${w.games} games, ${w.players} players"><div class="bars2"><i style="height:${100*w.games/max}%"></i><i class="p" style="height:${100*w.players/max}%"></i></div><span>${new Date(w.week).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>
+  <div class="legend"><span><i style="background:var(--teal)"></i>Games started</span><span><i style="background:var(--sand)"></i>Different players</span></div></div>`}
+function playersV(){const list=S.data.players;
+ const sel=S.sel&&S.sel.kind==='player'?S.sel:null, d=sel&&sel.data;
+ const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span></td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';
+ const detail=d?`<div class="card stack"><div class="row"><h2 style="color:${esc(d.player.colour)}">${esc(d.player.name)}</h2><span class="muted small" style="margin-left:auto">Joined ${esc(when(d.player.created).toLowerCase())} · last seen ${esc(when(d.player.lastSeen).toLowerCase())}</span></div>
+  <div class="grid">${[['Games',d.player.stats.games],['Games won',d.player.stats.gamesWon],['Rounds won',d.player.stats.roundsWon+'/'+d.player.stats.rounds],['Nights won',d.player.stats.nightsWon+'/'+d.player.stats.nights],['Credits overall',(d.player.stats.creditsNet>=0?'+':'−')+fmt(Math.abs(d.player.stats.creditsNet))]].map(([k,v])=>`<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${k}</span></div>`).join('')}</div>
+  ${sel.code?`<div class="card"><p class="small muted" style="margin:0 0 4px">Move code for ${esc(d.player.name)}. On their phone: Profile, “Played before on another phone?”, enter the code. Works once, for ${sel.code.minutes} minutes.</p><p class="mcode" style="margin:0">${esc(sel.code.code)}</p></div>`:''}
+  <div class="row"><button class="btn primary" data-a="p-code">Issue a move code</button><button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge into…</button><button class="btn" data-a="p-reset">Reset stats</button><button class="btn danger" data-a="p-delete">Delete</button></div>
+  <h3>Recent games</h3>${d.games.length?`<table>${d.games.map(g=>`<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.where)}</td><td class="muted small">${esc(when(g.updated))}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No games yet.</p>'}</div>`
+  :'<div class="card"><p class="muted" style="margin:0">Choose a player to see their stats, give them a move code if they’ve lost access, rename, merge or delete them.</p></div>';
+ return `<div class="split"><div class="card"><form class="row" data-f="search" style="margin-bottom:8px"><input name="q" value="${esc(S.q)}" placeholder="Search by name" aria-label="Search players" style="flex:1"><button class="btn" type="submit">Search</button></form>
+  ${list?(list.length?`<table><tr><th>Player</th><th class="num">Won</th><th class="num hide-s">Credits</th><th>Last seen</th></tr>${rows}</table>`:'<p class="muted">No players found.</p>'):'<p class="muted">Loading…</p>'}</div>${detail}</div>`}
+function gamesV(){const list=S.data.games;
+ const g=list?list.map(x=>`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${esc(x.where)}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated))}</span></div>
+  <div class="small">${x.players.map(p=>`<span style="margin-right:14px"><span class="dot ${p.online?'on':''}"></span><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.credits!=null?` <span class="muted">${fmt(p.credits)} cr</span>`:''}${x.status!=='ended'?`${p.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${p.pid}">Make host</button>`}${x.status==='lobby'?` <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${p.pid}" data-n="${esc(p.name)}">Remove</button>`:''}`:''}</span>`).join('')}
+  ${x.tables.map(t=>`<span style="margin-right:14px"><span class="dot ${t.online?'on':''}"></span>${esc(t.name)}${x.status!=='ended'?`${t.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${t.pid}">Make host</button>`} <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${t.pid}" data-n="${esc(t.name)}">Remove</button>`:''}</span>`).join('')}</div>
+  <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span>${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}" style="margin-left:auto">End game</button>`:''}</div></div>`).join(''):'';
+ return `<div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent">Last 14 days</button></div><button class="btn sm" data-a="refresh" style="margin-left:auto">Refresh</button></div>
+  <div class="stack">${list?(g||'<p class="muted">No games here.</p>'):'<p class="muted">Loading…</p>'}</div>`}
+function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults;
+ const num=(k,l,min,max,step)=>`<label>${l}<input type="number" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
+ return `<form class="stack" data-f="settings">
+ <div class="card stack"><h2>Announcement</h2><p class="muted" style="margin:0">Shown at the top of the start screen on every phone.</p>
+  <label class="tog"><input type="checkbox" name="annOn" ${s.announcement.on?'checked':''}>Show the announcement</label>
+  <label>Message<input name="annText" value="${esc(s.announcement.text)}" maxlength="240" placeholder="For example: Sabacc night is Friday at 8pm"></label></div>
+ <div class="card stack"><h2>Online play</h2><p class="muted" style="margin:0">Switching it off stops new games and new joins. Games already running carry on, and Table Top always works.</p>
+  <label class="tog"><input type="checkbox" name="onlineOn" ${s.online.on!==false?'checked':''}>Online play is on</label>
+  <label>Message when it’s off<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
+ <div class="card stack"><h2>Default game settings</h2><p class="muted" style="margin:0">Used for new games, online and Table Top, until a player changes them.</p>
+  <div class="set4">${num('startCredits','Starting credits',100,100000,50)}${num('buyIn','Buy-in per game',25,10000,25)}${num('chips','Chips per game',1,20,1)}${num('tokens','Shift Tokens each',1,6,1)}</div></div>
+ <div class="row"><button class="btn primary" type="submit">Save settings</button></div></form>`}
+function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>';
+ return `<div class="card">${l.length?l.map(e=>`<div class="logrow"><b>${esc(e.action)}</b> <span class="muted small">${esc(when(e.at))} · ${esc(e.admin)}</span>${e.detail?`<div class="small muted">${esc(Object.entries(e.detail).filter(([k,v])=>typeof v!=='object').map(([k,v])=>k+': '+v).join(' · '))}</div>`:''}</div>`).join(''):'<p class="muted" style="margin:0">Nothing has been changed yet.</p>'}</div>`}
+
+function render(){
+ if(S.stage!=='app'){app.innerHTML=authV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
+ const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['settings','Site settings'],['log','Admin log']];
+ const body={overview:overviewV,players:playersV,games:gamesV,settings:settingsV,log:logV}[S.tab]();
+ app.innerHTML=`<div class="top"><h1>Sabacc <span>admin</span></h1><div class="who">${esc(S.email)}${DEV?' (local test)':''}<button class="btn sm" data-a="signout">Sign out</button></div></div>
+ <nav class="tabs">${tabs.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</nav>${body}`;
+}
+
+/* ---------- forms and buttons ---------- */
+app.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
+ try{
+  if(kind==='signin'){const {error}=await sb.auth.signInWithPassword({email:fd.get('email'),password:fd.get('password')});
+   if(error)flash('Email or password not recognised.',true);else{await checkStage();render();if(S.stage==='app')start()}}
+  if(kind==='mfa'){if(await verifyCode(S.factor,String(fd.get('code')).trim())){await checkStage();render();start()}}
+  if(kind==='enrol'){if(await verifyCode(S.enrol.id,String(fd.get('code')).trim())){S.enrol=null;await checkStage();render();flash('Authenticator turned on.');start()}}
+  if(kind==='search'){S.q=String(fd.get('q')||'');load('players')}
+  if(kind==='settings'){const n=k=>Number(fd.get(k));
+   S.data.settings=await call('settings.save',{announcement:{on:!!fd.get('annOn'),text:fd.get('annText')},online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
+    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')}});flash('Settings saved.');render()}
+ }catch(err){}
+ if(btn&&btn.isConnected)btn.disabled=false;
+});
+app.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,sel=S.sel;
+ try{
+ switch(a){
+  case 'signout':return signOut();
+  case 'enrol':return startEnrol();
+  case 'tab':S.sel=null;return load(el.dataset.t);
+  case 'refresh':return load();
+  case 'which':S.which=el.dataset.w;S.data.games=null;return load('games');
+  case 'pick-player':S.sel={kind:'player',id:el.dataset.id,data:await call('player',{id:el.dataset.id})};return render();
+  case 'p-code':sel.code=await call('player.code',{id:sel.id});return render();
+  case 'p-rename':{const v=await ask({title:'Rename player',ok:'Rename',input:'New name',value:sel.data.player.name});if(v==null)return;await call('player.rename',{id:sel.id,name:v});flash('Renamed.');return load('players')}
+  case 'p-reset':{if(!await ask({title:`Reset ${sel.data.player.name}’s stats?`,text:'Games, wins, rounds, nights and credits go back to zero. This can’t be undone.',ok:'Reset',danger:true}))return;await call('player.reset',{id:sel.id});flash('Stats reset.');return load('players')}
+  case 'p-delete':{const nm=sel.data.player.name;const v=await ask({title:`Delete ${nm}?`,text:`Their profile and stats are removed for good, and their phone will need to set up a new profile. Type ${nm} to confirm.`,ok:'Delete',danger:true,input:'Name'});
+   if(v==null)return;if(v.trim()!==nm){flash('The name didn’t match, so nothing was deleted.',true);return}await call('player.delete',{id:sel.id});S.sel=null;flash('Deleted.');return load('players')}
+  case 'p-merge':{const nm=sel.data.player.name;const v=await ask({title:`Merge ${nm} into another player`,text:`${nm}’s stats are added to the player you name, then ${nm} is deleted. Use this when one person ended up with two profiles. Type the name of the player to keep.`,ok:'Merge',danger:true,input:'Player to keep'});
+   if(v==null)return;const target=(S.data.players||[]).filter(p=>p.name.toLowerCase()===v.trim().toLowerCase()&&p.id!==sel.id);
+   if(target.length!==1){flash(target.length?'More than one player has that name. Rename one first.':'No other player with that name is in the list. Search for them first.',true);return}
+   await call('player.merge',{from:sel.id,to:target[0].id});S.sel=null;flash('Merged.');return load('players')}
+  case 'g-end':{if(!await ask({title:`End game ${el.dataset.code}?`,text:'Everyone in it is sent back to the start screen. Stats already counted stay.',ok:'End game',danger:true}))return;await call('game.end',{id:el.dataset.id});flash('Game ended.');return load('games')}
+  case 'g-host':await call('game.host',{id:el.dataset.id,to:el.dataset.pid});flash('Host changed.');return load('games');
+  case 'g-remove':{if(!await ask({title:`Remove ${el.dataset.n}?`,text:'They can join again with the code.',ok:'Remove',danger:true}))return;await call('game.remove',{id:el.dataset.id,pid:el.dataset.pid});flash('Removed.');return load('games')}
+  case 'csv':{const {rows}=await call('export');const cols=['name','games','gamesWon','rounds','roundsWon','nights','nightsWon','creditsNet','created','lastSeen'];
+   const cell=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};   /* stops spreadsheet formulas sneaking in through names */
+   const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>cell(r[c])).join(','))).join('\r\n');
+   const link=document.createElement('a');link.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+csv);link.download=`sabacc-players-${new Date().toISOString().slice(0,10)}.csv`;link.click();return}
+ }}catch(err){}
+});
+function start(){touchIdle();load('overview')}
+(async()=>{try{await checkStage()}catch(e){S.stage='signin'}render();if(S.stage==='app')start()})();
+}
+</script>
+</body>
+</html>

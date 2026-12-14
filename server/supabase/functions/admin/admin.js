@@ -1,0 +1,175 @@
+/* ============================================================
+   Table Top Sabacc: the admin server.
+   handle(request, admin) runs one admin request. The caller has
+   already proved who the admin is: the Supabase edge function
+   (server/supabase/functions/admin) checks the sign-in, the
+   authenticator code (aal2) and the admins list first; the local
+   dev server passes a stand-in admin for tests.
+   Every change is written to the admin log.
+   ============================================================ */
+(function(root){
+"use strict";
+const DAY=86400000, WEEK=7*DAY, PAUSE_DAYS=7;
+
+function createAdmin(store,E,core){
+ class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
+ const fail=(m,s)=>{throw new AdminError(m,s)};
+ const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
+ const stats=p=>({games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net)});
+ const live=s=>s.status!=='ended';
+ const logIt=(admin,action,detail)=>store.insertLog({admin:admin.email||'admin',action,detail:detail||null});
+ async function player(id){const p=await store.getProfile(str(id,60));if(!p||p.kind==='table')fail('Player not found.',404);return p}
+ async function session(id){const s=await store.getSession(str(id,60));if(!s)fail('Game not found.',404);return s}
+ async function inLiveGame(pid){return (await store.listSessions({live:true,member:pid,limit:5})).length>0}
+ function summary(s,names){
+  const st=s.state,g=st&&st.game;
+  const ps=s.members.filter(m=>m.role==='player'),tb=s.members.filter(m=>m.role==='table');
+  let where=s.status==='lobby'?'In the lobby':s.status==='ended'?'Ended':'Playing';
+  if(st&&st.screen==='final')where='Night over';
+  else if(g)where=`Game ${g.no} · Round ${g.round} · ${({pick:'choosing tokens',coin:'spin to start',deal:'dealing',play:`turn ${g.turn}/3`,preveal:'ready to reveal',reveal:g.results?'results':'revealing',over:'game over'})[g.phase]||g.phase}`;
+  return {id:s.id,code:s.code,status:s.status,where,created:s.created_at,updated:s.updated_at,hostPid:s.host||null,
+   host:s.host?(s.members.find(m=>m.pid===s.host)||{name:names[s.host]||'Unknown'}).name:'Nobody',
+   players:ps.map(m=>({pid:m.pid,name:m.name,colour:m.colour,credits:st?((st.players.find(x=>x.pid===m.pid)||{}).credits??null):null})),
+   tables:tb.map(m=>({pid:m.pid,name:m.name})),pot:g?g.pot:null};
+ }
+ async function bump(s,patch){
+  const ok=await store.updateSession(s.id,s.version,Object.assign({},patch,{version:s.version+1}));
+  if(!ok)fail('That game changed while you were looking. Refresh and try again.',409);
+  if(store.broadcast)try{await store.broadcast(s.id,s.version+1)}catch(e){}
+ }
+
+ const ops={
+  async me(req,admin){return {email:admin.email||null}},
+
+  /* ---------- server and usage ---------- */
+  async overview(){
+   const now=Date.now(), since=now-8*WEEK;
+   const recent=await store.listSessions({since,limit:2000});
+   const liveNow=(await store.listSessions({live:true,limit:500}));
+   const weekStart=t=>{const d=new Date(t);d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.getTime()};
+   const thisWeek=weekStart(now), weeks=[];
+   for(let k=7;k>=0;k--){const from=thisWeek-k*WEEK,to=from+WEEK;
+    const ss=recent.filter(s=>{const t=Date.parse(s.created_at);return t>=from&&t<to&&s.state});
+    const ids=new Set();ss.forEach(s=>s.members.forEach(m=>{if(m.role==='player')ids.add(m.pid)}));
+    weeks.push({week:new Date(from).toISOString().slice(0,10),games:ss.length,players:ids.size,nights:ss.filter(s=>s.state&&s.state.screen==='final').length})}
+   const last=recent.reduce((m,s)=>Math.max(m,Date.parse(s.updated_at)||0),0);
+   return {players:await store.countProfiles(),liveGames:liveNow.filter(s=>s.status==='playing').length,lobbies:liveNow.filter(s=>s.status==='lobby').length,
+    weeks,lastActivity:last?new Date(last).toISOString():null,
+    pause:{days:PAUSE_DAYS,daysLeft:last?Math.max(0,Math.round((last+PAUSE_DAYS*DAY-now)/DAY)):null}};
+  },
+  async export(){
+   const ps=await store.listProfiles({limit:5000}), seen=await store.lastSeenFor(ps.map(p=>p.id));
+   return {rows:ps.map(p=>Object.assign({name:p.name,created:p.created_at||'',lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():''},stats(p)))};
+  },
+
+  /* ---------- player support ---------- */
+  async players(req){
+   const ps=await store.listProfiles({q:str(req.q,40),limit:200}), seen=await store.lastSeenFor(ps.map(p=>p.id));
+   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p)}))};
+  },
+  async player(req){
+   const p=await player(req.id), seen=await store.lastSeenFor([p.id]);
+   const ss=await store.listSessions({member:p.id,limit:20});
+   return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
+    moveCodeOut:!!(p.move_expires&&Date.parse(p.move_expires)>Date.now())},games:ss.map(s=>summary(s,{}))};
+  },
+  async 'player.code'(req,admin){
+   const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8);
+   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:new Date(Date.now()+60*60000).toISOString()});
+   await logIt(admin,'Issued a move code',{player:p.name});
+   return {code:code.slice(0,4)+'-'+code.slice(4),minutes:60};
+  },
+  async 'player.rename'(req,admin){
+   const p=await player(req.id), name=core.cleanName(req.name); if(!name)fail('Enter a name.');
+   await store.updateProfile(p.id,{name});
+   await logIt(admin,'Renamed a player',{from:p.name,to:name});
+   return {ok:true};
+  },
+  async 'player.reset'(req,admin){
+   const p=await player(req.id);
+   await store.updateProfile(p.id,{games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0});
+   await logIt(admin,'Reset a player’s stats',{player:p.name,before:stats(p)});
+   return {ok:true};
+  },
+  async 'player.delete'(req,admin){
+   const p=await player(req.id);
+   if(await inLiveGame(p.id))fail(`${p.name} is in a game that is still open. End it first.`,409);
+   await store.deleteProfile(p.id);
+   await logIt(admin,'Deleted a player',{player:p.name,stats:stats(p)});
+   return {ok:true};
+  },
+  async 'player.merge'(req,admin){
+   const a=await player(req.from), b=await player(req.to);
+   if(a.id===b.id)fail('Choose two different players.');
+   if(await inLiveGame(a.id))fail(`${a.name} is in a game that is still open. End it first.`,409);
+   const s=stats(a);
+   await store.addStats(b.id,{games:s.games,games_won:s.gamesWon,rounds:s.rounds,rounds_won:s.roundsWon,nights:s.nights,nights_won:s.nightsWon,credits_net:s.creditsNet});
+   await store.reassignHost(a.id,b.id);
+   await store.deleteProfile(a.id);
+   await logIt(admin,'Merged two players',{from:a.name,into:b.name,moved:s});
+   return {ok:true};
+  },
+
+  /* ---------- game control ---------- */
+  async games(req){
+   const ss=await store.listSessions({live:req.which!=='recent',since:req.which==='recent'?Date.now()-14*DAY:null,limit:100});
+   const now=Date.now(), out=[];
+   for(const s of ss){const pres=await store.presence(s.id);const x=summary(s,{});
+    x.players.forEach(m=>{m.online=now-(pres[m.pid]||0)<core.ONLINE_MS});x.tables.forEach(m=>{m.online=now-(pres[m.pid]||0)<core.ONLINE_MS});out.push(x)}
+   return {games:out};
+  },
+  async 'game.end'(req,admin){
+   const s=await session(req.id); if(!live(s))return {ok:true};
+   await bump(s,{status:'ended'});
+   await logIt(admin,'Ended a game',{code:s.code});
+   return {ok:true};
+  },
+  async 'game.host'(req,admin){
+   const s=await session(req.id), m=s.members.find(x=>x.pid===req.to);
+   if(!m)fail('That person is not in this game.');
+   await bump(s,{host:m.pid});
+   await logIt(admin,'Changed a game’s host',{code:s.code,host:m.name});
+   return {ok:true};
+  },
+  async 'game.remove'(req,admin){
+   const s=await session(req.id), m=s.members.find(x=>x.pid===req.pid);
+   if(!m)fail('That person is not in this game.');
+   if(s.status!=='lobby'&&m.role==='player')fail('Players can’t be removed once the game has started. The host or table screen can play for them, or you can end the game.',409);
+   const members=s.members.filter(x=>x.pid!==m.pid);
+   const host=s.host===m.pid?((members.find(x=>x.role==='player')||members[0]||{}).pid||null):s.host;
+   await bump(s,{members,host});
+   await logIt(admin,'Removed someone from a game',{code:s.code,name:m.name});
+   return {ok:true};
+  },
+
+  /* ---------- site settings ---------- */
+  async settings(){return core.site()},
+  async 'settings.save'(req,admin){
+   const a=req.announcement||{}, o=req.online||{};
+   const next={announcement:{on:!!a.on,text:str(a.text,240).trim()},online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{})};
+   if(next.announcement.on&&!next.announcement.text)fail('Write the announcement first, or switch it off.');
+   for(const k in next)await store.setSetting(k,next[k]);
+   await logIt(admin,'Changed site settings',next);
+   return core.site();
+  },
+  async log(){return {entries:await store.listLog(150)}}
+ };
+
+ async function handle(req,admin){
+  try{
+   if(!admin)fail('Not signed in.',401);
+   const fn=ops[req&&req.op]; if(!fn)fail('Unknown request.',404);
+   return {status:200,body:await fn(req,admin)};
+  }catch(e){
+   if(e instanceof AdminError)return {status:e.status,body:{error:e.message}};
+   console.error(e);
+   return {status:500,body:{error:'Something went wrong on the server.'}};
+  }
+ }
+ return {handle};
+}
+
+const api={createAdmin};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+root.SabaccAdmin=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

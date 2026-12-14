@@ -1,0 +1,81 @@
+// Table Top Sabacc: the database store used by both edge functions (game and admin).
+// tools/build.py copies this file beside each function as store.ts.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+export const URL = Deno.env.get("SUPABASE_URL")!;
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+export const db = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data; };
+const isId = (id: string) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id);
+type Row = Record<string, unknown>;
+
+export const store = {
+  async getProfile(id: string) { return isId(id) ? must(await db.from("profiles").select("*").eq("id", id).maybeSingle()) : null; },
+  async insertProfile(d: Row) { return must(await db.from("profiles").insert(d).select("*").single()); },
+  async updateProfile(id: string, d: Row) { must(await db.from("profiles").update({ ...d, updated_at: new Date().toISOString() }).eq("id", id)); },
+  async findProfileByMove(h: string) { return must(await db.from("profiles").select("*").eq("move_hash", h).maybeSingle()); },
+  async addStats(id: string, d: Record<string, number>) { must(await db.rpc("add_stats", { p: id, d })); },
+  async getSession(id: string) { return isId(id) ? must(await db.from("sessions").select("*").eq("id", id).maybeSingle()) : null; },
+  async findLiveSession(code: string) { return must(await db.from("sessions").select("*").eq("code", code).neq("status", "ended").maybeSingle()); },
+  async insertSession(r: Row) { return must(await db.from("sessions").insert(r).select("*").single()); },
+  async updateSession(id: string, v: number, patch: Row) {
+    const rows = must(await db.from("sessions").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("version", v).select("id")) as unknown[];
+    return rows.length === 1;
+  },
+  async expireOld(ms: number) {
+    must(await db.from("sessions").update({ status: "ended" }).neq("status", "ended").lt("updated_at", new Date(Date.now() - ms).toISOString()));
+  },
+  async touch(sid: string, pid: string) {
+    must(await db.from("presence").upsert({ session_id: sid, profile_id: pid, last_seen: new Date().toISOString() }));
+  },
+  async presence(sid: string) {
+    const rows = must(await db.from("presence").select("profile_id,last_seen").eq("session_id", sid)) as { profile_id: string; last_seen: string }[];
+    return Object.fromEntries(rows.map((r) => [r.profile_id, Date.parse(r.last_seen)]));
+  },
+  async broadcast(sid: string, v: number) {
+    await fetch(`${URL}/realtime/v1/api/broadcast`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}` },
+      body: JSON.stringify({ messages: [{ topic: `s:${sid}`, event: "bump", payload: { v } }] }),
+    });
+  },
+  // site settings and the admin portal
+  async getSettings() {
+    const rows = must(await db.from("site_settings").select("key,value")) as { key: string; value: unknown }[];
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  },
+  async setSetting(key: string, value: unknown) {
+    must(await db.from("site_settings").upsert({ key, value, updated_at: new Date().toISOString() }));
+  },
+  async listProfiles({ q, limit }: { q?: string; limit?: number }) {
+    let x = db.from("profiles").select("*").eq("kind", "player").order("name").limit(limit || 100);
+    if (q) x = x.ilike("name", `%${q.replace(/[%_\\]/g, (c) => "\\" + c)}%`);
+    return must(await x) as Row[];
+  },
+  async countProfiles() {
+    const r = await db.from("profiles").select("id", { count: "exact", head: true }).eq("kind", "player");
+    if (r.error) throw r.error;
+    return r.count || 0;
+  },
+  async deleteProfile(id: string) { must(await db.from("profiles").delete().eq("id", id)); },
+  async reassignHost(from: string, to: string) { must(await db.from("sessions").update({ host: to }).eq("host", from)); },
+  async lastSeenFor(ids: string[]) {
+    if (!ids.length) return {};
+    const out: Record<string, number> = {};
+    for (let i = 0; i < ids.length; i += 200) {
+      const rows = must(await db.from("presence").select("profile_id,last_seen").in("profile_id", ids.slice(i, i + 200))) as { profile_id: string; last_seen: string }[];
+      rows.forEach((r) => { out[r.profile_id] = Math.max(out[r.profile_id] || 0, Date.parse(r.last_seen)); });
+    }
+    return out;
+  },
+  async listSessions({ live, since, member, limit }: { live?: boolean; since?: number | null; member?: string; limit?: number }) {
+    let x = db.from("sessions").select("*").order("updated_at", { ascending: false }).limit(limit || 200);
+    if (live) x = x.neq("status", "ended");
+    if (since) x = x.gte("created_at", new Date(since).toISOString());
+    if (member) x = x.contains("members", [{ pid: member }]);
+    return must(await x) as Row[];
+  },
+  async insertLog(e: Row) { must(await db.from("admin_log").insert(e)); },
+  async listLog(n: number) { return must(await db.from("admin_log").select("at,admin,action,detail").order("id", { ascending: false }).limit(n || 100)); },
+};

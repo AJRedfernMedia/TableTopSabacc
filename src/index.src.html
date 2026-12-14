@@ -298,6 +298,8 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 #app.solo,#app.table{grid-template-rows:auto minmax(0,1fr) auto}
 #app.solo>.half,#app.table>.half{grid-row:2;border-top-width:3px}
 #app.wide{max-width:1100px}
+.pane.home{position:relative;padding-bottom:34px}.pane.home>.ver.foot{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;padding:0}
+.banner{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0005);font-size:14.5px;text-align:center}.banner.off{border-color:var(--blood);background:#2a0e12cc}
 #app.solo .hd{position:relative;z-index:6}
 #app.busy .btn.primary,#app.busy .rollbtn{opacity:.75}
 .pane.scroll{overflow-y:auto}
@@ -404,6 +406,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 /*ICONS*/
 <symbol id="i-back" viewBox="0 0 52 64"><path d="M26 2 49 15v34L26 62 3 49V15Z" fill="#06262b" stroke="currentColor" stroke-width="2.5"/><path d="M26 10 42 19v26L26 54 10 45V19Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/><path d="M26 22l8 10-8 10-8-10Z" fill="currentColor" opacity=".8"/></symbol>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -4)"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4" fill="currentColor"/><path d="M3.2 21.5c.6-4.9 4.3-7.9 8.8-7.9s8.2 3 8.8 7.9z" fill="currentColor"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 </defs>
 </svg>
@@ -411,7 +414,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.0
+   Kessel Sabacc Table Tracker v0.2.1
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -425,11 +428,11 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.0', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.1', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
-const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,reduce,withRandom}=SabaccEngine;
+const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom}=SabaccEngine;
 const LAYOUTS={duo:[{seat:1,cls:'top'},{seat:0,cls:'bot'}]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-GB');
@@ -491,12 +494,16 @@ function fxIcons(fx){
 /* details for an active effect, shown when either player taps it */
 function fxDetail(k){
  const g=st.game; if(!g)return null; const fx=g.fx;
- const [key,arg]=k.split(':'), i=arg==null?null:+arg;
+ const [key,arg]=k.split(':'), i=arg==null?null:+arg, lad=ladder(fx);
  const map={
-  cook:[fx.cook,'cook-the-books','Cook the Books','Sabacc rankings are flipped until the reveal. Cheap Sabacc (6/6) is now the best hand, and Pure Sabacc is the weakest Sabacc.'],
+  cook:[fx.cook,'cook-the-books','Cook the Books',fx.prime==null?`Sabacc rankings are flipped until the reveal. ${lad[0]} is now the best hand, and Pure Sabacc is the weakest Sabacc.`
+   :primeOnTop(fx)?`Sabacc rankings are flipped until the reveal, but Prime Sabacc was played after Cook the Books, so ${fx.prime}/${fx.prime} stays the best hand. ${lad[1]} comes next, and Pure Sabacc is the weakest.`
+   :`Sabacc rankings are flipped until the reveal. Cook the Books was played after Prime Sabacc, so ${fx.prime}/${fx.prime} is flipped too. ${lad[0]} is now the best hand, and Pure Sabacc is the weakest.`],
   markdown:[fx.markdown,'mark-down','Mark Down','Sylops are worth 0 until the reveal, so only Sylop + Sylop makes Sabacc.'],
   fraud:[fx.fraud,'major-fraud','Major Fraud','Every Impostor is worth 6 until the reveal, so nobody rolls for them.'],
-  prime:[fx.prime,'prime-sabacc','Prime Sabacc',`${fx.prime}/${fx.prime} is Prime Sabacc until the reveal, second only to Pure Sabacc.`],
+  prime:[fx.prime,'prime-sabacc','Prime Sabacc',!fx.cook?`${fx.prime}/${fx.prime} is Prime Sabacc until the reveal, second only to Pure Sabacc.`
+   :primeOnTop(fx)?`${fx.prime}/${fx.prime} is Prime Sabacc and the best hand until the reveal. It was played after Cook the Books, so it stays on top while the rest of the ranking is flipped.`
+   :`${fx.prime}/${fx.prime} is Prime Sabacc, but Cook the Books was played after it and flipped the whole ranking, so ${fx.prime}/${fx.prime} is now the second-weakest Sabacc. ${lad[0]} is the best hand.`],
   immune:[i!=null&&fx.immune.includes(i),'immunity','Immunity',i!=null?`${st.players[i].name} is protected from Shift Token effects until the reveal.`:''],
   embargo:[fx.embargo!=null&&fx.embargo===i,'embargo','Embargo',i!=null?`${st.players[i].name} must Stand on their next turn.`:''],
   free:[fx.free!=null&&fx.free===i,'free-draw','Free Draw',i!=null?`${st.players[i].name}’s draw this turn is free.`:'']
@@ -521,7 +528,8 @@ function tile(id,cls,act){const n=T[id].name;return `<button class="tk ${cls}" $
 
 function titleV(){
  const pf=net.profile, sv=net.saved;
- return `<div class="pane center"><div class="stack" style="align-items:center">
+ return `<div class="pane center home"><div class="stack" style="align-items:center">
+ ${siteBanner()}
  <svg class="logo" viewBox="0 0 160 120" aria-hidden="true">
   <g transform="rotate(-12 60 70)"><rect x="34" y="18" width="56" height="84" rx="8" fill="#e8b964"/><rect x="40" y="24" width="44" height="72" rx="5" fill="none" stroke="#5a3f12" stroke-width="2"/><path d="M62 42 74 60 62 78 50 60Z" fill="#5a3f12"/></g>
   <g transform="rotate(12 100 70)"><rect x="70" y="18" width="56" height="84" rx="8" fill="#e0525a"/><rect x="76" y="24" width="44" height="72" rx="5" fill="none" stroke="#5c1418" stroke-width="2"/><circle cx="98" cy="60" r="13" fill="none" stroke="#5c1418" stroke-width="4"/></g>
@@ -532,10 +540,10 @@ function titleV(){
   <button class="mode" data-a="play">${icon('back','mi')}<b>Table Top</b><span>Two players share one phone</span></button>
   <button class="mode" data-a="go-host">${icon('v-sylop','mi')}<b>Host a game</b><span>2 to 6 players, own phones</span></button>
   <button class="mode" data-a="go-join">${icon('v-imp','mi')}<b>Join a game</b><span>Enter the code</span></button>
-  <button class="mode" data-a="go-profile">${pf&&pf.avatar?icon(pf.avatar,'mi'):icon('v-1','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and stats':'Set up your profile'}</span></button>
+  <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and stats':'Set up your profile'}</span></button>
  </div>
  ${st?`<button class="btn ghost" data-a="resume">Resume Table Top game</button>`:''}
- <p class="ver">v${VERSION}</p></div></div>`;
+ </div><p class="ver foot">v${VERSION}</p></div>`;
 }
 function namesV(seat){
  if(seat===1)return `<div class="pane center"><div class="stack" style="align-items:center"><h2>Setting up the table</h2><p class="muted">Player 1 is entering both names and the game settings on their side. Sit tight.</p>${icon('back','back')}</div></div>`;
@@ -695,7 +703,7 @@ function overlays(seat){
  if(u.rules){const n=st?st.players.length:2;
   const rules=`<div class="rules">
   <p><b>Each round:</b> 3 turns. On your turn you may play one Shift Token, then Draw (1 chip into your pot) or Stand.</p>
-  <p><b>Best hands:</b> Pure Sabacc (Sylop + Sylop), Prime Sabacc (1/1), Sabacc (2’s), (3’s), (4’s), (5’s), then Cheap Sabacc (6/6). The Prime Sabacc token can make another pair Prime. Cook the Books flips this order, so Cheap Sabacc becomes the best hand. Non-Sabacc hands come last: smallest difference first, lower cards breaking ties.</p>
+  <p><b>Best hands:</b> Pure Sabacc (Sylop + Sylop), Prime Sabacc (1/1), Sabacc (2’s), (3’s), (4’s), (5’s), then Cheap Sabacc (6/6). The Prime Sabacc token can make another pair Prime. Cook the Books flips this order, so Cheap Sabacc becomes the best hand. If both are played in a round, the one played last wins: Prime played last keeps its pair on top, while Cook played last flips Prime too. Non-Sabacc hands come last: smallest difference first, lower cards breaking ties.</p>
   <p><b>Sylop</b> copies your other card. <b>Impostor:</b> roll two dice and keep one.</p>
   <p><b>Scoring:</b> the winner takes back the chips in their pot. Everyone else loses their pot chips, plus a penalty: 1 chip for a losing Sabacc, otherwise the difference between their cards. Tied winners all take theirs back.</p>
   <p><b>Taxes</b> from Tariffs and Audits go into the taxed player’s pot. Run out of chips and you’re out. Last player with chips wins the credits pot.</p>
@@ -829,7 +837,7 @@ function handle(el,seat){
  case 'play':leaveOnline(false);view='names';break;
  case 'resume':leaveOnline(false);view='game';break;
  case 'title':view='title';ui.forEach(x=>x.menu=false);break;
- case 'step':{const k=el.dataset.k,[lo,hi,stp]=LIMITS[k];draft.settings[k]=Math.min(hi,Math.max(lo,draft.settings[k]+stp*+el.dataset.d));
+ case 'step':{draft.touched=true;const k=el.dataset.k,[lo,hi,stp]=LIMITS[k];draft.settings[k]=Math.min(hi,Math.max(lo,draft.settings[k]+stp*+el.dataset.d));
   if(draft.settings.buyIn>draft.settings.startCredits)draft.settings.buyIn=draft.settings.startCredits;break}
  case 'confirm-names':{const names=draft.names.map((n,i)=>(n||'').trim()||`Player ${i+1}`);
   const go=()=>{past=[];st=null;view='game';dispatch({type:'START',names,version:VERSION,settings:clone(draft.settings)});past=[]};

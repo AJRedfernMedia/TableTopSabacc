@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.0. Two ways to play:
+**Current version:** v0.2.1. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -29,6 +29,18 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Someone's phone dies**: the host or table screen can give them random tokens, Draw or Stand for them, or enter their hand. Their Shift Tokens are never shown. They can rejoin from the start screen at any time.
 - **Host handover**: the host can hand over, and anyone can take over if the host has been offline for 45 seconds. Only the host can undo.
 - Three or more players use all 16 Shift Tokens; targeted tokens ask who to target.
+- **Table screens** need no player profile: a phone or tablet can host or join as the table screen with just the code.
+- **Prime Sabacc and Cook the Books** in the same round: the one played last wins.
+
+## Admin portal (v0.2.1)
+
+`admin.html` on the site, for the owner only. Sign-in is email and password plus a code from an authenticator app (Supabase Auth with multi-factor authentication). The page holds no data: everything comes from the `admin` edge function, which checks the sign-in, the authenticator code and the admins list on every request. The sign-in lasts only for the browser tab and ends after 30 minutes without use. Search engines are asked not to index it.
+
+- **Overview**: players, games being played, lobbies, last activity, days before the free server may pause, games and players for the last 8 weeks, and a CSV export of player stats.
+- **Players**: search, stats, a move code for someone who has lost access, rename, merge two profiles, reset stats, delete.
+- **Games**: open and recent games with who is online, end a game, change the host, remove someone from a lobby or a table screen.
+- **Site settings**: an announcement on the start screen, switching online play off for maintenance, and the default game settings.
+- **Admin log**: every change made in the portal.
 
 ## Files
 
@@ -38,11 +50,14 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 | `src/index.src.html` | The page's source: styles and screens. |
 | `src/engine.js` | The game rules (`reduce(state, action)`), shared by the page and the server. |
 | `src/online.js` | Online play on the page: profiles, hosting, joining, lobby, server link. |
-| `server/core.js` | The online game server: profiles, sessions, moves, privacy, stats. |
-| `server/supabase/` | The database migration and the `game` edge function for Supabase. |
+| `server/core.js` | The online game server: profiles, sessions, moves, privacy, stats, site settings. |
+| `server/admin.js` | The admin server behind the admin portal. |
+| `admin.html` | The admin portal page. |
+| `server/supabase/` | Database migrations, the shared database store, and the `game` and `admin` edge functions. |
 | `vendor/` | Supabase's browser library (live updates) and a QR code generator, both MIT licensed. |
 | `tools/devserver.js` | A local server with the game server in memory, for testing online play. |
 | `tests/online_game.py` | Plays an online game with 2 to 6 phones and a table screen against the local server. |
+| `tests/admin_test.py` | Drives the admin portal and checks its settings reach the app (local server). |
 | `src/icons/` | Shift Token icons (SVG, coloured by the page). |
 | `src/values/` | Card and dice value icons: Sylop, 1 to 6, Impostor. |
 | `tools/build.py` | Puts the engine, online code and icons into the source and writes `index.html`. Copies the engine and server beside the edge function. |

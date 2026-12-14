@@ -39,9 +39,18 @@ def main():
         assert page.count(mark) == 1, mark
         page = page.replace(mark, text)
     (ROOT / "index.html").write_text(page)
-    fn = ROOT / "server" / "supabase" / "functions" / "game"
-    (fn / "engine.js").write_text((SRC / "engine.js").read_text())
-    (fn / "core.js").write_text((ROOT / "server" / "core.js").read_text())
+    srv = ROOT / "server"
+    # the admin function keeps small hand-written copies of engine.js and core.js (only what it needs);
+    # check they still agree with the real ones
+    core_src = (srv / "core.js").read_text(); lite = (srv / "supabase" / "functions" / "admin" / "core.js").read_text()
+    for line in core_src.splitlines():
+        if line.startswith(("const LIMITS=", "const SITE_DEFAULTS=", "const MOVE_ALPHA=")):
+            assert line in lite, "admin/core.js is out of date: " + line[:40]
+    for name, files in (("game", ("engine.js", "core.js", "store.ts")), ("admin", ("admin.js", "store.ts"))):
+        fn = srv / "supabase" / "functions" / name
+        for f in files:
+            src = SRC / f if f == "engine.js" else srv / "supabase" / f if f == "store.ts" else srv / f
+            (fn / f).write_text(src.read_text())
     print(f"{len(symbols)} icons; {len(page)} bytes -> index.html")
 
 

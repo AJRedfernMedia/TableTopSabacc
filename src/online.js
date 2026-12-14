@@ -7,16 +7,20 @@ const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('s
 const API=DEV||SUPA.url+'/functions/v1/game';
 const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
 const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
-const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT;
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const net={profile:loadJSON(PKEY),saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
+const net={profile:loadJSON(PKEY),table:loadJSON(TKEY),site:null,saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
  as:null,tab:'me',msg:null,alert:null,next:null,code:'',role:'player',hostRole:'player',move:null,moveIn:'',stats:null,pf:null,order:null,drag:null};
 
 /* ---------- talking to the server ---------- */
-async function api(op,body={}){
- const p=net.profile||{};let r;   /* pid and key always come last so nothing in body can replace them */
+/* which identity a request uses: the player's profile, or this device's table-screen identity */
+const credFor=as=>as==='table'?net.table:net.profile;
+const curAs=()=>net.saved&&net.saved.as==='table'?'table':'player';
+async function ensureTable(){if(net.table)return net.table;const r=await api('profile.save',{kind:'table'},'none');net.table={pid:r.pid,key:r.key};saveJSON(TKEY,net.table);return net.table}
+async function api(op,body={},as){
+ const p=(as==='none'?null:credFor(as||curAs()))||{};let r;   /* pid and key always come last so nothing in body can replace them */
  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
   body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key}))})}
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
@@ -33,7 +37,8 @@ function useView(v){
  if(net.view&&net.view.session.id===v.session.id&&v.session.version<net.view.session.version)return;   /* an older answer arrived late */
  const prev=mode==='online'?st:null;
  net.view=v; net.sid=v.session.id; mode='online';
- net.saved={sid:v.session.id,code:v.session.code}; saveJSON(SKEY,net.saved);
+ net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
+ if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
  if(v.state){st=v.state;if(net.as!=null&&!((v.me.host||v.me.role==='table')&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
@@ -62,8 +67,14 @@ async function refresh(){
  if(!net.sid)return; if(net.busy)return schedulePoll();
  const sid=net.sid;
  try{const v=await api('session.view',{sid});if(net.sid===sid)useView(v)}
- catch(e){if(e.code==='gone'||e.code==='notmember'){leaveOnline(true);view='title';flash(e.code==='gone'?'That game has finished.':'You are no longer in that game.')}}
+ catch(e){if(e.code==='gone'||e.code==='notmember'){leaveOnline(true);view='title';flash(e.code==='gone'?'That game has finished.':'You are no longer in that game.')}
+  else if(e.code==='auth')signedOut()}
  finally{schedulePoll()}
+}
+/* this phone's key no longer works: the profile was moved to another phone or removed by the admin */
+function signedOut(){
+ if(curAs()==='table'){net.table=null;saveJSON(TKEY,null)}else{net.profile=null;net.pf=null;net.stats=null;saveJSON(PKEY,null)}
+ leaveOnline(true);view='title';flash('This phone’s profile was moved to another phone or removed. Set up a profile to play again.');
 }
 /* moves are sent one at a time, in the order they were tapped */
 let actQ=Promise.resolve();
@@ -82,12 +93,17 @@ async function call(op,body,after){
  finally{busy(false);render()}
 }
 function onlineUndo(){call('game.undo',{})}
+function siteBanner(){const s=net.site;if(!s)return '';
+ if(s.online&&s.online.on===false)return `<p class="banner off">${esc(s.online.message||'Online play is switched off for now.')}</p>`;
+ return s.announcement&&s.announcement.on&&s.announcement.text?`<p class="banner">${esc(s.announcement.text)}</p>`:''}
+const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 function startOnline(){
  if(!ONLINE_OK)return;
+ api('site.get',{},'none').then(x=>{net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
  const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase();
  if(mv){net.moveIn=mv;view='profile';render();return}
  if(/^[S1-6I]{6}$/.test(j)){net.code=j;if(!net.profile){net.next='join';view='profile'}else view='join';render();return}
- if(net.saved&&net.profile)rejoin(true);
+ if(net.saved&&credFor(net.saved.as))rejoin(true);
 }
 async function rejoin(quiet){
  const sv=net.saved; if(!sv)return;
@@ -95,7 +111,7 @@ async function rejoin(quiet){
  try{const v=await api('session.view',{sid:sv.sid});
   if(v.session.status==='ended'&&quiet){leaveOnline(true);return}
   useView(v)}
- catch(e){if(e.code==='gone'||e.code==='notmember'||e.code==='auth'){leaveOnline(true)}if(!quiet)flash(e.message)}
+ catch(e){if(e.code==='auth'){signedOut();return}if(e.code==='gone'||e.code==='notmember'){leaveOnline(true)}if(!quiet)flash(e.message)}
  finally{busy(false);render()}
 }
 
@@ -211,7 +227,7 @@ function lobbyV(){
   <div class="qr" id="qr" aria-label="QR code to join"></div></div>
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
- ${tb.length?`<p class="muted">Table screen${tb.length>1?'s':''}: ${tb.map(m=>esc(m.name)+(m.host?' (host)':'')).join(', ')}</p>`:''}
+ ${tb.length?`<p class="muted">${tb.length===1?'1 table screen':tb.length+' table screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
  <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Token')} each</p>`}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch this phone to the table screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a player instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
@@ -358,8 +374,8 @@ function onlineInput(el){
 function needProfile(next){if(net.profile)return false;net.next=next;net.pf=null;view='profile';return true}
 function onlineHandle(a,el,seat,u){
  switch(a){
- case 'go-host':if(!ONLINE_OK){view='offline';break}if(needProfile('host'))break;view='host';break;
- case 'go-join':if(!ONLINE_OK){view='offline';break}if(needProfile('join'))break;view='join';break;
+ case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='host';break;
+ case 'go-join':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='join';break;
  case 'go-profile':if(!ONLINE_OK){view='offline';break}net.pf=null;net.stats=null;net.move=null;view='profile';break;
  case 'rejoin':if(!ONLINE_OK){view='offline';break}rejoin(false);break;
  case 'copy':{const t=el.dataset.t;try{navigator.clipboard.writeText(t).then(()=>flash('Link copied.'),()=>flash(t))}catch(e){flash(t)}return false}
@@ -384,17 +400,23 @@ function onlineHandle(a,el,seat,u){
  case 'pf-move':busy(true);api('profile.move').then(r=>{net.move={code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
- case 'host-go':if(net.busy)return false;busy(true);api('session.create',{role:net.hostRole,settings:clone(draft.settings)}).then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:clone(draft.settings)},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
  case 'key-clear':net.code='';break;
  case 'jrole':net.role=el.dataset.r;break;
- case 'join-go':if(net.busy)return false;busy(true);api('session.join',{code:net.code,role:net.role}).then(v=>{net.code='';useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'join-go':{if(net.busy)return false;const as=net.role==='table'?'table':'player';if(as==='player'&&needProfile('join'))break;
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.join',{code:net.code,role:as},as)})().then(v=>{net.code='';useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'lstep':call('lobby.settings',{settings:stepSettings(clone(net.view.session.settings),el.dataset.k,+el.dataset.d)});return false;
  case 'seat-up':case 'seat-down':{const ids=net.view.members.filter(m=>m.role==='player').map(m=>m.pid),k=ids.indexOf(el.dataset.pid),j=k+(a==='seat-up'?-1:1);
   if(k<0||j<0||j>=ids.length)return false;[ids[k],ids[j]]=[ids[j],ids[k]];call('lobby.order',{order:ids});return false}
  case 'kick':{const m=net.view.members.find(x=>x.pid===el.dataset.pid);ask(seat,`Remove ${m?m.name:'this player'}?`,'They can join again with the code.','Remove',()=>call('lobby.kick',{to:el.dataset.pid}));break}
- case 'lrole':call('session.join',{code:net.view.session.code,role:el.dataset.r});return false;
+ case 'lrole':{const to=el.dataset.r==='table'?'table':'player';
+  if(to==='player'&&!net.profile){flash('Set up your profile from the start screen first.');return false}
+  if(net.busy)return false;busy(true);
+  (async()=>{if(to==='table')await ensureTable();const other=credFor(to);return api('lobby.switch',{sid:net.sid,other:{pid:other.pid,key:other.key}})})()
+   .then(v=>{net.saved=Object.assign({},net.saved,{as:to});useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'start':call('lobby.start',{});return false;
  case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
   ask(seat,playing?'Leave for now?':'Leave this game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can Draw or Stand for you.':'You can join again with the code while the game is open.',playing?'Leave for now':'Leave',

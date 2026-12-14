@@ -71,6 +71,18 @@ JS = r"""
  x.players[2].credits=50; x.game.phase='over'; x.game.over=true;
  x=reduce(x,{type:'NEW_GAME'});
  out.push(['short of buy-in sits out', x.game.ps[2].sitOut&&x.game.ps[2].out&&x.game.pot===200&&x.players[2].credits===50]);
+ // Prime Sabacc and Cook the Books together: the one played last wins
+ const both=(a,b)=>fx({cook:true,prime:2,primeAt:a,cookAt:b});
+ out.push(['prime after cook: prime pair is best', better(H(2,2),H(6,6),both(2,1))&&better(H(2,2),H('sylop','sylop'),both(2,1))]);
+ out.push(['prime after cook: rest stays flipped', better(H(6,6),H(5,5),both(2,1))&&better(H(1,1),H('sylop','sylop'),both(2,1))]);
+ out.push(['cook after prime: prime flipped too', better(H(6,6),H(2,2),both(1,2))&&better(H(2,2),H('sylop','sylop'),both(1,2))&&better(H(1,1),H(2,2),both(1,2))]);
+ out.push(['ladder wording', E.ladder(both(2,1))[0]==='Prime Sabacc (2/2)'&&E.ladder(both(1,2))[0]==='Cheap Sabacc (6/6)'&&E.ladder(fx({cook:true,prime:6,primeAt:1,cookAt:2}))[0]==='Sabacc (5’s)']);
+ let pc=reduce(null,{type:'START',names:['A','B'],settings:{startCredits:1000,buyIn:100,chips:6,tokens:2}});
+ pc=reduce(pc,{type:'DEAL',seat:0,ids:['cook-the-books','refund']});pc=reduce(pc,{type:'DEAL',seat:1,ids:['prime-sabacc','refund']});
+ pc=reduce(pc,{type:'READY',seat:0});pc=reduce(pc,{type:'READY',seat:1});pc=reduce(pc,{type:'FLIP',result:0});pc=reduce(pc,{type:'COIN_OK'});pc=reduce(pc,{type:'DEALT'});
+ pc=reduce(pc,{type:'TOKEN',seat:0,id:'cook-the-books'});pc=reduce(pc,{type:'STAND',seat:0});
+ pc=reduce(pc,{type:'PRIME_ROLL',seat:1,dice:[3,4]});pc=reduce(pc,{type:'TOKEN',seat:1,id:'prime-sabacc',value:3});
+ out.push(['token order is recorded', pc.game.fx.cookAt===1&&pc.game.fx.primeAt===2&&E.primeOnTop(pc.game.fx)&&/best hand/.test(pc.game.events[1].text)]);
  return out;
 }"""
 async def main():

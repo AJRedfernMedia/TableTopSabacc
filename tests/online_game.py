@@ -37,6 +37,7 @@ async def main():
             host, table = pages[0], pages[N]
             # profiles
             for i, pg in enumerate(pages):
+                if i == N: continue  # the table screen needs no profile
                 await pg.click("[data-a=go-profile]")
                 await pg.fill("input[data-pf=name]", NAMES[i] if i < N else "Table")
                 await pg.click(f"[data-a=pf-avatar] >> nth={i + 1}")
@@ -52,6 +53,12 @@ async def main():
                 await pg.click("[data-a=go-join]")
                 for ch in code: await pg.click(f"[data-a=key][data-k='{ch}']")
                 if i == N: await pg.click("[data-a=jrole][data-r=table]")
+                if i == 1 and N > 2:  # swap to a table screen and back again in the lobby
+                    await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
+                    await pg.click("[data-a=lrole][data-r=table]"); await pg.wait_for_timeout(500)
+                    print("switched to table:", (await netv(pg))["me"]["role"], "profile kept:", (await pg.evaluate("window.__ks.net.profile.name")))
+                    await pg.click("[data-a=lrole][data-r=player]"); await pg.wait_for_timeout(500)
+                    print("switched back:", (await netv(pg))["me"]["role"]); continue
                 if i == 1: await shot(pg, "3-join")
                 await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
             await settle(pages); await host.wait_for_timeout(600)

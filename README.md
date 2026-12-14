@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.4. Two ways to play:
+**Current version:** v0.2.5. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -34,6 +34,16 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Player names are unique** (ignoring capitals), so nobody appears twice in a game.
 - **Playing for an offline player** allows Stand only, unless the admin portal also allows Draw.
 
+## Table Top stats (v0.2.5)
+
+- **Player 1** is the phone's profile, unless they choose **Play as Guest**.
+- **Player 2** taps **Link My Profile** on their half and scans the QR code with their own phone, or enters the 6 symbols under Join a Game, then confirms. Remembered players appear under **Recent**: tapping one sends a request that they confirm on their phone.
+- Nobody can add a night to someone else's profile without that person confirming on their own phone.
+- The phone keeps every move of the night and sends them after each round (or later, if there is no signal). The server replays them with the same rules engine before adding the stats, and each round, game and night counts once.
+- Table Top results go into the same totals as online games, with a Table Top and Online breakdown on the Profile screen.
+- **New Night** keeps the same players linked.
+- **Claim This Game**: a guest's half of the final screen can show a QR code and an 8-character code. Scanning it (or entering it under Profile) within 24 hours adds that night to their profile.
+
 ## Admin portal (v0.2.1)
 
 `admin.html` on the site, for the owner only. Sign-in is email and password plus a code from an authenticator app (Supabase Auth with multi-factor authentication). The page holds no data: everything comes from the `admin` edge function, which checks the sign-in, the authenticator code and the admins list on every request. The sign-in lasts only for the browser tab and ends after 30 minutes without use. Search engines are asked not to index it.
@@ -60,6 +70,8 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 | `tools/devserver.js` | A local server with the game server in memory, for testing online play. |
 | `tests/online_game.py` | Plays an online game with 2 to 6 phones and a table screen against the local server. |
 | `tests/admin_test.py` | Drives the admin portal and checks its settings reach the app (local server). |
+| `tests/tabletop_core.js` | Server checks for Table Top linking, replayed results and claims (`node tests/tabletop_core.js`). |
+| `tests/tabletop_link.py` | Table Top linking with three phones against the local server. |
 | `src/icons/` | Shift Token icons (SVG, coloured by the page). |
 | `src/values/` | Card and dice value icons: Sylop, 1 to 6, Impostor. |
 | `tools/build.py` | Puts the engine, online code and icons into the source and writes `index.html`. Copies the engine and server beside the edge function. |

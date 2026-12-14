@@ -56,7 +56,8 @@ function createCore(store,E,opts={}){
  async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw)}}}
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
-  stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net)}});
+  stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
+   tableTop:{games:p.tt_games||0,gamesWon:p.tt_games_won||0,rounds:p.tt_rounds||0,roundsWon:p.tt_rounds_won||0,nights:p.tt_nights||0,nightsWon:p.tt_nights_won||0,creditsNet:Number(p.tt_credits_net||0)}}});
 
  async function auth(req){
   if(typeof req.pid!=='string'||typeof req.key!=='string')fail('Set up your profile first.',401,'auth');
@@ -124,10 +125,65 @@ function createCore(store,E,opts={}){
   return out;
  }
 
+ /* game codes and Table Top link codes share the same symbols, so neither may use one the other has live */
  async function newCode(){
-  for(let i=0;i<20;i++){const c=randStr(ALPHA,6);if(!(await store.findLiveSession(c)))return c}
+  for(let i=0;i<20;i++){const c=randStr(ALPHA,6);if(!(await store.findLiveSession(c))&&!(store.findTabletopByLink&&await store.findTabletopByLink(c)))return c}
   fail('Could not make a game code. Try again.',503,'busy');
  }
+
+ /* ---------- Table Top: two players on one phone, counting towards their profiles ----------
+    The phone running the night owns a record. A seat gets a profile only when that player
+    confirms on their own phone. The phone sends the night's moves; the server replays them
+    with the same engine and adds the stats, so each round, game and night counts once. */
+ const TT_LINK_MS=10*60000, TT_CLAIM_MS=24*3600000, TT_COPY_MS=STALE_MS, TT_MAX=10000;
+ const TT_TYPES=new Set([...SEATED,...TABLE_WIDE,...HOST_ONLY]);
+ const iso=t=>new Date(t).toISOString();
+ const mini=p=>p?{pid:p.id,name:p.name,colour:p.colour,avatar:p.avatar}:null;
+ const linkLive=t=>!!(t&&t.link_code&&t.link_expires&&Date.parse(t.link_expires)>now());
+ const ttPatch=t=>({seats:t.seats,start_pids:t.start_pids,claimed:t.claimed,unclaimed:t.unclaimed,stat_keys:t.stat_keys,summary:t.summary,
+  link_code:t.link_code,link_seat:t.link_seat,link_target:t.link_target,link_expires:t.link_expires,version:t.version});
+ const clearLink=t=>{t.link_code=null;t.link_seat=null;t.link_target=null;t.link_expires=null};
+ async function ttLoad(gid,me){
+  if(typeof gid!=='string')fail('That Table Top game was not found.',404,'gone');
+  const t=await store.getTabletop(gid);
+  if(!t)fail('That Table Top game was not found.',404,'gone');
+  if(me&&t.owner!==me.id)fail('That Table Top game belongs to another phone.',403,'notmember');
+  return t;
+ }
+ async function ttMutate(gid,me,fn){
+  for(let attempt=0;attempt<5;attempt++){
+   const t=await ttLoad(gid,me), next=E.clone(t);
+   const out=await fn(next,t);
+   if(out===false)return t;
+   next.version=t.version+1;
+   if(await store.updateTabletop(gid,t.version,ttPatch(next)))return next;
+  }
+  fail('The server is busy. Try again.',409,'busy');
+ }
+ async function ttSeats(t){return Promise.all((t.seats||[null,null]).map(async pid=>pid?mini(await store.getProfile(pid)):null))}
+ async function ttStatus(t){return {gid:t.id,seats:await ttSeats(t),started:!!t.start_pids,link:linkLive(t)?{code:t.link_code,seat:t.link_seat,target:t.link_target}:null}}
+ async function linkByCode(code){
+  code=String(code||'').toUpperCase();
+  if(!/^[S1-6I]{6}$/.test(code))fail('A code is 6 symbols.');
+  const t=await store.findTabletopByLink(code);
+  if(!linkLive(t))fail('That link code has expired. Ask for a new one.',404,'gone');
+  return t;
+ }
+ async function ownerName(t){const o=await store.getProfile(t.owner);return o&&o.kind==='player'?o.name:null}
+ async function linkInfo(t){return {code:t.link_code,seat:t.link_seat,from:await ownerName(t)}}
+ const mustPlay=me=>{if(me.kind==='table')fail('Set up your profile first.',401,'auth')};
+ /* the extra fields a Table Top move may carry: the random parts the phone filled in */
+ function cleanTT(a){
+  if(!a||typeof a!=='object'||!TT_TYPES.has(a.type))fail('This game record could not be checked.',422,'replay');
+  const b=cleanAction(a,Number.isInteger(a.seat)?a.seat:null);
+  if(Number.isInteger(a.result))b.result=a.result;
+  if(Array.isArray(a.dice)&&a.dice.length===2&&a.dice.every(d=>Number.isInteger(d)&&d>=1&&d<=6))b.dice=a.dice.slice();
+  if(Array.isArray(a.ids))b.ids=a.ids.filter(x=>typeof x==='string'&&E.T[x]).slice(0,30);
+  return b;
+ }
+ const addTo=(a,d)=>{for(const k in d)a[k]=(a[k]||0)+d[k];return a};
+ const withTT=d=>{const o={};for(const k in d){o[k]=d[k];o['tt_'+k]=d[k]}return o};
+ async function newClaimCode(){return randStr(MOVE_ALPHA,8)}
  const memberFor=(p,role,row)=>{
   if(p.kind==='table'){const n=row?row.members.filter(m=>m.table).length:0;return {pid:p.id,name:n?`Table Screen ${n+1}`:'Table Screen',colour:p.colour,avatar:null,role:'table',table:true}}
   return {pid:p.id,name:p.name,colour:p.colour,avatar:p.avatar,role:role==='table'?'table':'player'}};
@@ -182,7 +238,11 @@ function createCore(store,E,opts={}){
    const code=String(req.code||'').toUpperCase();
    if(!/^[S1-6I]{6}$/.test(code))fail('A game code is 6 symbols.');
    const found=await store.findLiveSession(code);
-   if(!found)fail('No game with that code is running.',404,'gone');
+   if(!found){   /* the same keypad also takes a Table Top link code */
+    const t=store.findTabletopByLink?await store.findTabletopByLink(code):null;
+    if(linkLive(t)&&me.kind!=='table')return {link:await linkInfo(t)};
+    fail('No game with that code is running.',404,'gone');
+   }
    const role=roleFor(me,req.role);
    if(!found.members.some(m=>m.pid===me.id))await mustBeOpen();
    const row=await mutate(found.id,null,next=>{
@@ -320,8 +380,140 @@ function createCore(store,E,opts={}){
     next.host=req.to;
    });
    return view(row,me);
+  },
+
+  /* ---------- Table Top ---------- */
+  /* a record for a new night; with `from`, the players linked on this phone's last night carry over */
+  async 'tt.open'(req,me){
+   await mustBeOpen();
+   let seats=[null,null];
+   if(typeof req.from==='string'){
+    const old=await store.getTabletop(req.from).catch(()=>null);
+    if(old&&old.owner===me.id&&now()-Date.parse(old.created_at)<TT_COPY_MS)seats=(old.start_pids||old.seats||[null,null]).map(p=>typeof p==='string'?p:null);
+   }
+   const t=await store.insertTabletop({owner:me.id,seats,claimed:{},unclaimed:{},stat_keys:[],version:1});
+   return ttStatus(t);
+  },
+  async 'tt.status'(req,me){return ttStatus(await ttLoad(req.gid,me))},
+  async 'tt.link'(req,me){
+   await mustBeOpen();
+   const seat=req.seat===0?0:1, target=typeof req.target==='string'&&/^[0-9a-f-]{36}$/.test(req.target)?req.target:null;
+   let code=null;
+   for(let i=0;i<20&&!code;i++){const c=randStr(ALPHA,6);if(!(await store.findLiveSession(c))&&!linkLive(await store.findTabletopByLink(c)))code=c}
+   if(!code)fail('Could not make a code. Try again.',503,'busy');
+   const t=await ttMutate(req.gid,me,next=>{
+    if(next.start_pids)fail('This night has already started, so players can’t be linked now.',409,'started');
+    next.seats[seat]=null; next.link_code=code; next.link_seat=seat; next.link_target=target; next.link_expires=iso(now()+TT_LINK_MS);
+   });
+   if(target&&store.notify)try{await store.notify(target)}catch(e){}   /* tells that player's phone to ask them */
+   return Object.assign(await ttStatus(t),{expiresInMinutes:TT_LINK_MS/60000});
+  },
+  async 'tt.unlink'(req,me){
+   const seat=req.seat===0?0:1;
+   const t=await ttMutate(req.gid,me,next=>{
+    if(next.start_pids)fail('This night has already started.',409,'started');
+    next.seats[seat]=null; if(next.link_seat===seat)clearLink(next);
+   });
+   return ttStatus(t);
+  },
+  async 'link.view'(req,me){mustPlay(me);return {link:await linkInfo(await linkByCode(req.code))}},
+  async 'link.pending'(req,me){
+   if(me.kind==='table'||!store.linksFor)return {links:[]};
+   const rows=(await store.linksFor(me.id)).filter(linkLive);
+   return {links:await Promise.all(rows.map(linkInfo))};
+  },
+  async 'link.confirm'(req,me){
+   mustPlay(me);
+   const t0=await linkByCode(req.code); let seat=null;
+   if(t0.owner===me.id)fail('This is the phone’s own profile, which plays as Player 1.',409,'self');
+   await ttMutate(t0.id,null,next=>{
+    if(!linkLive(next)||next.link_code!==t0.link_code)fail('That link code has expired. Ask for a new one.',404,'gone');
+    if(next.start_pids)fail('This night has already started.',409,'started');
+    seat=next.link_seat;
+    if(next.seats.some((p,i)=>p===me.id&&i!==seat))fail('You’re already playing in this game.',409);
+    next.seats[seat]=me.id; clearLink(next);
+   });
+   return {ok:true,seat,from:await ownerName(t0)};
+  },
+  async 'link.decline'(req,me){
+   const t0=await linkByCode(req.code);
+   if(t0.link_target!==me.id)fail('That request wasn’t sent to you.',403);
+   await ttMutate(t0.id,null,next=>{if(next.link_code!==t0.link_code)return false;clearLink(next)});
+   return {ok:true};
+  },
+  /* the night so far, as the moves the phone made; replayed here to work out the stats */
+  async 'tt.result'(req,me){
+   const acts=req.actions;
+   if(!Array.isArray(acts)||!acts.length||acts.length>TT_MAX)fail('This game record could not be checked.',422,'replay');
+   let apply={};
+   const t=await ttMutate(req.gid,me,next=>{
+    apply={};
+    const a0=acts[0];
+    if(!a0||a0.type!=='START'||!Array.isArray(a0.players)||a0.players.length!==2)fail('This game record could not be checked.',422,'replay');
+    const ps=a0.players.map((p,i)=>({name:cleanName(p&&p.name)||`Player ${i+1}`,pid:p&&typeof p.pid==='string'?p.pid:null,colour:cleanColour(p&&p.colour),avatar:cleanAvatar(p&&p.avatar)}));
+    const pids=ps.map(p=>p.pid);
+    if(pids[0]&&pids[0]===pids[1])fail('Both players can’t be the same profile.',409,'seats');
+    if(next.start_pids){if(pids.some((p,i)=>p!==next.start_pids[i]))fail('This night’s players don’t match the linked profiles.',409,'seats')}
+    else{
+     /* a seat may hold a profile only if that player confirmed the link, or it is this phone's own profile */
+     pids.forEach((p,i)=>{if(p&&p!==next.seats[i]&&!(p===me.id&&me.kind==='player'))fail('This night’s players don’t match the linked profiles.',409,'seats')});
+     next.start_pids=pids; next.seats=pids.slice(); clearLink(next);
+    }
+    let s;
+    try{
+     s=E.reduce(null,{type:'START',mode:'duo',version:String(a0.version||E.VERSION).slice(0,20),settings:cleanSettings(a0.settings),players:ps.map((p,i)=>Object.assign({},p,{pid:'seat:'+i}))});
+     const keys=next.stat_keys.slice(), sum={};
+     for(let k=1;k<acts.length;k++){
+      const ns=E.reduce(s,cleanTT(acts[k]));
+      if(ns===s)fail('This game record could not be checked.',422,'replay');
+      const d=statDeltas(s,ns,keys); for(const pid in d)addTo(sum[pid]=sum[pid]||{},d[pid]);
+      s=ns;
+     }
+     next.stat_keys=keys;
+     for(const key in sum){const i=+key.slice(5), pid=pids[i]||next.claimed[i];
+      if(pid)addTo(apply[pid]=apply[pid]||{},sum[key]);else next.unclaimed[i]=addTo(next.unclaimed[i]||{},sum[key])}
+    }catch(e){if(e instanceof GameError)throw e;fail('This game record could not be checked.',422,'replay')}
+    next.summary={players:s.players.map(p=>({name:p.name,credits:p.credits})),start:s.settings.startCredits,games:s.night.games.length,final:s.screen==='final'};
+   });
+   for(const pid in apply)await store.addStats(pid,withTT(apply[pid]));
+   return {ok:true,counted:Object.keys(apply).length,stat_keys:t.stat_keys.length};
+  },
+  /* a one-time code so a guest can add this night to their profile later */
+  async 'tt.claim'(req,me){
+   const seat=req.seat===0?0:1, t=await ttLoad(req.gid,me);
+   if(!t.start_pids)fail('Play the night first.',409);
+   if(t.start_pids[seat]||(t.claimed&&t.claimed[seat]))fail('That seat is already linked to a profile.',409);
+   const code=await newClaimCode();
+   if(store.deleteClaims)await store.deleteClaims(t.id,seat);
+   await store.insertClaim({hash:await sha(code),game:t.id,seat,expires:iso(now()+TT_CLAIM_MS)});
+   return {code,expiresInHours:TT_CLAIM_MS/3600000};
+  },
+  async 'claim.view'(req,me){
+   mustPlay(me);
+   const {t,c}=await claimByCode(req.code), sm=t.summary||{}, p=(sm.players||[])[c.seat]||{};
+   return {claim:{seat:c.seat,from:await ownerName(t),name:p.name||`Player ${c.seat+1}`,credits:p.credits,start:sm.start,games:sm.games||0,final:!!sm.final}};
+  },
+  async 'claim.confirm'(req,me){
+   mustPlay(me);
+   const {t:t0,c}=await claimByCode(req.code); let add=null;
+   await ttMutate(t0.id,null,next=>{
+    if(next.claimed[c.seat])fail('That night has already been claimed.',409);
+    if((next.start_pids||[]).includes(me.id)||Object.values(next.claimed).includes(me.id))fail('You’re already in this game.',409);
+    next.claimed[c.seat]=me.id; add=next.unclaimed[c.seat]||{}; delete next.unclaimed[c.seat];
+   });
+   await store.deleteClaims(t0.id,c.seat);
+   if(Object.keys(add).length)await store.addStats(me.id,withTT(add));
+   return {ok:true,added:add};
   }
  };
+ async function claimByCode(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==8)fail('That code should be 8 letters and numbers.');
+  const c=await store.findClaim(await sha(code));
+  if(!c||Date.parse(c.expires)<now())fail('That code has expired or was not recognised.',404,'gone');
+  const t=await store.getTabletop(c.game); if(!t)fail('That game was not found.',404,'gone');
+  return {t,c};
+ }
  const OPEN=new Set(['profile.save','profile.redeem','site.get']);
 
  async function handle(req){
@@ -341,7 +533,7 @@ function createCore(store,E,opts={}){
 
 /* ---------- an in-memory store, for local tests ---------- */
 function memoryStore(){
- const profiles=new Map(),sessions=new Map(),pres=new Map(),subs=new Set(),settings=new Map(),log=[];
+ const profiles=new Map(),sessions=new Map(),pres=new Map(),subs=new Set(),settings=new Map(),log=[],tts=new Map(),claims=new Map(),notes=[];
  const id=()=>crypto.randomUUID(), c=o=>JSON.parse(JSON.stringify(o));
  return {
   subs,
@@ -371,7 +563,18 @@ function memoryStore(){
   async listSessions({live,since,member,limit}){return [...sessions.values()].filter(s=>(!live||s.status!=='ended')&&(!since||Date.parse(s.created_at)>=since)&&(!member||s.members.some(m=>m.pid===member)))
    .sort((a,b)=>b.updated_at-a.updated_at).slice(0,limit||200).map(s=>Object.assign(c(s),{updated_at:new Date(s.updated_at).toISOString()}))},
   async insertLog(e){log.unshift(Object.assign({at:new Date().toISOString()},c(e)))},
-  async listLog(n){return c(log.slice(0,n||100))}
+  async listLog(n){return c(log.slice(0,n||100))},
+  /* Table Top nights */
+  async insertTabletop(r){const t=Object.assign({id:id(),start_pids:null,summary:null,link_code:null,link_seat:null,link_target:null,link_expires:null,created_at:new Date().toISOString()},c(r));tts.set(t.id,t);return c(t)},
+  async getTabletop(i){return tts.has(i)?c(tts.get(i)):null},
+  async updateTabletop(i,v,patch){const t=tts.get(i);if(!t||t.version!==v)return false;Object.assign(t,c(patch));return true},
+  async findTabletopByLink(code){let best=null;for(const t of tts.values())if(t.link_code===code&&(!best||t.link_expires>best.link_expires))best=t;return best?c(best):null},
+  async linksFor(pid){return [...tts.values()].filter(t=>t.link_target===pid&&t.link_code).map(c)},
+  async insertClaim(x){claims.set(x.hash,c(x))},
+  async findClaim(h){return claims.has(h)?c(claims.get(h)):null},
+  async deleteClaims(g,seat){for(const [h,x] of claims)if(x.game===g&&x.seat===seat)claims.delete(h)},
+  async notify(pid){notes.push(pid)},
+  _notes:notes
  };
 }
 

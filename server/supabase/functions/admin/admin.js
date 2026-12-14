@@ -15,7 +15,8 @@ function createAdmin(store,E,core){
  class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
  const fail=(m,s)=>{throw new AdminError(m,s)};
  const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
- const stats=p=>({games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net)});
+ const stats=p=>({games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
+  ttGames:p.tt_games||0,ttGamesWon:p.tt_games_won||0,ttRounds:p.tt_rounds||0,ttRoundsWon:p.tt_rounds_won||0,ttNights:p.tt_nights||0,ttNightsWon:p.tt_nights_won||0,ttCreditsNet:Number(p.tt_credits_net||0)});
  const live=s=>s.status!=='ended';
  const logIt=(admin,action,detail)=>store.insertLog({admin:admin.email||'admin',action,detail:detail||null});
  async function player(id){const p=await store.getProfile(str(id,60));if(!p||p.kind==='table')fail('Player not found.',404);return p}
@@ -88,7 +89,7 @@ function createAdmin(store,E,core){
   },
   async 'player.reset'(req,admin){
    const p=await player(req.id);
-   await store.updateProfile(p.id,{games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0});
+   await store.updateProfile(p.id,{games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,tt_games:0,tt_games_won:0,tt_rounds:0,tt_rounds_won:0,tt_nights:0,tt_nights_won:0,tt_credits_net:0});
    await logIt(admin,'Reset a player’s stats',{player:p.name,before:stats(p)});
    return {ok:true};
   },
@@ -104,7 +105,8 @@ function createAdmin(store,E,core){
    if(a.id===b.id)fail('Choose two different players.');
    if(await inLiveGame(a.id))fail(`${a.name} is in a game that is still open. End it first.`,409);
    const s=stats(a);
-   await store.addStats(b.id,{games:s.games,games_won:s.gamesWon,rounds:s.rounds,rounds_won:s.roundsWon,nights:s.nights,nights_won:s.nightsWon,credits_net:s.creditsNet});
+   await store.addStats(b.id,{games:s.games,games_won:s.gamesWon,rounds:s.rounds,rounds_won:s.roundsWon,nights:s.nights,nights_won:s.nightsWon,credits_net:s.creditsNet,
+    tt_games:s.ttGames,tt_games_won:s.ttGamesWon,tt_rounds:s.ttRounds,tt_rounds_won:s.ttRoundsWon,tt_nights:s.ttNights,tt_nights_won:s.ttNightsWon,tt_credits_net:s.ttCreditsNet});
    await store.reassignHost(a.id,b.id);
    await store.deleteProfile(a.id);
    await logIt(admin,'Merged two players',{from:a.name,into:b.name,moved:s});

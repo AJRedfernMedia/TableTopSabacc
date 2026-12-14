@@ -80,6 +80,31 @@ export const store = {
     if (member) x = x.contains("members", JSON.stringify([{ pid: member }]));   // jsonb: send JSON, not a Postgres array
     return must(await x) as Row[];
   },
+  // Table Top nights
+  async insertTabletop(r: Row) { return must(await db.from("tabletop").insert(r).select("*").single()); },
+  async getTabletop(id: string) { return isId(id) ? must(await db.from("tabletop").select("*").eq("id", id).maybeSingle()) : null; },
+  async updateTabletop(id: string, v: number, patch: Row) {
+    const rows = must(await db.from("tabletop").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("version", v).select("id")) as unknown[];
+    return rows.length === 1;
+  },
+  async findTabletopByLink(code: string) {
+    const rows = must(await db.from("tabletop").select("*").eq("link_code", code).order("link_expires", { ascending: false }).limit(1)) as Row[];
+    return rows[0] || null;
+  },
+  async linksFor(pid: string) {
+    if (!isId(pid)) return [];
+    return must(await db.from("tabletop").select("*").eq("link_target", pid).not("link_code", "is", null).gt("link_expires", new Date().toISOString()).limit(5)) as Row[];
+  },
+  async insertClaim(x: Row) { must(await db.from("tabletop_claims").insert(x)); },
+  async findClaim(h: string) { return must(await db.from("tabletop_claims").select("*").eq("hash", h).maybeSingle()); },
+  async deleteClaims(game: string, seat: number) { must(await db.from("tabletop_claims").delete().eq("game", game).eq("seat", seat)); },
+  async notify(pid: string) {   // a nudge to that player's phone, which then asks the server what is waiting
+    await fetch(`${URL}/realtime/v1/api/broadcast`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}` },
+      body: JSON.stringify({ messages: [{ topic: `u:${pid}`, event: "link", payload: {} }] }),
+    });
+  },
   async insertLog(e: Row) { must(await db.from("admin_log").insert(e)); },
   async listLog(n: number) { return must(await db.from("admin_log").select("at,admin,action,detail").order("id", { ascending: false }).limit(n || 100)); },
 };

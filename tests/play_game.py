@@ -20,7 +20,7 @@ async def main():
         await pg.screenshot(path=SHOTS+'/1-title.png')
         bot='section[data-seat="0"] '; top='section[data-seat="1"] '
         await pg.click(bot+'[data-a=play]')
-        await pg.fill(bot+'input[data-name="0"]', 'AJ'); await pg.fill(bot+'input[data-name="1"]', 'Sam')
+        await pg.fill(bot+'input[data-name="0"]', 'AJ'); await pg.fill(top+'input[data-name="1"]', 'Sam')
         await pg.screenshot(path=SHOTS+'/2-names.png')
         await pg.click(bot+'[data-a=confirm-names]')
         await pg.click(bot+'[data-a=pick][data-id=target-tariff]')

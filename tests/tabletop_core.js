@@ -1,0 +1,90 @@
+/* Checks the server side of Table Top linking against the in-memory store:
+   link and confirm, replaying a night, stats counted once, remembered-player
+   requests, a new night carrying the links over, and claiming a guest seat.
+   Run: node tests/tabletop_core.js   (prints ERRORS [] when everything passes) */
+const E=require('../src/engine.js');
+const {createCore,memoryStore}=require('../server/core.js');
+const store=memoryStore(), core=createCore(store,E);
+const ERRORS=[], ok=(name,cond,extra)=>{console.log((cond?'PASS ':'FAIL ')+name+(extra!=null?' '+JSON.stringify(extra):''));if(!cond)ERRORS.push(name)};
+async function call(op,body,who){const r=await core.handle(Object.assign({},body,{op},who?{pid:who.pid,key:who.key}:{}));return r}
+async function mk(name){const r=await call('profile.save',{name,colour:E.COLOURS[0]});return {pid:r.body.pid,key:r.body.key}}
+async function stats(who){return (await call('profile.get',{},who)).body.profile.stats}
+
+/* plays a whole night on one "phone", logging each move the way the page does */
+function playNight(players,games=1){
+ const log=[];let s=null;
+ const go=a=>{const b=E.withRandom(s,a),n=E.reduce(s,b);if(n===s)return false;log.push(b);s=n;return true};
+ go({type:'START',players,version:E.VERSION,settings:{startCredits:1000,buyIn:100,chips:4,tokens:2}});
+ let played=0, guard=0;
+ while(guard++<5000){
+  const g=s.game; if(s.screen==='final')break;
+  if(g.phase==='pick'){g.ps.forEach((q,i)=>{if(!q.ready&&!q.out){go({type:'DEAL',seat:i});go({type:'READY',seat:i})}});continue}
+  if(g.phase==='coin'){g.coin==null?go({type:'FLIP'}):go({type:'COIN_OK'});continue}
+  if(g.phase==='deal'){go({type:'DEALT'});continue}
+  if(g.phase==='play'){const i=E.activeOf(g);if(!go({type:'DRAW',seat:i}))go({type:'STAND',seat:i});continue}
+  if(g.phase==='preveal'){go({type:'REVEAL'});continue}
+  if(g.phase==='reveal'){
+   if(g.results){go({type:'NEXT'});continue}
+   g.order.forEach(i=>{const h=s.game.ps[i].hand;if(!h||h.locked)return;go({type:'HAND',seat:i,fam:'sand',card:1+((i+guard)%6)});go({type:'HAND',seat:i,fam:'blood',card:1+((i*3+guard)%6)});go({type:'LOCK',seat:i})});continue}
+  if(g.phase==='over'){played++;if(played>=games||!go({type:'NEW_GAME'}))go({type:'END_NIGHT'});continue}
+  break;
+ }
+ return {log,s};
+}
+
+(async()=>{
+ const aj=await mk('AJ'), sam=await mk('Sam'), jo=await mk('Jo');
+ // the phone (AJ's) opens a night and asks for Player 2
+ const o=await call('tt.open',{},aj); ok('open',o.status===200&&o.body.gid,o.body);
+ const gid=o.body.gid;
+ const l=await call('tt.link',{gid,seat:1},aj); ok('link code',l.status===200&&/^[S1-6I]{6}$/.test(l.body.link.code),l.body);
+ const code=l.body.link.code;
+ ok('join keypad recognises a link code',(await call('session.join',{code},sam)).body.link?.from==='AJ');
+ ok('AJ cannot be Player 2 too',(await call('link.confirm',{code},aj)).status===409);
+ const c=await call('link.confirm',{code},sam); ok('Sam confirms',c.status===200&&c.body.seat===1,c.body);
+ const stt=await call('tt.status',{gid},aj); ok('seat shows Sam',stt.body.seats[1]&&stt.body.seats[1].name==='Sam'&&!stt.body.link);
+ ok('code used up',(await call('link.confirm',{code},jo)).status===404);
+ ok('other phones cannot read the night',(await call('tt.status',{gid},jo)).status===403);
+ // a night: AJ (this phone's profile) against Sam
+ const night=playNight([{name:'AJ',pid:aj.pid,colour:E.COLOURS[0]},{name:'Sam',pid:sam.pid,colour:E.COLOURS[1]}],2);
+ ok('night finished',night.s.screen==='final',night.log.length);
+ const half=night.log.slice(0,Math.floor(night.log.length/2));
+ let r=await call('tt.result',{gid,actions:half},aj); ok('half the night counts',r.status===200,r.body);
+ r=await call('tt.result',{gid,actions:night.log},aj); ok('whole night counts',r.status===200,r.body);
+ r=await call('tt.result',{gid,actions:night.log},aj); ok('sending again changes nothing',r.status===200);
+ const sa=await stats(aj), ss=await stats(sam);
+ const games=night.s.night.games.length;
+ ok('AJ games counted once',sa.games===games&&sa.tableTop.games===games&&sa.nights===1,sa);
+ ok('Sam games counted once',ss.games===games&&ss.tableTop.nights===1,ss);
+ ok('credits match',sa.creditsNet===night.s.players[0].credits-1000&&ss.creditsNet===night.s.players[1].credits-1000);
+ // tampering: a profile nobody linked
+ const fake=JSON.parse(JSON.stringify(night.log)); fake[0].players[1].pid=jo.pid;
+ ok('unlinked profile refused',(await call('tt.result',{gid,actions:fake},aj)).status===409);
+ const bad=night.log.slice(); bad.splice(5,0,{type:'NEXT'});
+ ok('impossible move refused',(await call('tt.result',{gid,actions:bad},aj)).status===422);
+ ok('linking after the start refused',(await call('tt.link',{gid,seat:1},aj)).status===409);
+ // new night on the same phone: links carry over
+ const o2=await call('tt.open',{from:gid},aj); ok('new night keeps Sam',o2.body.seats[1]&&o2.body.seats[1].pid===sam.pid,o2.body.seats);
+ // remembered player: a request sent straight to Jo
+ const o3=await call('tt.open',{},aj), gid3=o3.body.gid;
+ const l3=await call('tt.link',{gid:gid3,seat:1,target:jo.pid},aj);
+ ok('Jo was nudged',store._notes.includes(jo.pid));
+ const pend=await call('link.pending',{},jo); ok('Jo sees the request',pend.body.links.length===1&&pend.body.links[0].from==='AJ',pend.body);
+ ok('Sam sees nothing',(await call('link.pending',{},sam)).body.links.length===0);
+ ok('Sam cannot decline it',(await call('link.decline',{code:l3.body.link.code},sam)).status===403);
+ ok('Jo declines',(await call('link.decline',{code:l3.body.link.code},jo)).status===200&&(await call('link.pending',{},jo)).body.links.length===0);
+ // guest night, then Jo claims Player 2
+ const before=await stats(aj);
+ const o4=await call('tt.open',{},aj), gid4=o4.body.gid;
+ const n4=playNight([{name:'AJ',pid:aj.pid},{name:'Guest'}],1);
+ ok('guest night sent',(await call('tt.result',{gid:gid4,actions:n4.log},aj)).status===200);
+ ok('AJ counted',(await stats(aj)).nights===before.nights+1);
+ ok('AJ cannot claim his own seat',(await call('tt.claim',{gid:gid4,seat:0},aj)).status===409);
+ const cl=await call('tt.claim',{gid:gid4,seat:1},aj); ok('claim code',cl.status===200&&cl.body.code.length===8,cl.body);
+ const cv=await call('claim.view',{code:cl.body.code},jo); ok('claim shows the night',cv.body.claim&&cv.body.claim.name==='Guest'&&cv.body.claim.from==='AJ',cv.body);
+ ok('AJ cannot claim it',(await call('claim.confirm',{code:cl.body.code},aj)).status===409);
+ const cc=await call('claim.confirm',{code:cl.body.code},jo); ok('Jo claims',cc.status===200,cc.body);
+ const sj=await stats(jo); ok('Jo has the night',sj.nights===1&&sj.tableTop.games===n4.s.night.games.length&&sj.creditsNet===n4.s.players[1].credits-1000,sj);
+ ok('claim works once',(await call('claim.confirm',{code:cl.body.code},sam)).status===404);
+ console.log('ERRORS',JSON.stringify(ERRORS));
+})();

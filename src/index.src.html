@@ -347,6 +347,23 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .codebox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1.5px solid var(--sand);background:#0005}
 .codebox>div:first-child{display:flex;flex-direction:column;align-items:center;gap:4px}
 .qr{width:104px;height:104px;background:#fff;border-radius:8px;padding:4px}.qr svg{width:100%;height:100%;display:block}
+.ttp{display:flex;align-items:center;gap:9px;min-height:46px;padding:6px 8px 6px 10px;border-radius:10px;background:#06232a;border:1.5px solid var(--oc)}
+.ttp .av{width:28px;height:28px}.ttp b{font:800 18px/1.1 var(--disp);color:var(--oc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ttp small{font-size:12.5px;color:var(--mute);margin-right:auto;white-space:nowrap}.ttp .btn{flex:none}.ttp.solo{min-width:200px;justify-content:center}.ttp.solo b{margin-right:0}
+.btn .bi{width:20px;height:20px;margin-right:6px;vertical-align:-4px}
+.lnk{background:none;border:0;color:var(--teal);font:600 13px Barlow,sans-serif;padding:0 0 0 6px;text-decoration:underline}
+.recent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:99px;border:1.5px solid var(--oc);background:#06232a;color:var(--ink);font:700 14px Barlow,sans-serif}
+.chip .av{width:22px;height:22px}
+.ttlink{display:flex;gap:12px;align-items:center}.ttlink .qr{width:132px;height:132px;flex:none}
+.ttl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}.ttl b{font:800 17px/1.1 var(--disp)}.ttl .muted{font-size:13px;line-height:1.3}
+.names2 .foot2{margin-top:auto;font-size:12.5px}
+.fsplit{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:2px}.fsplit th{text-align:left;color:var(--mute);font-weight:600}.fsplit td{text-align:center;color:var(--mute)}
+.fsplit tr+tr td{font:700 15px var(--disp);color:var(--ink)}.fsplit th,.fsplit td{padding:4px 6px}.fsplit tr+tr{border-top:1px solid #ffffff1a}
+.clsum{display:flex;gap:8px}.clsum>div{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:10px;background:#0005}
+.clsum b{font:800 20px var(--disp);color:var(--good)}.clsum b.neg{color:var(--blood)}.clsum span{font-size:12px;color:var(--mute)}
+.sheet .ttlink{text-align:left}.sheet .ttlink .qr{width:124px;height:124px}.ccode{font:800 24px/1 var(--disp)!important;letter-spacing:.1em;color:var(--sand)}
+.pane.scroll>*{flex-shrink:0}
 .lplayers{display:flex;flex-direction:column;gap:6px}
 .lrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0006;border-left:4px solid var(--oc);touch-action:none}
 .lrow b{color:var(--oc);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -401,6 +418,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .tabsb{grid-row:3;display:flex;gap:6px;padding:6px 10px;background:#031014;border-top:1px solid var(--edge)}
 .tabsb button{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--edge);background:transparent;font-weight:600;font-size:15px}
 .tabsb button.on{background:var(--teal);border-color:transparent;color:#06262b}
+.msg.bot{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px)}
 .msg{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);z-index:20;max-width:min(460px,92vw);padding:10px 14px;border-radius:12px;border:1px solid var(--blood);background:#2a0e12f2;color:#ffe3e5;font-size:15px;text-align:center;box-shadow:0 10px 30px #000a;animation:drop .25s ease-out}
 .yt{position:absolute;inset:0;z-index:9;border:0;margin:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:radial-gradient(80% 60% at 50% 50%,color-mix(in srgb,var(--pc) 35%,#04141a),#04141aee);animation:pop .3s ease-out}
 .ytw{font-family:var(--disp);font-weight:800;font-size:clamp(44px,13vw,68px);line-height:1;color:var(--pc)}
@@ -423,7 +441,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.4
+   Kessel Sabacc Table Tracker v0.2.5
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -437,7 +455,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.4', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.5', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -449,13 +467,13 @@ const fmt=n=>Number(n).toLocaleString('en-GB');
 /* ---------- 3. STORE ---------- */
 let st=null,past=[],view='title',flipAt=0,mode='duo',layout='duo';
 const draft={names:['',''],settings:{startCredits:1050,buyIn:350,chips:8,tokens:3}};
-const mkUi=()=>({fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'rules',confirm:null,toast:null,info:null,give:false});
+const mkUi=()=>({claim:null,fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'rules',confirm:null,toast:null,info:null,give:false});
 const TABLE=6, ui=Array.from({length:7},mkUi);   /* one per seat, plus one for the Table Screen */
 const toastTimers=[];let splashTimer=0;
 function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===2&&o.mode!=='online')return o}}catch(e){}return null}
 st=loadLocal();
 if(st){draft.names=st.players.map(p=>p.name)}
-function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}}
+function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}saveTT()}
 /* closes token previews that no longer make sense once the table has moved on */
 function closeStale(){const g=st&&st.game;ui.forEach((u,seat)=>{const me=g&&g.ps[seat];
  if(!g||!me||g.phase!=='play'||activeOf(g)!==seat||me.played){u.prev=null;u.target=null;u.prime=null;return}
@@ -473,11 +491,11 @@ function afterChange(prev,next){
 }
 function dispatch(a){
  if(mode==='online'){sendAct(a);return true}
- const prev=st,n=reduce(st,withRandom(st,a)); if(n===st)return false;
+ const prev=st,ra=withRandom(st,a),n=reduce(st,ra); if(n===st)return false;
  past.push(st); if(past.length>60)past.shift();
- st=n; save(); afterChange(prev,n); render(); return true;
+ st=n; ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
 }
-function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; st=past.pop(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
+function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; st=past.pop(); ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
 const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0;
 const TOAST_MS=3000,FX_MS=5000,fxTimers=[];
 function showToast(e){ui.forEach((u,i)=>{u.toast=e;clearTimeout(toastTimers[i]);toastTimers[i]=setTimeout(()=>{u.toast=null;render()},TOAST_MS)})}
@@ -555,13 +573,29 @@ function titleV(){
  </div><p class="ver foot">v${VERSION}</p></div>`;
 }
 function namesV(seat){
- if(seat===1)return `<div class="pane center"><div class="stack" style="align-items:center"><h2>Setting Up the Table</h2><p class="muted">Player 1 is entering both names and the game settings on their side. Sit tight.</p>${icon('back','back')}</div></div>`;
- const s=draft.settings;
- const input=i=>`<label class="field"><span>Player ${i+1}${i?' (top)':' (you, bottom)'}</span><input data-name="${i}" value="${esc(draft.names[i]||'')}" maxlength="16" placeholder="Player ${i+1}" autocomplete="off" enterkeyhint="${i?'done':'next'}"></label>`;
+ const ol=ONLINE_OK;
+ if(seat===1){   /* Player 2's own half: their name, or their profile linked from their own phone */
+  const S=tt.set,s1=S.seats[1],k=S.link,me=net.profile&&net.profile.pid;
+  let body;
+  if(s1)body=`<div class="ttp" style="--oc:${setupColour(1)}">${avatarIc(s1)}<b>${esc(s1.name)}</b><small>Linked</small><button class="btn sm ghost" data-a="tt-unlink">Unlink</button></div>
+   <p class="muted">This night counts towards ${esc(s1.name)}’s stats.</p>`;
+  else if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
+   <div class="ttl"><b>${k.tname?`Waiting for ${esc(k.tname)}`:'Scan with Your Phone'}</b><span class="muted">${k.tname?'Confirm on your phone, or scan this code.':'Or tap Join a Game on your phone and enter:'}</span>${codeChip(k.code)}
+   <button class="btn sm ghost" data-a="tt-cancel">Cancel</button></div></div>`;
+  else{const rec=ol?opps.filter(o=>o.pid!==me):[];
+   body=`<label class="field"><span>Name</span><input data-name="1" value="${esc(draft.names[1]||'')}" maxlength="16" placeholder="Player 2" autocomplete="off" enterkeyhint="done"></label>
+   ${ol?`<button class="btn" data-a="tt-link">${icon('user','bi')}Link My Profile</button>
+   ${rec.length?`<div class="recent"><span>Recent</span>${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`
+    :'<p class="muted">Link your profile with your own phone to keep this night in your stats.</p>'}`:''}`}
+  return `<div class="pane names2"><h2>Player 2</h2>${body}<p class="muted foot2">Player 1 confirms the players and settings on the other side.</p></div>`;
+ }
+ const s=draft.settings,p0=ttMe();
+ const p1=p0?`<div class="field"><span>Player 1 (you, bottom)</span><div class="ttp" style="--oc:${setupColour(0)}">${avatarIc(p0)}<b>${esc(p0.name)}</b><small>Your profile</small><button class="btn sm ghost" data-a="tt-guest">Play as Guest</button></div></div>`
+  :`<div class="field"><span>Player 1 (you, bottom)${ol&&net.profile?' <button class="lnk" data-a="tt-guest">Use My Profile</button>':''}</span><input data-name="0" value="${esc(draft.names[0]||'')}" maxlength="16" placeholder="Player 1" autocomplete="off" enterkeyhint="done"></div>`;
  const stp=(k,label,val)=>`<div><span>${label}</span><span class="step"><button data-a="step" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="step" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`;
- return `<div class="pane"><h2>Who’s Playing?</h2><div class="duo-in">${input(0)}${input(1)}</div>
+ return `<div class="pane"><h2>Who’s Playing?</h2>${p1}
  <div class="set2">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Tokens Each',s.tokens)}</div>
- <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names">Confirm Players</button></div></div>`;
+ <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names" ${tt.set.link?'disabled':''}>Confirm Players</button></div></div>`;
 }
 function coinV(seat){
  const g=st.game,r=g.coin,spinning=r!=null&&Date.now()-flipAt<1700;
@@ -705,7 +739,7 @@ function finalV(seat){
  return `<div class="pane">${seat>=0&&st.players[seat]?header(seat):'<header class="who"><span class="nm">Night over</span></header>'}<p class="big-win" style="color:${lead.length>1?'var(--ink)':col(lead[0])}">${msg}</p>
  <p class="muted">Most Galactic Credits at the end of the night takes it.${st.ended?' '+esc(st.ended):''}</p>
  ${standings()}${hist?`<div class="hist">${hist}</div>`:''}
- ${mode==='online'?'<div class="row"><button class="btn primary" data-a="leave-done">Main Menu</button></div>':'<div class="row"><button class="btn" data-a="title">Main Menu</button><button class="btn primary" data-a="newnight">New Night</button></div>'}</div>`;
+ ${mode==='online'?'<div class="row"><button class="btn primary" data-a="leave-done">Main Menu</button></div>':`${ttCanClaim(seat)?'<button class="btn" data-a="tt-claim">Claim This Game</button>':''}<div class="row"><button class="btn" data-a="title">Main Menu</button><button class="btn primary" data-a="newnight">New Night</button></div>`}</div>`;
 }
 function overlays(seat){
  const u=ui[seat];
@@ -721,6 +755,7 @@ function overlays(seat){
   const guide=`<div class="guide">${TOKENS.map(t=>{const x=n<=2&&EXCLUDE_2P.has(t.id);return `<div class="${x?'x':''}">${icon(t.id)}<b>${esc(t.name)}</b><span>${esc(t.desc)}${x?' Not used in two-player games.':''}</span></div>`}).join('')}</div>`;
   return `<div class="ov"><div class="sheet"><div class="tabs"><button class="${u.tab==='rules'?'on':''}" data-a="tab" data-t="rules">Rules</button><button class="${u.tab==='tokens'?'on':''}" data-a="tab" data-t="tokens">Shift Tokens</button></div>
   ${u.tab==='tokens'?guide:rules}<button class="btn primary" data-a="close">Close</button></div></div>`}
+ if(u.claim&&st)return claimSheet(seat);
  if(u.menu&&mode==='online')return onlineMenu(seat);
  if(u.menu){const inGame=view==='game'&&st;
   return `<div class="ov"><div class="sheet menu"><h3>Menu</h3>
@@ -827,10 +862,10 @@ function render(){
  app.className=layout==='duo'?'':layout+(layout==='table'&&net.view&&net.view.me.role==='table'?' wide':'');
  if(duo){
   const live=view==='game'&&st&&st.screen==='game'&&st.game&&st.game.phase==='play'?activeOf(st.game):-1;
-  const sec=L=>{const c=st&&view!=='names'?col(L.seat):COLOURS[L.seat];
+  const sec=L=>{const c=st&&view!=='names'?col(L.seat):setupColour(L.seat);
    return `<section class="half ${L.cls} ${live===L.seat?'live':''}" data-seat="${L.seat}" style="--pc:${c}">${seatHTML(L.seat)}</section>`};
   const [top,bot]=LAYOUTS.duo;
-  app.innerHTML=sec(top)+midHTML()+sec(bot);
+  app.innerHTML=sec(top)+midHTML()+sec(bot)+msgV('bot');
  }else app.innerHTML=soloHTML()+msgV();
  fitPanes(app);
  afterRender(app);
@@ -844,13 +879,14 @@ function ask(seat,title,text,ok,fn){ui[seat].menu=false;ui[seat].confirm={title,
 function handle(el,seat){
  const a=el.dataset.a,u=ui[seat];
  switch(a){
- case 'play':leaveOnline(false);view='names';break;
+ case 'play':leaveOnline(false);ttFresh();view='names';break;
  case 'resume':leaveOnline(false);view='game';break;
  case 'title':view='title';ui.forEach(x=>x.menu=false);break;
  case 'step':{draft.touched=true;const k=el.dataset.k,[lo,hi,stp]=LIMITS[k];draft.settings[k]=Math.min(hi,Math.max(lo,draft.settings[k]+stp*+el.dataset.d));
   if(draft.settings.buyIn>draft.settings.startCredits)draft.settings.buyIn=draft.settings.startCredits;break}
- case 'confirm-names':{const names=draft.names.map((n,i)=>(n||'').trim()||`Player ${i+1}`);
-  const go=()=>{past=[];st=null;view='game';dispatch({type:'START',names,version:VERSION,settings:clone(draft.settings)});past=[]};
+ case 'confirm-names':{if(tt.set.link)return;
+  const players=ttPlayers();
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch({type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a new night?','This replaces the night that is saved on this phone.','Start new night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -883,12 +919,12 @@ function handle(el,seat){
  case 'next':dispatch({type:'NEXT'});return;
  case 'newgame':dispatch({type:'NEW_GAME'});return;
  case 'endnight':ask(seat,'End the night?','The player with the most Galactic Credits wins. A game in progress is cancelled and its buy-ins are returned.','End night',()=>{view='game';dispatch({type:'END_NIGHT'})});break;
- case 'newnight':draft.names=st.players.map(p=>p.name);draft.settings=clone(st.settings);view='names';break;
- case 'reset':ask(seat,'Clear the saved night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];save();view='title'});break;
+ case 'newnight':draft.names=st.players.map(p=>p.name);draft.settings=clone(st.settings);ttNewNight();view='names';break;
+ case 'reset':ask(seat,'Clear the saved night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];tt.night={gid:null,as:null,from:null,log:[],dirty:false};save();view='title'});break;
  case 'menu':u.menu=!u.menu;break;
  case 'rules':u.menu=false;u.rules=true;u.tab='rules';break;
  case 'undo':u.menu=false;undo();return;
- case 'close':u.menu=false;u.give=false;u.rules=false;u.prev=null;u.target=null;u.prime=null;break;
+ case 'close':u.claim=null;u.menu=false;u.give=false;u.rules=false;u.prev=null;u.target=null;u.prime=null;break;
  case 'yes':{const f=u.confirm&&u.confirm.fn;u.confirm=null;if(f)f();break}
  case 'no':u.confirm=null;break;
  case 'toast-x':u.toast=null;clearTimeout(toastTimers[seat]);break;
@@ -906,7 +942,7 @@ app.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.nam
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)},60));
 let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
-window.__ks={reduce,evalHand,rankKey,get state(){return st},get net(){return net}};
+window.__ks={reduce,evalHand,rankKey,dispatch,get state(){return st},get net(){return net},get tt(){return tt}};
 render();
 startOnline();
 }

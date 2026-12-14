@@ -12,7 +12,8 @@ const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const net={profile:loadJSON(PKEY),table:loadJSON(TKEY),site:null,saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
- as:null,tab:'me',msg:null,alert:null,next:null,code:'',role:'player',hostRole:'player',move:null,moveIn:'',stats:null,pf:null,order:null,drag:null};
+ as:null,tab:'me',msg:null,alert:null,next:null,code:'',role:'player',hostRole:'player',move:null,moveIn:'',stats:null,pf:null,order:null,drag:null,
+ link:null,linkCode:null,claim:null,claimIn:'',seen:new Set(),uchan:null,ulive:false};
 
 /* ---------- talking to the server ---------- */
 /* which identity a request uses: the player's profile, or this device's table-screen identity */
@@ -29,7 +30,7 @@ async function api(op,body={},as){
  return j;
 }
 function flash(text){net.msg=text;clearTimeout(flash.t);flash.t=setTimeout(()=>{net.msg=null;render()},3800);render()}
-function msgV(){return net.msg?`<button class="msg" data-a="msg-x">${esc(net.msg)}</button>`:''}
+function msgV(cls=''){return net.msg?`<button class="msg ${cls}" data-a="msg-x">${esc(net.msg)}</button>`:''}
 const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 function busy(on){net.busy=on;document.getElementById('app').classList.toggle('busy',on)}
 
@@ -100,10 +101,13 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 function startOnline(){
  if(!ONLINE_OK)return;
  api('site.get',{},'none').then(x=>{net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
- const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase();
+ const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase(), lk=(QS.get('link')||'').toUpperCase(), cl=(QS.get('claim')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(mv){net.moveIn=mv;view='profile';render();return}
+ if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
+ if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
  if(/^[S1-6I]{6}$/.test(j)){net.code=j;if(!net.profile){net.next='join';view='profile'}else view='join';render();return}
  if(net.saved&&credFor(net.saved.as))rejoin(true);
+ watchLinks(); ttSync();
 }
 async function rejoin(quiet){
  const sv=net.saved; if(!sv)return;
@@ -164,7 +168,7 @@ async function keepAwake(){
  if(wake||document.hidden||!('wakeLock' in navigator))return;
  try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(net.sid)refresh()}else schedulePoll()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(net.sid)refresh();checkLinks();ttSync()}else schedulePoll()});
 
 /* ---------- screens before the game ---------- */
 function offlineV(){
@@ -174,12 +178,18 @@ function offlineV(){
  <p class="link">${esc(SITE)}</p>
  <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="copy" data-t="${esc(SITE)}">Copy Link</button></div></div></div>`;
 }
+/* the same totals, split into Table Top and online */
+function splitV(s){const t=s.tableTop||{games:0,gamesWon:0,nights:0,nightsWon:0};
+ const o={games:s.games-t.games,gamesWon:s.gamesWon-t.gamesWon,nights:s.nights-t.nights,nightsWon:s.nightsWon-t.nightsWon};
+ const row=(k,x)=>`<tr><th>${k}</th><td>${x.gamesWon}/${x.games}</td><td>${x.nightsWon}/${x.nights}</td></tr>`;
+ return `<table class="fsplit"><tr><th></th><td>Games Won</td><td>Nights Won</td></tr>${row('Table Top',t)}${row('Online',o)}</table>`}
 function profileV(){
  const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null,sound:true},net.profile||{}));
  const s=net.stats, first=!net.profile;
  const st2=s?`<div class="stats">
   <div><b>${s.games}</b><span>Games</span></div><div><b>${s.gamesWon}</b><span>Games Won</span></div><div><b>${s.games?Math.round(100*s.gamesWon/s.games):0}%</b><span>Win Rate</span></div>
-  <div><b>${s.roundsWon}/${s.rounds}</b><span>Rounds Won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights Won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits Overall</span></div></div>`:'';
+  <div><b>${s.roundsWon}/${s.rounds}</b><span>Rounds Won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights Won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits Overall</span></div></div>
+  ${splitV(s)}`:'';
  const move=net.move?`<div class="movebox"><p class="muted">On your new phone, open the website and enter this code under Profile. It works once, for ${net.move.mins} minutes.</p><p class="mcode">${esc(net.move.code)}</p></div>`:'';
  return `<div class="pane scroll page">
  <header class="who"><span class="nm">${first?'Set Up Your Profile':'Your Profile'}</span></header>
@@ -191,6 +201,8 @@ function profileV(){
  ${first?`<div class="sub"><h3>Played Before on Another Phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
   <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div></div>`
  :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}</div>
+  <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
+  <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
   <div class="sub"><h3>Moving to a New Phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
   <button class="btn" data-a="pf-move">${net.move?'Get a New Code':'Get a Move Code'}</button></div>`}
  </div>`;
@@ -228,7 +240,7 @@ function lobbyV(){
  <header class="who"><span class="nm">Game Lobby</span><button class="btn ghost sm" data-a="menu">Menu</button></header>
  <div class="codebox"><div><span class="tl">Game Code</span>${codeIcons(S.code,'big')}<p class="codet">${esc(S.code)}</p>
   <div class="row"><button class="btn sm" data-a="share">Share Link</button><button class="btn sm" data-a="copy" data-t="${esc(joinLink(S.code))}">Copy Link</button></div></div>
-  <div class="qr" id="qr" aria-label="QR code to join"></div></div>
+  <div class="qr" data-qr="${esc(joinLink(S.code))}" aria-label="QR code to join"></div></div>
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
@@ -236,6 +248,171 @@ function lobbyV(){
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
+}
+
+/* ---------- Table Top: counting a two-player night towards profiles ----------
+   Player 1 is this phone's profile (unless they play as a guest). Player 2 links
+   their profile from their own phone: by scanning a code, by entering it under
+   Join a Game, or by confirming a request sent to them as a remembered player.
+   The phone keeps the night's moves and sends them after each round; the server
+   replays them to count the stats. A guest can claim a finished night later. */
+const TTKEY='kessel-sabacc-tt'+SLOT, OPPKEY='kessel-sabacc-opponents'+SLOT;
+const freshSet=()=>({gid:null,as:null,seats:[null,null],link:null,from:null});
+const tt=Object.assign({guest0:false,night:{gid:null,as:null,from:null,log:[],dirty:false},set:freshSet()},loadJSON(TTKEY)||{});
+tt.set.link=null;
+let opps=loadJSON(OPPKEY)||[];
+const saveTT=()=>saveJSON(TTKEY,{guest0:tt.guest0,night:tt.night,set:Object.assign({},tt.set,{link:null})});
+const ttMini=p=>p&&{pid:p.pid,name:p.name,colour:p.colour,avatar:p.avatar||null};
+const linkUrl=(k,code)=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set(k,code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
+/* Player 1 on this phone: the profile, unless they chose to play as a guest */
+const ttMe=()=>ONLINE_OK&&net.profile&&!tt.guest0?net.profile:null;
+function setupColour(seat){
+ const p0=ttMe(),c0=p0?p0.colour:COLOURS[0];
+ if(seat===0)return c0;
+ const s=tt.set.seats[1],c=s?s.colour:COLOURS[1];
+ return c===c0?COLOURS.find(x=>x!==c0):c;
+}
+function ttPlayers(){
+ const p0=ttMe(),s1=tt.set.seats[1];
+ return [p0?Object.assign(ttMini(p0),{colour:setupColour(0)}):{name:(draft.names[0]||'').trim()||'Player 1',colour:setupColour(0)},
+  s1?Object.assign(ttMini(s1),{colour:setupColour(1)}):{name:(draft.names[1]||'').trim()||'Player 2',colour:setupColour(1)}];
+}
+/* called just before START: the night takes over the record the set-up used */
+function ttBegin(){
+ tt.night={gid:tt.set.gid,as:tt.set.as,from:tt.set.from,log:[],dirty:false};
+ clearTimeout(ttPoll.t);tt.set.link=null;
+}
+const statMark=s=>{const g=s&&s.game;return s?[s.screen==='final'?'n':'',g&&g.results?`r${g.no}.${g.round}`:'',g&&g.over?`g${g.no}`:''].join(''):''};
+/* a guest seat on a night this version recorded from the start */
+const ttCanClaim=seat=>ONLINE_OK&&seat>=0&&st&&st.players[seat]&&!st.players[seat].pid&&tt.night.log[0]&&tt.night.log[0].type==='START';
+const ttCounts=()=>{const a=tt.night.log[0];return !!(a&&a.players&&a.players.some(p=>p.pid))};
+/* every Table Top move is kept, so the server can replay the night */
+function ttLog(a,prev,next){
+ if(a.type==='START')tt.night.log=[a];else tt.night.log.push(a);
+ const m=statMark(next); if(m&&m!==statMark(prev))tt.night.dirty=true;
+}
+function ttUndo(){if(tt.night.log.length>1)tt.night.log.pop()}
+async function ttIdentity(x){
+ if(!x.as)x.as=net.profile?'player':'table';
+ if(x.as==='table')await ensureTable(); else if(!net.profile)throw Object.assign(new Error('Set up your profile first.'),{code:'auth'});
+}
+async function ttSend(){
+ const n=tt.night;
+ await ttIdentity(n);
+ if(!n.gid){const r=await api('tt.open',n.from?{from:n.from}:{},n.as);n.gid=r.gid;n.from=null;saveTT()}
+ await api('tt.result',{gid:n.gid,actions:n.log},n.as);
+ n.dirty=false;saveTT();
+}
+async function ttSync(){
+ if(!ONLINE_OK||!tt.night.dirty||!ttCounts()||mode!=='duo')return;
+ if(ttSync.run){ttSync.again=true;return}
+ ttSync.run=true;
+ try{await ttSend()}
+ catch(e){
+  if(e.code==='seats'||e.code==='replay'){tt.night.dirty=false;saveTT();flash('This night can’t be added to the linked profiles. '+e.message)}
+  else if(e.code==='gone'||e.code==='notmember'){tt.night.gid=null;saveTT()}
+ }   /* offline: tried again after the next round, or when the app is opened */
+ finally{ttSync.run=false;if(ttSync.again){ttSync.again=false;ttSync()}}
+}
+function rememberOpp(p){if(!p||net.profile&&p.pid===net.profile.pid)return;opps=[ttMini(p)].concat(opps.filter(o=>o.pid!==p.pid)).slice(0,6);saveJSON(OPPKEY,opps)}
+async function ttLink(target){
+ if(net.busy)return; busy(true);
+ const S=tt.set, o=target&&opps.find(x=>x.pid===target);
+ try{
+  await ttIdentity(S);
+  const open=()=>api('tt.open',S.from?{from:S.from}:{},S.as).then(r=>{S.gid=r.gid;S.from=null;if(r.seats[1])S.seats[1]=r.seats[1]});
+  if(!S.gid)await open();
+  let r;
+  try{r=await api('tt.link',{gid:S.gid,seat:1,target:target||undefined},S.as)}
+  catch(e){if(e.code!=='gone'&&e.code!=='started'&&e.code!=='notmember')throw e;S.gid=null;await open();r=await api('tt.link',{gid:S.gid,seat:1,target:target||undefined},S.as)}
+  S.seats[1]=null;S.link=Object.assign({},r.link,{tname:o?o.name:null});saveTT();ttPoll();
+ }catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+/* Player 1's phone checks whether Player 2 has confirmed yet */
+async function ttPoll(){
+ clearTimeout(ttPoll.t);
+ const S=tt.set; if(!S.link||view!=='names')return;
+ try{const r=await api('tt.status',{gid:S.gid},S.as);
+  if(r.seats[1]){S.seats[1]=r.seats[1];S.link=null;rememberOpp(r.seats[1]);saveTT();render();return}
+  if(!r.link){S.link=null;render();flash('The link request ended. Try again if you’d like to link a profile.');return}
+ }catch(e){}
+ ttPoll.t=setTimeout(ttPoll,DEV?600:2000);
+}
+function ttUnlink(){
+ const S=tt.set;
+ if(S.gid)api('tt.unlink',{gid:S.gid,seat:1},S.as).catch(()=>{});
+ S.seats[1]=null;S.link=null;S.from=null;clearTimeout(ttPoll.t);saveTT();
+}
+/* New Night from the final screen keeps the same players linked */
+function ttNewNight(){
+ const a=tt.night.log[0], p1=a&&a.players&&a.players[1];
+ tt.set={gid:null,as:tt.night.as,seats:[null,p1&&p1.pid?ttMini(p1):null],link:null,from:p1&&p1.pid?tt.night.gid:null};
+ saveTT();
+}
+function ttFresh(){clearTimeout(ttPoll.t);tt.set=freshSet();saveTT()}
+async function ttClaim(seat){
+ const u=ui[seat]; u.claim={}; render();
+ try{tt.night.dirty=true;await ttSend();
+  const r=await api('tt.claim',{gid:tt.night.gid,seat},tt.night.as);
+  u.claim={code:r.code,hours:r.expiresInHours};
+ }catch(e){u.claim=null;flash(e.message)}
+ render();
+}
+/* on Player 2's own phone: a request sent to them as a remembered player */
+async function checkLinks(){
+ clearTimeout(checkLinks.t);
+ if(!ONLINE_OK||!net.profile||document.hidden){checkLinks.t=0;return}
+ if(view==='title'&&!net.busy){
+  try{const r=await api('link.pending',{},'player');const k=(r.links||[]).find(x=>!net.seen.has(x.code));
+   if(k&&view==='title'){net.link=Object.assign(k,{asked:true});view='linkc';render()}}catch(e){}
+ }
+ checkLinks.t=setTimeout(checkLinks,DEV?1500:net.ulive?60000:20000);
+}
+async function watchLinks(){
+ checkLinks();
+ if(DEV||!net.profile||net.uchan)return;
+ try{await loadScript('vendor/supabase.js');
+  if(!net.sb)net.sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false}});
+  net.uchan=net.sb.channel('u:'+net.profile.pid).on('broadcast',{event:'link'},()=>checkLinks()).subscribe(s=>{net.ulive=s==='SUBSCRIBED'});
+ }catch(e){}
+}
+async function openLink(code){
+ busy(true);
+ try{const r=await api('link.view',{code},'player');net.link=r.link;view='linkc'}
+ catch(e){view='title';flash(e.message)}
+ finally{busy(false);render()}
+}
+async function openClaim(code){
+ busy(true);
+ try{const r=await api('claim.view',{code},'player');net.claim=Object.assign(r.claim,{code});view='claimc'}
+ catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+function linkcV(){
+ const k=net.link||{};
+ return `<div class="pane center"><div class="stack" style="align-items:center">
+ <h2>Link to a Table Top Game</h2>
+ <p class="muted">${k.from?esc(k.from)+' is':'A phone is'} setting up a Table Top game and wants to add you as Player ${(k.seat||0)+1}. The night’s results will be added to your stats.</p>
+ <div class="ttp solo" style="--oc:${net.profile.colour}">${avatarIc(net.profile)}<b>${esc(net.profile.name)}</b></div>
+ <div class="row" style="width:100%"><button class="btn ghost" data-a="lk-no">${k.asked?'Decline':'Cancel'}</button><button class="btn primary" data-a="lk-yes">Confirm</button></div></div></div>`;
+}
+function claimcV(){
+ const c=net.claim||{}, d=c.credits!=null&&c.start!=null?c.credits-c.start:null;
+ return `<div class="pane center"><div class="stack" style="align-items:center">
+ <h2>Claim This Game</h2>
+ <p class="muted">Add ${esc(c.name||'this player')}’s results from ${c.from?esc(c.from)+'’s':'a'} Table Top night to your stats.</p>
+ <div class="clsum"><div><b>${plural(c.games||0,'game')}</b><span>played</span></div>${c.credits!=null?`<div><b>${fmt(c.credits)}</b><span>credits</span></div>`:''}${d!=null?`<div><b class="${d<0?'neg':''}">${d<0?'−':'+'}${fmt(Math.abs(d))}</b><span>overall</span></div>`:''}</div>
+ ${c.final?'':'<p class="muted">This night hasn’t finished yet. Only what has been played so far is added.</p>'}
+ <div class="row" style="width:100%"><button class="btn ghost" data-a="title">Cancel</button><button class="btn primary" data-a="cl-yes">Add to My Stats</button></div></div></div>`;
+}
+function claimSheet(seat){
+ const c=ui[seat].claim, p=st.players[seat];
+ if(!c.code)return `<div class="ov"><div class="sheet tkview"><h3>Claim This Game</h3><p class="muted">Getting a code…</p></div></div>`;
+ return `<div class="ov"><div class="sheet tkview"><h3>Claim This Game</h3>
+ <div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('claim',c.code))}" aria-label="QR code to claim this night"></div>
+ <div class="ttl"><b class="ccode">${esc(c.code.slice(0,4)+'-'+c.code.slice(4))}</b><span class="muted">${esc(p.name)}, scan this with your phone within ${c.hours||24} hours to add this night to your stats, or enter the code under Profile.</span></div></div>
+ <button class="btn primary" data-a="close">Done</button></div></div>`;
 }
 
 /* ---------- in the game ---------- */
@@ -328,7 +505,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV}[view];
+ const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -342,13 +519,15 @@ function soloHTML(){
 }
 function tabsV(){return `<nav class="tabsb"><button class="${net.tab==='me'?'on':''}" data-a="view-tab" data-t="me">My Seat</button><button class="${net.tab==='table'?'on':''}" data-a="view-tab" data-t="table">Table</button></nav>`}
 
+const qrSvg={};
 function afterRender(app){
  keepAwake();
- const qr=app.querySelector('#qr');
- if(qr&&net.view){const link=joinLink(net.view.session.code);
-  const draw=()=>{try{const q=window.qrcode(0,'M');q.addData(link);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}};
+ const qrs=[...app.querySelectorAll('[data-qr]')];
+ if(qrs.length){const draw=()=>qrs.forEach(el=>{const link=el.dataset.qr;
+   try{if(!qrSvg[link]){const q=window.qrcode(0,'M');q.addData(link);q.make();qrSvg[link]=q.createSvgTag({cellSize:4,margin:2,scalable:true})}el.innerHTML=qrSvg[link]}catch(e){}});
   if(window.qrcode)draw();else loadScript('vendor/qrcode.js').then(draw).catch(()=>{});
  }
+ if(view==='title')checkLinks.t||checkLinks();
  if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
   api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
    if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
@@ -373,6 +552,7 @@ function onlineInput(el){
  if(el.dataset.pf==='name'&&net.pf)net.pf.name=el.value;
  if(el.dataset.pf==='sound'&&net.pf)net.pf.sound=el.checked;
  if(el.dataset.mv)net.moveIn=el.value.toUpperCase();
+ if(el.dataset.cl)net.claimIn=el.value.toUpperCase();
 }
 
 /* ---------- taps ---------- */
@@ -396,11 +576,13 @@ function onlineHandle(a,el,seat,u){
   busy(true);api('profile.save',{name,colour:d.colour,avatar:d.avatar}).then(r=>{
    net.profile=Object.assign({},net.profile||{},{pid:r.pid||net.profile.pid,key:r.key||net.profile.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:d.sound!==false});
    saveJSON(PKEY,net.profile);net.stats=r.profile.stats;
-   const nx=net.next;net.next=null;view=nx||'title';if(!nx)flash('Profile saved.');
+   const nx=net.next;net.next=null;view=nx||'title';if(!nx)flash('Profile saved.');watchLinks();
+   if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'pf-redeem':busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{
    net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);
-   net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);
+   net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);watchLinks();
+   if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'pf-move':busy(true);api('profile.move').then(r=>{net.move={code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
@@ -412,7 +594,7 @@ function onlineHandle(a,el,seat,u){
  case 'key-clear':net.code='';break;
  case 'jrole':net.role=el.dataset.r;break;
  case 'join-go':{if(net.busy)return false;const as=net.role==='table'?'table':'player';if(as==='player'&&needProfile('join'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.join',{code:net.code,role:as},as)})().then(v=>{net.code='';useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.join',{code:net.code,role:as},as)})().then(v=>{net.code='';if(v.link){net.link=v.link;view='linkc';return}useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'lstep':call('lobby.settings',{settings:stepSettings(clone(net.view.session.settings),el.dataset.k,+el.dataset.d)});return false;
  case 'seat-up':case 'seat-down':{const ids=net.view.members.filter(m=>m.role==='player').map(m=>m.pid),k=ids.indexOf(el.dataset.pid),j=k+(a==='seat-up'?-1:1);
   if(k<0||j<0||j>=ids.length)return false;[ids[k],ids[j]]=[ids[j],ids[k]];call('lobby.order',{order:ids});return false}
@@ -433,6 +615,18 @@ function onlineHandle(a,el,seat,u){
  case 'view-tab':net.tab=el.dataset.t;u.menu=false;break;
  case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
  case 'as-done':net.as=null;break;
+ case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
+ case 'tt-link':ttLink(el.dataset.pid||null);return false;
+ case 'tt-cancel':case 'tt-unlink':ttUnlink();break;
+ case 'tt-claim':ttClaim(seat);return false;
+ case 'lk-yes':{const k=net.link;if(!k||net.busy)return false;net.seen.add(k.code);busy(true);
+  api('link.confirm',{code:k.code},'player').then(r=>{net.link=null;view='title';flash(`You’re linked as Player ${r.seat+1}${r.from?' in '+r.from+'’s game':''}. The night’s results will go to your stats.`)})
+   .catch(e=>{net.link=null;view='title';flash(e.message)}).finally(()=>{busy(false);render()});return false}
+ case 'lk-no':{const k=net.link;if(k){net.seen.add(k.code);if(k.asked)api('link.decline',{code:k.code},'player').catch(()=>{})}net.link=null;view='title';break}
+ case 'cl-yes':{const c=net.claim;if(!c||net.busy)return false;busy(true);
+  api('claim.confirm',{code:c.code},'player').then(()=>{net.claim=null;net.claimIn='';net.stats=null;view='profile';flash('That night has been added to your stats.')})
+   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+ case 'pf-claim':openClaim(net.claimIn);return false;
  case 'proxy-deal':{const i=+el.dataset.i;(async()=>{if(await sendAct({type:'DEAL',seat:i}))await sendAct({type:'READY',seat:i});net.as=null;render()})();return false}
  default:return false;
  }

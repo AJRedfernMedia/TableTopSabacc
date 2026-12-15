@@ -547,6 +547,25 @@ function tableV(){
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
  </div>`;
 }
+/* a seat on the Table Screen: name, chips and credits across the top, Shift Tokens large underneath */
+const turnNo=g=>g.phase==='play'?g.turn:['preveal','reveal','over'].includes(g.phase)?3:0;
+function tableSeat(i){
+ const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
+ const on=g.phase==='play'&&activeOf(g)===i, dealer=g.dealer===i&&['deal','play','preveal'].includes(g.phase);
+ const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Tokens</span>';
+ const dealt=net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
+ const canAct=canProxy()&&off&&proxyNeeded(i);
+ return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" style="--oc:${p.colour}">
+ <div class="tct">
+  <div class="tcs tnm"><div class="tcn">${avatarIc(m||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
+   <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · offline':''}</span></div></div>
+  <div class="tcs"><span class="lb">Chips</span><b><i class="chip"></i>${q.chips}</b>${q.inv?`<span class="tsub">${q.inv} in pot</span>`:''}</div>
+  <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
+ </div>
+ <div class="tcb"><span class="sctk">${toks}</span></div>
+ ${dealt?'<button class="btn sdealt" data-a="dealt">Dealt</button>':''}${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
+</div>`;
+}
 /* the Table Screen device: two halves facing the two sides of the table, players split between them in seat order */
 const SHAPE_KEY='kessel-sabacc-tshape';
 let tshape=(()=>{try{return localStorage.getItem(SHAPE_KEY)==='round'?'round':'rect'}catch(e){return 'rect'}})();
@@ -559,12 +578,17 @@ function tableTwoV(){
  const centre=fin?'':centreOf(g,true), fx=fin?'':fxChips(g.fx);
  const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results));
  const side=([where,list])=>{
-  const body=fin?finalV(-1):`<div class="tband ${long?'long':''}">
-   <div class="tbl"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><span class="tcd">${codeIcons(S.code,'sm')}</span></div>
-   <div class="tbr"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`):''}</div>
-   <div class="tbc">${centre}</div></div>
+  const tl=where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`):'';
+  const body=fin?finalV(-1):`<div class="tinfo">
+   <div class="mc ti"><span class="lb">Game</span><b>${g.no}</b></div>
+   <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
+   <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>
+   <span class="tgap"></span>
+   <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>
+   <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
+   <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}
-   ${long?'':`<div class="tseats k${list.length} ${tshape}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${seatCard(i,true)}</div>`:seatCard(i,true)).join('')}</div>`}`;
+   ${long?'':`<div class="tseats k${list.length} ${tshape} ${!fin&&g.phase==='play'?'playing':''}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${tableSeat(i)}</div>`:tableSeat(i)).join('')}</div>`}`;
   return `<div class="tside ${where} ${tshape}">${body}${toastV(TABLE)}${fxPopV(TABLE)}</div>`};
  return sides.map(side).join('<div class="tmidl" aria-hidden="true"></div>');
 }

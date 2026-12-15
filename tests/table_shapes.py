@@ -54,13 +54,13 @@ async def main():
                     for orient, (w, h) in SIZES.items():
                         await table.set_viewport_size({"width": w, "height": h}); await table.wait_for_timeout(250)
                         await table.screenshot(path=str(SHOTS / f"{n}p-{shape}-{orient}.png"))
-                        boxes = await table.evaluate("""() => [...document.querySelectorAll('.tseats .seatc')].map(e=>{const r=e.getBoundingClientRect();return {n:e.querySelector('.sct b').textContent,l:r.left,t:r.top,r:r.right,b:r.bottom}})""")
+                        boxes = await table.evaluate("""() => [...document.querySelectorAll('.tseats .seatc')].map(e=>{const r=e.getBoundingClientRect();return {n:e.querySelector('.tcn b').textContent,l:r.left,t:r.top,r:r.right,b:r.bottom}})""")
                         off = [c["n"] for c in boxes if c["l"] < -1 or c["t"] < -1 or c["r"] > w + 1 or c["b"] > h + 1]
                         clash = [f'{a["n"]}/{c["n"]}' for k, a in enumerate(boxes) for c in boxes[k + 1:] if shape == "rect" and overlap(a, c)]
                         ok = len(boxes) == n and not off and not clash
                         print(("PASS" if ok else "FAIL") + f" {n} players, {shape}, {orient}: {len(boxes)} seats" + (f", off screen {off}" if off else "") + (f", overlapping {clash}" if clash else ""))
                         if not ok: ERRORS.append(f"{n}p {shape} {orient}")
-                dd = await table.evaluate("""() => ({seat:[...document.querySelectorAll('.tseats .seatc')].filter(c=>c.querySelector('[data-a=dealt]')).map(c=>c.querySelector('.sct b').textContent), other:document.querySelectorAll('[data-a=dealt]:not(.sdealt)').length})""")
+                dd = await table.evaluate("""() => ({seat:[...document.querySelectorAll('.tseats .seatc')].filter(c=>c.querySelector('[data-a=dealt]')).map(c=>c.querySelector('.tcn b').textContent), other:document.querySelectorAll('[data-a=dealt]:not(.sdealt)').length})""")
                 dealer = (await table.evaluate("window.__ks.state"))["game"]["dealer"]
                 ok = dd["seat"] == [NAMES[dealer]] and dd["other"] == 0
                 await table.click(".sdealt"); await table.wait_for_timeout(1500)
@@ -68,6 +68,11 @@ async def main():
                 ok = ok and ph == "play"
                 print(("PASS" if ok else "FAIL") + f" {n} players: Dealt only on {dd['seat']}'s seat (dealer {NAMES[dealer]}), tapping it starts play ({ph})")
                 if not ok: ERRORS.append(f"{n}p dealt")
+                for shape in ["rect", "round"]:
+                    await table.click("[data-a=menu]"); await table.click(f"[data-a=tshape][data-s={shape}]")
+                    for orient, (w, h) in SIZES.items():
+                        await table.set_viewport_size({"width": w, "height": h}); await table.wait_for_timeout(250)
+                        await table.screenshot(path=str(SHOTS / f"{n}p-play-{shape}-{orient}.png"))
                 for pg in pages: await pg.context.close()
             await b.close()
     finally:

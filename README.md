@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.10. Two ways to play:
+**Current version:** v0.2.11. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -50,7 +50,8 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - Players open **Profile, Nights History** to see their nights, with stats worked out from them (average per night, best night, winning run, Sabaccs made, favourite Shift Token), and tap a night for its standings and game-by-game detail. They only see nights they played in.
 - In the admin portal, a player's page shows win rates, the same night stats, the Table Top and Online split, and their Nights History; any night can be opened in full.
 - Nights that were ended before v0.2.9 show their standings, but not round detail.
-- The admin can delete a night (type DELETE to confirm). It leaves every Nights History, and its nights, games, rounds and credits come off the players' stats, never below zero.
+- The admin can delete a night (type DELETE to confirm). It leaves every Nights History, its nights, games, rounds and credits come off the players' stats (never below zero), and the room or Table Top record it came from is removed.
+- A player's page in the admin portal lists their **Online Game Rooms** that are still open or were closed before the night was ended. **End Night** (there, or in Games) ends such a night exactly as the host would and adds it to the Nights History and stats. **Close Room** in Games closes a room without saving a night.
 
 ## Keeping the server awake (v0.2.7)
 

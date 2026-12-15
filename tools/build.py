@@ -40,13 +40,9 @@ def main():
         page = page.replace(mark, text)
     (ROOT / "index.html").write_text(page)
     srv = ROOT / "server"
-    # the admin function keeps small hand-written copies of engine.js and core.js (only what it needs);
-    # check they still agree with the real ones
-    core_src = (srv / "core.js").read_text(); lite = (srv / "supabase" / "functions" / "admin" / "core.js").read_text()
-    for line in core_src.splitlines():
-        if line.startswith(("const LIMITS=", "const SITE_DEFAULTS=", "const MOVE_ALPHA=")):
-            assert line in lite, "admin/core.js is out of date: " + line[:40]
-    for name, files in (("game", ("engine.js", "core.js", "nights.js", "store.ts")), ("admin", ("admin.js", "nights.js", "store.ts"))):
+    # both functions use the same engine, server core and Nights History code (since v0.2.11 the
+    # admin function can end a night, which needs the real rules and stats)
+    for name, files in (("game", ("engine.js", "core.js", "nights.js", "store.ts")), ("admin", ("engine.js", "core.js", "admin.js", "nights.js", "store.ts"))):
         fn = srv / "supabase" / "functions" / name
         for f in files:
             src = SRC / f if f == "engine.js" else srv / "supabase" / f if f == "store.ts" else srv / f

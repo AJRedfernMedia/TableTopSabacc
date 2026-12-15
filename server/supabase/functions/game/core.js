@@ -541,6 +541,24 @@ function createCore(store,E,opts={}){
  }
  const OPEN=new Set(['profile.save','profile.redeem','site.get','ping']);
 
+ /* for the admin portal: end a night left open, exactly as the host's End Night would
+    (a game in progress is stopped and its buy-ins returned), count the stats and keep the night */
+ async function endNight(sid){
+  let deltas={};
+  const row=await mutate(sid,null,(next,row)=>{
+   const st=row.state;
+   if(!st)fail('This room never started a game, so there’s no night to save.',409);
+   if(st.screen==='final')return false;
+   const ns=E.reduce(st,{type:'END_NIGHT'});
+   if(ns===st)fail('That night couldn’t be ended.',409);
+   next.history=row.history.concat([st]).slice(-HISTORY); next.state=ns; next.status='ended';
+   next.stat_keys=row.stat_keys.slice(); deltas=statDeltas(st,ns,next.stat_keys);
+  });
+  for(const pid in deltas)await store.addStats(pid,deltas[pid]);
+  await keepNight('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
+  return row;
+ }
+
  async function handle(req){
   try{
    if(!req||typeof req!=='object')fail('Bad request.');
@@ -553,7 +571,7 @@ function createCore(store,E,opts={}){
    return {status:500,body:{error:'Something went wrong on the server.',code:'server'}};
   }
  }
- return {handle,ALPHA,ONLINE_MS,site,cleanSettings,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
+ return {handle,endNight,ALPHA,ONLINE_MS,site,cleanSettings,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
 }
 
 /* ---------- an in-memory store, for local tests ---------- */
@@ -594,6 +612,8 @@ function memoryStore(){
   async nightByRef(ref){const n=[...nights.values()].find(x=>x.ref===ref);return n?c(n):null},
   async getNight(i){return nights.has(i)?c(nights.get(i)):null},
   async deleteNight(i){nights.delete(i)},
+  async deleteSession(i){sessions.delete(i);pres.delete(i)},
+  async deleteTabletop(i){tts.delete(i)},
   async nightsFor(pid,n){return [...nights.values()].filter(x=>(pid==null||x.pids.includes(pid))).sort((a,b)=>b.ended_at<a.ended_at?-1:1).slice(0,n||100).map(c)},
   /* Table Top nights */
   async insertTabletop(r){const t=Object.assign({id:id(),start_pids:null,summary:null,link_code:null,link_seat:null,link_target:null,link_expires:null,created_at:new Date().toISOString()},c(r));tts.set(t.id,t);return c(t)},

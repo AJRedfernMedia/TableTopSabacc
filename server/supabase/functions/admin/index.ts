@@ -3,7 +3,7 @@
 // 1. is valid (checked with Supabase Auth, not just decoded),
 // 2. was completed with the authenticator code (aal2), and
 // 3. belongs to an account in the admins table.
-// Deploy with engine.js, core.js, admin.js and store.ts beside this file, verify_jwt off
+// Deploy with engine.js, nights.js, core.js, admin.js and store.ts beside this file, verify_jwt off
 // (the check below is stricter than the gateway's).
 import "./engine.js";
 import "./nights.js";

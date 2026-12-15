@@ -4,7 +4,9 @@
    Run: node tests/tabletop_core.js   (prints ERRORS [] when everything passes) */
 const E=require('../src/engine.js');
 const {createCore,memoryStore}=require('../server/core.js');
-const store=memoryStore(), core=createCore(store,E);
+const {createAdmin}=require('../server/admin.js');
+const store=memoryStore(), core=createCore(store,E), admin=createAdmin(store,E,core), boss={email:'test'};
+const adm=(op,b)=>admin.handle(Object.assign({op},b||{}),boss);
 const ERRORS=[], ok=(name,cond,extra)=>{console.log((cond?'PASS ':'FAIL ')+name+(extra!=null?' '+JSON.stringify(extra):''));if(!cond)ERRORS.push(name)};
 async function call(op,body,who){const r=await core.handle(Object.assign({},body,{op},who?{pid:who.pid,key:who.key}:{}));return r}
 async function mk(name){const r=await call('profile.save',{name,colour:E.COLOURS[0]});return {pid:r.body.pid,key:r.body.key}}
@@ -109,6 +111,17 @@ function playNight(players,games=1){
    for(const i of g.order){await act(who[i],{type:'HAND',seat:i,fam:'sand',card:1+(i+guard)%6});await act(who[i],{type:'HAND',seat:i,fam:'blood',card:1+(i*3+guard)%6});await act(who[i],{type:'LOCK',seat:i})}continue}
   if(g.phase==='over'){await act(aj,{type:'END_NIGHT'});continue}}
  const on=await call('nights.list',{},sam); ok('online night kept',on.body.nights.length===2&&on.body.nights.some(n=>n.kind==='online'),on.body.nights.map(n=>n.kind));
+ // admin: end a night left open, then delete it
+ const cr2=await call('session.create',{settings:{startCredits:1000,buyIn:100,chips:3,tokens:2}},aj); const sid2=cr2.body.session.id;
+ await call('session.join',{code:cr2.body.session.code},sam); await call('lobby.start',{sid:sid2},aj);
+ const nBefore=(await stats(sam)).nights;
+ const rooms=(await adm('player',{id:sam.pid})).body.games; ok('open room listed for Sam',rooms.some(r=>r.id===sid2&&r.canEndNight),rooms.map(r=>r.code));
+ ok('room without a game cannot be ended',(await adm('game.endnight',{id:(await call('session.create',{},jo)).body.session.id})).status===409);
+ const en=await adm('game.endnight',{id:sid2}); ok('admin ends the night',en.status===200,en.body);
+ ok('the night counts for Sam',(await stats(sam)).nights===nBefore+1);
+ const after=(await adm('player',{id:sam.pid})).body; const kept=after.nights.find(n=>n.kind==='online'&&n.games===0);
+ ok('ended room leaves the rooms list and joins the history',!after.games.some(r=>r.id===sid2)&&!!kept);
+ ok('deleting the night removes the room too',(await adm('night.delete',{id:kept.id})).status===200&&!(await store.getSession(sid2))&&(await stats(sam)).nights===nBefore);
  const pg=await core.handle({op:'ping'}); ok('keep-alive ping',pg.status===200&&!!(await store.getSettings()).keepalive);
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

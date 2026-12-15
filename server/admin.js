@@ -32,7 +32,7 @@ function createAdmin(store,E,core){
   return {id:s.id,code:s.code,status:s.status,where,created:s.created_at,updated:s.updated_at,hostPid:s.host||null,
    host:s.host?(s.members.find(m=>m.pid===s.host)||{name:names[s.host]||'Unknown'}).name:'Nobody',
    players:ps.map(m=>({pid:m.pid,name:m.name,colour:m.colour,credits:st?((st.players.find(x=>x.pid===m.pid)||{}).credits??null):null})),
-   tables:tb.map(m=>({pid:m.pid,name:m.name})),pot:g?g.pot:null};
+   tables:tb.map(m=>({pid:m.pid,name:m.name})),pot:g?g.pot:null,canEndNight:!!(st&&st.screen!=='final')};
  }
  /* what a night added to each player's stats: nights, games, rounds and credits */
  function nightStats(n){
@@ -85,7 +85,7 @@ function createAdmin(store,E,core){
    const ss=await store.listSessions({member:p.id,limit:20});
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
-    moveCodeOut:!!(p.move_expires&&Date.parse(p.move_expires)>Date.now())},games:ss.map(s=>summary(s,{})),
+    moveCodeOut:!!(p.move_expires&&Date.parse(p.move_expires)>Date.now())},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
     nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id)};
   },
   async 'player.code'(req,admin){
@@ -135,6 +135,9 @@ function createAdmin(store,E,core){
     for(const k in take[pid])patch[k]=k.endsWith('credits_net')?Number(p[k]||0)-take[pid][k]:Math.max(0,Number(p[k]||0)-take[pid][k]);
     await store.updateProfile(pid,patch)}
    await store.deleteNight(n.id);
+   /* the room or Table Top record it came from goes too, so nothing is left behind */
+   if(n.kind==='online'&&store.deleteSession){const s=await store.getSession(n.ref);if(s&&s.status==='ended')await store.deleteSession(n.ref)}
+   if(n.kind==='tabletop'&&store.deleteTabletop)await store.deleteTabletop(n.ref);
    await logIt(admin,'Deleted a night',{date:n.ended_at,kind:n.kind,players:n.players.map(p=>p.name).join(', ')});
    return {ok:true};
   },
@@ -153,6 +156,13 @@ function createAdmin(store,E,core){
    const s=await session(req.id); if(!live(s))return {ok:true};
    await bump(s,{status:'ended'});
    await logIt(admin,'Ended a game',{code:s.code});
+   return {ok:true};
+  },
+  /* ends a night left open and adds it to the Nights History, as the host's End Night would */
+  async 'game.endnight'(req,admin){
+   const s=await session(req.id);
+   await core.endNight(s.id);
+   await logIt(admin,'Ended a night',{code:s.code});
    return {ok:true};
   },
   async 'game.host'(req,admin){
@@ -192,7 +202,7 @@ function createAdmin(store,E,core){
    const fn=ops[req&&req.op]; if(!fn)fail('Unknown request.',404);
    return {status:200,body:await fn(req,admin)};
   }catch(e){
-   if(e instanceof AdminError)return {status:e.status,body:{error:e.message}};
+   if(e instanceof AdminError||(e&&e.constructor&&e.constructor.name==='GameError'))return {status:e.status,body:{error:e.message}};   /* GameError: from the server core */
    console.error(e);
    return {status:500,body:{error:'Something went wrong on the server.'}};
   }

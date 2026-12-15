@@ -524,7 +524,7 @@ function centreOf(g,two){
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    centre=r==null?`<p class="tbig">Who Starts?</p><button class="btn primary big" data-a="flip">Spin to Start</button>`
     :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
-  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.${two?` ${name(g.dealer)} taps Dealt on their seat when the cards are out.`:''}</p>${helper()&&!two?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
+  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.${two?` ${name(g.dealer)} taps Dealt on their seat.`:''}</p>${helper()&&!two?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
   case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
   case 'preveal':centre=`<p class="tbig">Time to Reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
   case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Round'}</button>`
@@ -559,7 +559,7 @@ function tableSeat(i){
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(m||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · offline':''}</span></div></div>
-  <div class="tcs"><span class="lb">Chips</span><b><i class="chip"></i>${q.chips}</b>${q.inv?`<span class="tsub">${q.inv} in pot</span>`:''}</div>
+  <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
   <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
  </div>
  <div class="tcb"><span class="sctk">${toks}</span></div>
@@ -570,10 +570,12 @@ function tableSeat(i){
 const SHAPE_KEY='kessel-sabacc-tshape';
 let tshape=(()=>{try{return localStorage.getItem(SHAPE_KEY)==='round'?'round':'rect'}catch(e){return 'rect'}})();
 /* round table: angle of each seat on a side, left to right, turning round the centre of the screen */
-const ARC={1:[0],2:[40,-40],3:[50,0,-50]};
+/* steeper on a landscape tablet, where the half is short and wide; gentler on a portrait one */
+const ARC_L={1:[0],2:[52,-52],3:[56,0,-56]}, ARC_P={1:[0],2:[32,-32],3:[42,0,-42]};
 function tableTwoV(){
  const g=st.game,v=net.view,S=v.session,host=v.me.host,fin=st.screen==='final'||!g;
  const ids=st.players.map((p,i)=>i).filter(i=>fin||!g.ps[i].sitOut);
+ const ARC=innerWidth>=innerHeight?ARC_L:ARC_P;
  const nb=Math.ceil(ids.length/2), sides=[['top',ids.slice(nb)],['bot',ids.slice(0,nb)]];
  const centre=fin?'':centreOf(g,true), fx=fin?'':fxChips(g.fx);
  const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results));

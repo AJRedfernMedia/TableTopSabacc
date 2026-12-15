@@ -479,15 +479,15 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .tcs{display:flex;flex-direction:column;justify-content:center;gap:.15em;min-width:0;padding:.35em .5em;border-radius:.6em;background:#ffffff0a}
 .tcs .lb{font-size:.68em;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .tcs>b{font-family:var(--disp);font-weight:800;font-size:1.35em;line-height:1.05;display:flex;align-items:center;gap:.25em;white-space:nowrap}
-.tcs .chip{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff8,transparent 45%),var(--oc);box-shadow:0 0 0 1.5px #0006}
-.tcs .tsub{font-size:.72em;color:var(--mute)}
+.tchip{display:inline-block;flex:none;width:.62em;height:.62em;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6 0 18%,transparent 20%),var(--oc);box-shadow:inset 0 0 0 2px #0005}
+.tpl{display:flex;align-items:center;gap:.25em;font-size:.72em;color:var(--mute);white-space:nowrap;min-width:0}.tpl>span{margin-right:.35em}.tpl .tchip{width:.85em;height:.85em}.tpl em{font-style:normal;font-family:var(--disp);font-weight:700;color:var(--oc)}.tpl em.none{font-family:inherit;font-weight:400;color:var(--mute)}
 .tnm{background:transparent;padding-left:0}
 .tcn{display:flex;align-items:center;gap:.4em;min-width:0}.tcn b{font-size:1.3em;color:var(--oc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tcn .dot{margin-left:auto}
 .tcm{display:flex;align-items:center;gap:.4em;min-width:0}.tcm .scs{font-size:.92em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tcm .dtag{flex:none}
 .tcb{display:flex;justify-content:center;padding:.25em 0 .1em}
 .tcb .sctk{gap:.5em!important;flex-wrap:wrap;justify-content:center;margin:0}
 .tcard{container-type:inline-size}
-@container (max-width:270px){.tct{grid-template-columns:1fr 1fr}.tct .tnm{grid-column:1/-1}}
+@container (max-width:240px){.tct{grid-template-columns:1fr 1fr}.tct .tnm{grid-column:1/-1}}
 .tcm{flex-wrap:wrap;row-gap:.2em}
 .tseats .tcb .sctk .mb{width:2.3em!important;height:2.8em!important}.tseats .tcb .sctk .mu{width:2.6em!important;height:2.6em!important}
 .tcb .none{font-size:.85em;color:var(--mute)}
@@ -511,10 +511,10 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 /* round table: every seat sits on a circle round the middle of the screen, turned to face its player */
 .tside.round:not(:has(.tbc.long)){overflow:hidden}
 .tseats.round{position:absolute;inset:0;margin:0;padding:0;display:block;pointer-events:none}
-.tseats.round .arm{position:absolute;left:0;right:0;top:0;height:min(100%,47vw);height:calc((min(100%,47vw) - var(--hw)*sin(var(--b)))/cos(var(--b)));transform-origin:50% 0;transform:rotate(var(--a));display:flex;justify-content:center;align-items:flex-end;padding-bottom:clamp(8px,1.6vmin,18px)}
-.tseats.round{--hw:9em}.tseats.round.k2{--hw:8.5em}@media(orientation:portrait){.tseats.round.k3{--hw:7.6em;font-size:calc(.9*clamp(11px,1.75vmin,17px))}}
-.tseats.round .arm.o{height:min(calc((min(100%,47vw) - var(--hw)*sin(var(--b)))/cos(var(--b))),calc((50vw - 1.5em - var(--hw)*cos(var(--b)))/sin(var(--b))))}
-.tseats.round .seatc{pointer-events:auto;flex:none;max-width:none;width:calc(2*var(--hw))}.tseats.round.k3 .arm:nth-child(2){z-index:1}.tseats.round.k1 .seatc{width:17em}
+.tseats.round .arm{position:absolute;left:0;right:0;top:0;height:100%;height:calc((100% - var(--hw)*sin(var(--b)))/cos(var(--b)));transform-origin:50% 0;transform:rotate(var(--a));display:flex;justify-content:center;align-items:flex-end;padding-bottom:clamp(8px,1.6vmin,18px)}
+.tseats.round{--hw:8em}.tseats.round.k2{--s:.95}.tside.round .tbc{max-width:min(66%,34em);margin-inline:auto}.tseats.round.k1{--s:1}.tseats.round .seatc .sdealt{min-height:2em;padding-block:.2em}@media(orientation:portrait){.tseats.round.k2{--s:.95}.tseats.round.k3{--s:.9}}
+.tseats.round .arm.o{height:min(calc((100% - var(--hw)*sin(var(--b)))/cos(var(--b))),calc((50vw - 1.5em - var(--hw)*cos(var(--b)))/sin(var(--b))))}
+.tseats.round .seatc{pointer-events:auto;flex:none;max-width:none;width:calc(2*var(--hw))}.tseats.round.k3 .arm:nth-child(2){z-index:1}.tseats.round.k1 .seatc{width:16em}
 .proxyb{grid-row:1;display:flex;align-items:center;gap:8px;padding:6px 12px;background:color-mix(in srgb,var(--oc) 22%,#04141a);border-bottom:2px solid var(--oc);font-size:14px}
 .proxyb b{color:var(--oc)}.proxyb .btn{margin-left:auto}
 .tabsb{grid-row:3;display:flex;gap:6px;padding:6px 10px;background:#031014;border-top:1px solid var(--edge)}
@@ -543,7 +543,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.17
+   Kessel Sabacc Table Tracker v0.2.18
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -557,7 +557,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.17', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.18', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/

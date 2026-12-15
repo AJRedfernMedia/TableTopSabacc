@@ -1,0 +1,60 @@
+# Keeps the Supabase server awake between pub nights.
+# Supabase pauses a free project after about 7 days with little database
+# activity. Every 3 days this job asks the game server to note the time
+# (a small database write), which counts as activity. The admin portal
+# shows when it last ran.
+#
+# GitHub switches off scheduled jobs in a public repository after 60 days
+# with no activity, so the job also re-enables itself each run and, once a
+# month, saves a date stamp to the separate `keep-alive` branch (never to
+# main, so the live site is not touched).
+name: Keep the Server Awake
+
+on:
+  schedule:
+    - cron: "23 5 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the game server
+        run: |
+          curl -fsS --retry 5 --retry-delay 30 --retry-all-errors \
+            -X POST "https://skfhbqfaubjgervucaqp.supabase.co/functions/v1/game" \
+            -H "Content-Type: application/json" \
+            -H "Origin: https://ajredfernmedia.github.io" \
+            -H "apikey: sb_publishable_YoB1IMmWe8e-_RItji6w5A_s3QIc6JH" \
+            -H "Authorization: Bearer sb_publishable_YoB1IMmWe8e-_RItji6w5A_s3QIc6JH" \
+            -d '{"op":"ping"}'
+
+      - name: Keep this scheduled job switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable" || true
+
+      - name: Monthly date stamp on the keep-alive branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          month=$(date -u +%Y-%m)
+          git init -q stamp && cd stamp
+          git config user.name "keep-alive"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth 1 origin keep-alive 2>/dev/null; then
+            git checkout -q -b keep-alive FETCH_HEAD
+          else
+            git checkout -q --orphan keep-alive
+          fi
+          if [ "$(cat last-month.txt 2>/dev/null)" != "$month" ]; then
+            echo "$month" > last-month.txt
+            git add last-month.txt
+            git commit -q -m "Keep-alive stamp $month"
+            git push -q origin keep-alive
+          fi

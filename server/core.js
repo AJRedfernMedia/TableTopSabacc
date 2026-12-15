@@ -593,6 +593,7 @@ function memoryStore(){
   async saveNight(r){const old=[...nights.values()].find(x=>x.ref===r.ref);const n=Object.assign({id:old?old.id:id()},c(r));nights.set(n.id,n);return c(n)},
   async nightByRef(ref){const n=[...nights.values()].find(x=>x.ref===ref);return n?c(n):null},
   async getNight(i){return nights.has(i)?c(nights.get(i)):null},
+  async deleteNight(i){nights.delete(i)},
   async nightsFor(pid,n){return [...nights.values()].filter(x=>(pid==null||x.pids.includes(pid))).sort((a,b)=>b.ended_at<a.ended_at?-1:1).slice(0,n||100).map(c)},
   /* Table Top nights */
   async insertTabletop(r){const t=Object.assign({id:id(),start_pids:null,summary:null,link_code:null,link_seat:null,link_target:null,link_expires:null,created_at:new Date().toISOString()},c(r));tts.set(t.id,t);return c(t)},

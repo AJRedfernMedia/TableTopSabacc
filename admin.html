@@ -44,6 +44,8 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .tabs button.on{background:var(--teal);color:#06262b;border-color:transparent}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .stat b{display:block;font-family:var(--disp);font-size:26px;color:var(--teal)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:44px}.acts .wide{grid-column:1/-1}
+@media(min-width:700px){.acts{grid-template-columns:repeat(5,auto);justify-content:start}.acts .wide{grid-column:auto}}
 .pos{color:#7ee0a0}.neg{color:#ff8a8f}i.sg{font-style:normal}.pill{white-space:nowrap}
 .grid.mini{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.grid.mini .stat{background:#0005;border-radius:10px;padding:8px 10px}.grid.mini .stat span{font-size:12px}
 .gcard{border:1px solid var(--edge);border-radius:12px;padding:0 10px;margin-bottom:6px}.gcard summary{padding:10px 2px;cursor:pointer}
@@ -121,7 +123,8 @@ function nightCard(n){
  return `<div class="card stack"><div class="row"><h2>${esc(dayOf(n.ended_at))}</h2><button class="btn sm" data-a="p-night-x" style="margin-left:auto">Back to Player</button></div>
   <p class="muted small" style="margin:0">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')} · Starting credits ${fmt(st.startCredits)}, buy-in ${fmt(st.buyIn)}, ${plural(st.chips||0,'chip')}, ${plural(st.tokens||0,'Shift Token')} each</p>
   ${n.note?`<p class="muted small" style="margin:0">${esc(n.note)}</p>`:''}
-  <h3>Final Standings</h3>${stand}<h3>Games</h3>${games||'<p class="muted" style="margin:0">No games were finished this night.</p>'}</div>`;
+  <h3>Final Standings</h3>${stand}<h3>Games</h3>${games||'<p class="muted" style="margin:0">No games were finished this night.</p>'}
+  <div class="acts"><button class="btn danger" data-a="n-delete">Delete Night</button></div></div>`;
 }
 /* a player's stats in more depth, from their nights */
 function deepStats(d){
@@ -239,9 +242,9 @@ function playersV(){const list=S.data.players;
  const sel=S.sel&&S.sel.kind==='player'?S.sel:null, d=sel&&sel.data;
  const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span></td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';
 const detail=sel&&sel.night?nightCard(sel.night):d?`<div class="card stack"><div class="row"><h2 style="color:${esc(d.player.colour)}">${esc(d.player.name)}</h2><span class="muted small" style="margin-left:auto">Joined ${esc(when(d.player.created).toLowerCase())} · last seen ${esc(when(d.player.lastSeen).toLowerCase())}</span></div>
-  <div class="grid">${[['Games',d.player.stats.games],['Games Won',d.player.stats.gamesWon],['Rounds Won',d.player.stats.roundsWon+'/'+d.player.stats.rounds],['Nights Won',d.player.stats.nightsWon+'/'+d.player.stats.nights],['Credits Overall',(d.player.stats.creditsNet>=0?'+':'−')+fmt(Math.abs(d.player.stats.creditsNet))],['Table Top Games Won',(d.player.stats.ttGamesWon||0)+'/'+(d.player.stats.ttGames||0)]].map(([k,v])=>`<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${k}</span></div>`).join('')}</div>
+  <div class="grid mini">${[['Games',d.player.stats.games],['Games Won',d.player.stats.gamesWon],['Rounds Won',d.player.stats.roundsWon+'/'+d.player.stats.rounds],['Nights Won',d.player.stats.nightsWon+'/'+d.player.stats.nights],['Credits Overall',(d.player.stats.creditsNet>=0?'+':'−')+fmt(Math.abs(d.player.stats.creditsNet))],['Table Top Games Won',(d.player.stats.ttGamesWon||0)+'/'+(d.player.stats.ttGames||0)]].map(([k,v])=>`<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${k}</span></div>`).join('')}</div>
   ${sel.code?`<div class="card"><p class="small muted" style="margin:0 0 4px">Move code for ${esc(d.player.name)}. On their phone: Profile, “Played Before on Another Phone?”, enter the code. Works once, for ${sel.code.minutes} minutes.</p><p class="mcode" style="margin:0">${esc(sel.code.code)}</p></div>`:''}
-  <div class="row"><button class="btn primary" data-a="p-code">Issue a Move Code</button><button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge Into…</button><button class="btn" data-a="p-reset">Reset Stats</button><button class="btn danger" data-a="p-delete">Delete</button></div>
+  <div class="acts"><button class="btn primary wide" data-a="p-code">Issue a Move Code</button><button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge Into…</button><button class="btn" data-a="p-reset">Reset Stats</button><button class="btn danger" data-a="p-delete">Delete Player</button></div>
   ${deepStats(d)}
   <h3>Recent Online Games</h3>${d.games.length?`<table>${d.games.map(g=>`<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.where)}</td><td class="muted small">${esc(when(g.updated))}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No games yet.</p>'}</div>`
   :'<div class="card"><p class="muted" style="margin:0">Choose a player to see their stats, give them a move code if they’ve lost access, rename, merge or delete them.</p></div>';
@@ -310,11 +313,14 @@ app.addEventListener('click',async e=>{
   case 'pick-player':S.sel={kind:'player',id:el.dataset.id,data:await call('player',{id:el.dataset.id})};return render();
   case 'p-night':sel.night=(await call('night',{id:el.dataset.id})).night;render();return window.scrollTo(0,0);
   case 'p-night-x':sel.night=null;return render();
+  case 'n-delete':{const n=sel.night;const v=await ask({title:`Delete the night of ${dayOf(n.ended_at)}?`,text:'It is removed from every player’s Nights History, and its games, rounds, nights and credits are taken off their stats. This can’t be undone. Type DELETE to confirm.',ok:'Delete Night',danger:true,input:'Type DELETE'});
+   if(v==null)return;if(v.trim()!=='DELETE'){flash('That wasn’t DELETE in capitals, so nothing was deleted.',true);return}
+   await call('night.delete',{id:n.id});flash('Night deleted.');sel.night=null;sel.data=await call('player',{id:sel.id});return render()}
   case 'p-code':sel.code=await call('player.code',{id:sel.id});return render();
   case 'p-rename':{const v=await ask({title:'Rename Player',ok:'Rename',input:'New name',value:sel.data.player.name});if(v==null)return;await call('player.rename',{id:sel.id,name:v});flash('Renamed.');return load('players')}
   case 'p-reset':{if(!await ask({title:`Reset ${sel.data.player.name}’s stats?`,text:'Games, wins, rounds, nights and credits go back to zero. This can’t be undone.',ok:'Reset',danger:true}))return;await call('player.reset',{id:sel.id});flash('Stats reset.');return load('players')}
-  case 'p-delete':{const nm=sel.data.player.name;const v=await ask({title:`Delete ${nm}?`,text:`Their profile and stats are removed for good, and their phone will need to set up a new profile. Type ${nm} to confirm.`,ok:'Delete',danger:true,input:'Name'});
-   if(v==null)return;if(v.trim()!==nm){flash('The name didn’t match, so nothing was deleted.',true);return}await call('player.delete',{id:sel.id});S.sel=null;flash('Deleted.');return load('players')}
+  case 'p-delete':{const nm=sel.data.player.name;const v=await ask({title:`Delete ${nm}?`,text:`Their profile and stats are removed for good, and their phone will need to set up a new profile. Type DELETE to confirm.`,ok:'Delete',danger:true,input:'Type DELETE'});
+   if(v==null)return;if(v.trim()!=='DELETE'){flash('That wasn’t DELETE in capitals, so nothing was deleted.',true);return}await call('player.delete',{id:sel.id});S.sel=null;flash('Deleted.');return load('players')}
   case 'p-merge':{const nm=sel.data.player.name;const v=await ask({title:`Merge ${nm} into another player`,text:`${nm}’s stats are added to the player you name, then ${nm} is deleted. Use this when one person ended up with two profiles. Type the name of the player to keep.`,ok:'Merge',danger:true,input:'Player to keep'});
    if(v==null)return;const target=(S.data.players||[]).filter(p=>p.name.toLowerCase()===v.trim().toLowerCase()&&p.id!==sel.id);
    if(target.length!==1){flash(target.length?'More than one player has that name. Rename one first.':'No other player with that name is in the list. Search for them first.',true);return}

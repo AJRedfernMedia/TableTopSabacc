@@ -164,6 +164,13 @@ async def main():
             await jo.click("[data-a=p-night] >> nth=0"); await jo.wait_for_selector(".gcard")
             await jo.click(".gcard summary >> nth=0"); await jo.wait_for_timeout(200)
             await jo.screenshot(path=str(SHOTS / "15-admin-night.png"), full_page=True)
+            before = api("profile.get", SAM)["profile"]["stats"]
+            await jo.click("[data-a=n-delete]"); await jo.fill(".ov input", "DELETE"); await jo.click(".ov [data-x=yes]")
+            await jo.wait_for_selector("[data-a=p-code]")
+            after = api("profile.get", SAM)["profile"]["stats"]
+            check("deleting a night takes it off the stats", after["nights"] == before["nights"] - 1 and after["tableTop"]["nights"] == before["tableTop"]["nights"] - 1 and after["games"] < before["games"], (before, after))
+            check("night gone from the history", await jo.locator("[data-a=p-night]").count() == 1)
+            await jo.screenshot(path=str(SHOTS / "16-admin-buttons.png"))
             await b.close()
     finally:
         srv.terminate()

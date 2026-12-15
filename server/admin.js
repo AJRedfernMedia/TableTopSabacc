@@ -34,6 +34,16 @@ function createAdmin(store,E,core){
    players:ps.map(m=>({pid:m.pid,name:m.name,colour:m.colour,credits:st?((st.players.find(x=>x.pid===m.pid)||{}).credits??null):null})),
    tables:tb.map(m=>({pid:m.pid,name:m.name})),pot:g?g.pot:null};
  }
+ /* what a night added to each player's stats: nights, games, rounds and credits */
+ function nightStats(n){
+  const out={};
+  (n.players||[]).forEach((p,i)=>{if(!p.pid)return;
+   const d={nights:1,nights_won:n.winner===i?1:0,credits_net:p.net||0,games:p.played||0,games_won:p.wins||0,rounds:0,rounds_won:0};
+   (n.games||[]).forEach(g=>(g.history||[]).forEach(r=>(r.rows||[]).forEach(x=>{if(x.i===i){d.rounds++;if(x.win)d.rounds_won++}})));
+   const o=Object.assign({},d); if(n.kind==='tabletop')for(const k in d)o['tt_'+k]=d[k];
+   out[p.pid]=o});
+  return out;
+ }
  async function bump(s,patch){
   const ok=await store.updateSession(s.id,s.version,Object.assign({},patch,{version:s.version+1}));
   if(!ok)fail('That game changed while you were looking. Refresh and try again.',409);
@@ -117,6 +127,17 @@ function createAdmin(store,E,core){
    return {ok:true};
   },
 
+  /* removes a night, and takes what it added off each player's stats (never below zero) */
+  async 'night.delete'(req,admin){
+   const n=await store.getNight(str(req.id,60)); if(!n)fail('Night not found.',404);
+   const take=nightStats(n);
+   for(const pid in take){const p=await store.getProfile(pid);if(!p)continue;const patch={};
+    for(const k in take[pid])patch[k]=k.endsWith('credits_net')?Number(p[k]||0)-take[pid][k]:Math.max(0,Number(p[k]||0)-take[pid][k]);
+    await store.updateProfile(pid,patch)}
+   await store.deleteNight(n.id);
+   await logIt(admin,'Deleted a night',{date:n.ended_at,kind:n.kind,players:n.players.map(p=>p.name).join(', ')});
+   return {ok:true};
+  },
   /* one night from the Nights History, in full */
   async night(req){const n=await store.getNight(str(req.id,60));if(!n)fail('Night not found.',404);return {night:Object.assign({},n,{me:-1})}},
 

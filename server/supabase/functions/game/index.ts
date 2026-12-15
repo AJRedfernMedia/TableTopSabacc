@@ -2,6 +2,7 @@
 // Wraps server/core.js with the database store. Deploy with engine.js, core.js
 // and store.ts beside this file (tools/build.py copies them), verify_jwt off.
 import "./engine.js";
+import "./nights.js";
 import "./core.js";
 import { store } from "./store.ts";
 

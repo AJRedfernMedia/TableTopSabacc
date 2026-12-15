@@ -86,6 +86,29 @@ function playNight(players,games=1){
  const cc=await call('claim.confirm',{code:cl.body.code},jo); ok('Jo claims',cc.status===200,cc.body);
  const sj=await stats(jo); ok('Jo has the night',sj.nights===1&&sj.tableTop.games===n4.s.night.games.length&&sj.creditsNet===n4.s.players[1].credits-1000,sj);
  ok('claim works once',(await call('claim.confirm',{code:cl.body.code},sam)).status===404);
+ // Nights History
+ const ns=await call('nights.list',{},sam); ok('Sam has his night in his history',ns.body.nights.length===1,ns.body.nights.length);
+ const one=ns.body.nights[0]; ok('summary has players and place',one.players.length===2&&one.place>=1&&one.kind==='tabletop');
+ const det=await call('nights.get',{id:one.id},sam); const g1=det.body.night&&det.body.night.games[0];
+ ok('night has games with rounds and hands',!!g1&&g1.history.length>=1&&g1.history[0].rows.length===2&&'tokens' in g1.history[0],g1&&Object.keys(g1));
+ ok('other players cannot open it',(await call('nights.get',{id:one.id},jo)).status===404);
+ const jn=await call('nights.list',{},jo); ok('claimed guest night shows for Jo',jn.body.nights.length===1&&jn.body.nights[0].me===1,jn.body.nights.map(n=>n.me));
+ ok('insights add up',ns.body.insights.nights===1&&ns.body.insights.handsRevealed>0,ns.body.insights);
+ // an online night is kept too
+ const cr=await call('session.create',{settings:{startCredits:1000,buyIn:100,chips:3,tokens:2}},aj); const sid=cr.body.session.id;
+ await call('session.join',{code:cr.body.session.code},sam); await call('lobby.start',{sid},aj);
+ const who=[aj,sam]; let v=(await call('session.view',{sid},aj)).body, guard=0;
+ const act=async(w,a)=>{const r=await call('game.act',{sid,action:a},w);if(r.status===200)v=r.body;return r.status===200};
+ while(guard++<800){const st=v.state, g=st.game; if(st.screen==='final')break;
+  if(g.phase==='pick'){for(const i of [0,1])if(!g.ps[i].ready){await act(who[i],{type:'DEAL',seat:i});await act(who[i],{type:'READY',seat:i})}continue}
+  if(g.phase==='coin'){await act(aj,{type:g.coin==null?'FLIP':'COIN_OK'});continue}
+  if(g.phase==='deal'){await act(aj,{type:'DEALT'});continue}
+  if(g.phase==='play'){const i=E.activeOf(g);if(!await act(who[i],{type:'DRAW',seat:i}))await act(who[i],{type:'STAND',seat:i});continue}
+  if(g.phase==='preveal'){await act(aj,{type:'REVEAL'});continue}
+  if(g.phase==='reveal'){if(g.results){await act(aj,{type:'NEXT'});continue}
+   for(const i of g.order){await act(who[i],{type:'HAND',seat:i,fam:'sand',card:1+(i+guard)%6});await act(who[i],{type:'HAND',seat:i,fam:'blood',card:1+(i*3+guard)%6});await act(who[i],{type:'LOCK',seat:i})}continue}
+  if(g.phase==='over'){await act(aj,{type:'END_NIGHT'});continue}}
+ const on=await call('nights.list',{},sam); ok('online night kept',on.body.nights.length===2&&on.body.nights.some(n=>n.kind==='online'),on.body.nights.map(n=>n.kind));
  const pg=await core.handle({op:'ping'}); ok('keep-alive ping',pg.status===200&&!!(await store.getSettings()).keepalive);
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

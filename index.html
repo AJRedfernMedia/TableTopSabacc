@@ -366,6 +366,27 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .fsplit tr+tr td{font:700 15px var(--disp);color:var(--ink)}.fsplit th,.fsplit td{padding:4px 6px}.fsplit tr+tr{border-top:1px solid #ffffff1a}
 .clsum{display:flex;gap:8px}.clsum>div{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:10px;background:#0005}
 .clsum b{font:800 20px var(--disp);color:var(--good)}.clsum b.neg{color:var(--blood)}.clsum span{font-size:12px;color:var(--mute)}
+/* Nights History */
+.nlist{display:flex;flex-direction:column;gap:6px}
+.nrow{display:grid;grid-template-columns:1fr auto;grid-template-areas:"d r" "p r";gap:3px 10px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--edge);background:#06232a;color:var(--ink);font:inherit}
+.nd{grid-area:d;display:flex;flex-direction:column}.nd b{font:700 16px var(--disp)}.nd small{color:var(--mute);font-size:12.5px}
+.np{grid-area:p;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.np i{font-style:normal;color:var(--oc)}
+.nr{grid-area:r;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:3px}
+.nr em{font:800 12px var(--disp);letter-spacing:.06em;text-transform:uppercase;font-style:normal;padding:3px 7px;border-radius:6px;background:var(--good);color:#06262b}.nr em.pl{background:#ffffff1f;color:var(--ink)}
+b.pos{color:var(--good)}b.neg{color:var(--blood)}
+.favtk{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#0005}.favtk svg{width:40px;height:40px;flex:none}.favtk span{display:flex;flex-direction:column;font-size:12.5px;color:var(--mute)}.favtk b{font:700 16px var(--disp);color:var(--ink)}
+.srow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #ffffff14}.srow.me{background:#ffffff0d;border-radius:8px}
+.srow .pl{width:34px;font:700 13px var(--disp);color:var(--mute)}.srow .av{width:26px;height:26px}
+.snm{flex:1;min-width:0;font-weight:700;display:flex;flex-direction:column}.snm small{font-size:11.5px;color:var(--good);font-weight:600}
+.sw2{font-size:12px;color:var(--mute)}.sc{display:flex;flex-direction:column;align-items:flex-end;font-size:13.5px}
+.gcard{border:1px solid var(--edge);border-radius:12px;background:#06232a;padding:0 10px;margin-bottom:6px}
+.gcard summary{display:flex;flex-direction:column;padding:10px 2px;cursor:pointer;list-style:none}.gcard summary::-webkit-details-marker{display:none}
+.gcard summary b{font:700 16px var(--disp)}.gcard summary span{font-size:13px;color:var(--mute)}.gcard[open] summary{border-bottom:1px solid #ffffff14}
+.rnd{padding:8px 0;border-bottom:1px solid #ffffff10}.rnd h4{margin:0 0 4px;font:700 13px var(--disp);color:var(--sand);letter-spacing:.05em;text-transform:uppercase}
+.rnd ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.tks{margin-bottom:5px!important}.tks li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tks .ti{width:20px;height:20px}
+.hands li{display:grid;grid-template-columns:auto 1fr;gap:0 8px}.hands .hl{text-align:right}.hands .ho{grid-column:1/-1;color:var(--mute);font-size:12.5px}.hands li.w .ho{color:var(--good)}
+.small{font-size:12.5px}
 .sheet .ttlink{text-align:left}.sheet .ttlink .qr{width:124px;height:124px}.ccode{font:800 24px/1 var(--disp)!important;letter-spacing:.1em;color:var(--sand)}
 .pane.scroll>*{flex-shrink:0}
 .lplayers{display:flex;flex-direction:column;gap:6px}
@@ -520,7 +541,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.8
+   Kessel Sabacc Table Tracker v0.2.9
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -534,7 +555,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.8', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.9', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /* ============================================================
@@ -548,7 +569,7 @@ const VERSION='0.2.8', KEY='kessel-sabacc-tracker-v0';
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.2';   /* the rules engine's own version: unchanged since 0.2.2 */
+const VERSION='0.2.9';   /* the rules engine's own version: 0.2.9 keeps each game's rounds in the night record */
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -661,7 +682,9 @@ function score(s){
   else{r.back=0;r.lost=p.inv;r.pen=Math.min(r.e.sab?1:r.e.diff,p.chips);p.chips-=r.pen}
   p.inv=0;r.chips=p.chips;if(p.chips<=0){p.out=true;r.out=true}});
  g.results={rows,fx:clone(fx)};
- (g.history=g.history||[]).push({round:g.round,rows:rows.map(r=>({i:r.i,sand:g.ps[r.i].hand.sand,blood:g.ps[r.i].hand.blood,label:r.e.label,win:r.win,back:r.back,pot:r.lost,pen:r.pen,lost:r.lost+r.pen,chips:r.chips}))});
+ /* the Shift Tokens played this round go with the round's results, for the Nights History */
+ const played=g.events.slice(g.evFrom||0).map(e=>({by:e.by,token:e.token,target:e.target}));g.evFrom=g.events.length;
+ (g.history=g.history||[]).push({round:g.round,rows:rows.map(r=>({i:r.i,sand:g.ps[r.i].hand.sand,blood:g.ps[r.i].hand.blood,label:r.e.label,win:r.win,back:r.back,pot:r.lost,pen:r.pen,lost:r.lost+r.pen,chips:r.chips})),tokens:played});
  const alive=g.ps.map((p,i)=>i).filter(i=>!g.ps[i].out);
  if(alive.length<=1)finishGame(s,alive.length?alive:rows.filter(r=>r.win).map(r=>r.i));
 }
@@ -670,7 +693,8 @@ function finishGame(s,w){
  w.forEach(i=>{s.players[i].credits+=share;s.players[i].wins++});
  g.ps.forEach((q,i)=>{if(!q.sitOut)s.players[i].played=(s.players[i].played||0)+1});
  g.winners=w;g.over=true;
- s.night.games.push({no:g.no,winners:w.slice(),pot:g.pot,rounds:g.round});
+ /* each finished game keeps its rounds, so a night can be looked back on later */
+ s.night.games.push({no:g.no,winners:w.slice(),pot:g.pot,rounds:g.round,history:clone(g.history||[]),credits:s.players.map(p=>p.credits),sat:g.ps.map(q=>!!q.sitOut)});
 }
 function reduce(s0,a){
  const s=clone(s0),g=s&&s.game,P=i=>s.players[i].name;
@@ -1422,6 +1446,65 @@ function splitV(s){const t=s.tableTop||{games:0,gamesWon:0,nights:0,nightsWon:0}
  const o={games:s.games-t.games,gamesWon:s.gamesWon-t.gamesWon,nights:s.nights-t.nights,nightsWon:s.nightsWon-t.nightsWon};
  const row=(k,x)=>`<tr><th>${k}</th><td>${x.gamesWon}/${x.games}</td><td>${x.nightsWon}/${x.nights}</td></tr>`;
  return `<table class="fsplit"><tr><th></th><td>Games Won</td><td>Nights Won</td></tr>${row('Table Top',t)}${row('Online',o)}</table>`}
+/* ---------- Nights History ---------- */
+const dayOf=t=>t?new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+const timeOf=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const signed=n=>`<b class="${n<0?'neg':'pos'}">${n<0?'−':'+'}${fmt(Math.abs(n))}</b>`;
+const kindName=k=>k==='online'?'Online':'Table Top';
+async function openNights(){
+ busy(true);
+ try{net.nights=await api('nights.list',{},'player');view='nights'}catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+async function openNight(id){
+ busy(true);
+ try{net.night=(await api('nights.get',{id},'player')).night;view='night'}catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+function nightsV(){
+ const d=net.nights||{nights:[],insights:{}}, ins=d.insights||{}, list=d.nights||[];
+ const fav=ins.favouriteToken&&T[ins.favouriteToken];
+ const grid=ins.nights?`<div class="stats">
+  <div><b>${ins.nightsWon}/${ins.nights}</b><span>Nights Won</span></div>
+  <div>${signed(ins.averageNet)}<span>Average per Night</span></div>
+  <div>${ins.best?signed(ins.best.net):'–'}<span>Best Night</span></div>
+  <div><b>${ins.bestStreak}</b><span>Best Winning Run</span></div>
+  <div><b>${ins.sabaccs}</b><span>Sabaccs Made</span></div>
+  <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
+  ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Token<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
+ const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
+  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
+  <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
+  <span class="nr">${won?'<em>Won</em>':n.place?`<em class="pl">${ordinal(n.place)}</em>`:''}${n.net!=null?signed(n.net):''}</span></button>`}).join('');
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Nights History</span></header>
+ ${grid}
+ ${list.length?`<div class="nlist">${rows}</div>`:'<p class="muted">No finished nights yet. Nights you play from now on, online or on a Table Top phone you’re linked to, appear here once the night is ended.</p>'}
+ <div class="row"><button class="btn ghost" data-a="nh-back">Back</button></div></div>`;
+}
+function nightV(){
+ const n=net.night; if(!n)return '';
+ const order=n.players.map((p,i)=>i).sort((a,b)=>n.players[b].credits-n.players[a].credits);
+ const P=i=>n.players[i]||{name:'?',colour:COLOURS[0]}, nm=i=>`<b style="color:${P(i).colour}">${esc(P(i).name)}</b>`;
+ const st=n.settings||{};
+ const stand=order.map(i=>{const p=n.players[i],place=1+n.players.filter(q=>q.credits>p.credits).length;
+  return `<div class="srow ${i===n.me?'me':''}"><span class="pl">${ordinal(place)}</span>${avatarIc(p)}<span class="snm" style="color:${p.colour}">${esc(p.name)}${n.winner===i?'<small>Won the night</small>':''}</span>
+  <span class="sw2">${plural(p.wins||0,'game')} won</span><span class="sc">${fmt(p.credits)} cr${signed(p.net)}</span></div>`}).join('');
+ const games=(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
+  const rounds=(g.history||[]).map(r=>{
+   const tk=(r.tokens||[]).map(t=>`<li>${icon(t.token,'ti')}${nm(t.by)} played ${esc((T[t.token]||{name:t.token}).name)}${t.target!=null?` on ${nm(t.target)}`:''}</li>`).join('');
+   const rows=(r.rows||[]).map(x=>`<li class="${x.win?'w':''}">${nm(x.i)}<span class="hl">${esc(x.label||'')}</span><span class="ho">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`} · ${plural(x.chips,'chip')} left</span></li>`).join('');
+   return `<div class="rnd"><h4>Round ${r.round}</h4>${tk?`<ul class="tks">${tk}</ul>`:''}<ul class="hands">${rows}</ul></div>`}).join('');
+  const cr=g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:'';
+  return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
+  ${rounds||'<p class="muted small">Round details weren’t kept for this game.</p>'}${cr}</details>`}).join('');
+ return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
+ <p class="muted">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
+ <div class="sub"><h3>Final Standings</h3>${stand}
+ <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Token')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
+ <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
+}
 function profileV(){
  const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null,sound:true},net.profile||{}));
  const s=net.stats, first=!net.profile;
@@ -1439,7 +1522,7 @@ function profileV(){
  <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Played Before on Another Phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
   <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div></div>`
- :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}</div>
+ :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<button class="btn primary" data-a="nh-open">${icon('back','bi')}Nights History</button></div>
   <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
   <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
   <div class="sub"><h3>Moving to a New Phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
@@ -1744,7 +1827,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV}[view];
+ const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -1855,6 +1938,10 @@ function onlineHandle(a,el,seat,u){
  case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
  case 'as-done':net.as=null;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
+ case 'nh-open':openNights();return false;
+ case 'nh-night':openNight(el.dataset.id);return false;
+ case 'nh-list':view='nights';break;
+ case 'nh-back':view='profile';break;
  case 'tt-pick':tt.set.pick=true;break;
  case 'tt-pick-x':tt.set.pick=false;break;
  case 'tt-link':tt.set.pick=false;ttLink(el.dataset.pid||null);return false;

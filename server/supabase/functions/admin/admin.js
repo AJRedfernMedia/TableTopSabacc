@@ -12,6 +12,7 @@
 const DAY=86400000, WEEK=7*DAY, PAUSE_DAYS=7;
 
 function createAdmin(store,E,core){
+ const N=root.SabaccNights||(typeof require==='function'?require('./nights.js'):null);   /* the Nights History */
  class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
  const fail=(m,s)=>{throw new AdminError(m,s)};
  const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
@@ -72,8 +73,10 @@ function createAdmin(store,E,core){
   async player(req){
    const p=await player(req.id), seen=await store.lastSeenFor([p.id]);
    const ss=await store.listSessions({member:p.id,limit:20});
+   const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
-    moveCodeOut:!!(p.move_expires&&Date.parse(p.move_expires)>Date.now())},games:ss.map(s=>summary(s,{}))};
+    moveCodeOut:!!(p.move_expires&&Date.parse(p.move_expires)>Date.now())},games:ss.map(s=>summary(s,{})),
+    nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id)};
   },
   async 'player.code'(req,admin){
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8);
@@ -113,6 +116,9 @@ function createAdmin(store,E,core){
    await logIt(admin,'Merged two players',{from:a.name,into:b.name,moved:s});
    return {ok:true};
   },
+
+  /* one night from the Nights History, in full */
+  async night(req){const n=await store.getNight(str(req.id,60));if(!n)fail('Night not found.',404);return {night:Object.assign({},n,{me:-1})}},
 
   /* ---------- game control ---------- */
   async games(req){

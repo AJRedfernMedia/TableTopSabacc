@@ -6,6 +6,7 @@
 // Deploy with engine.js, core.js, admin.js and store.ts beside this file, verify_jwt off
 // (the check below is stricter than the gateway's).
 import "./engine.js";
+import "./nights.js";
 import "./core.js";
 import "./admin.js";
 import { db, store } from "./store.ts";

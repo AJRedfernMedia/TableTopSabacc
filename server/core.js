@@ -25,6 +25,12 @@ const fail=(m,s,c)=>{throw new GameError(m,s,c)};
 
 function createCore(store,E,opts={}){
  const now=opts.now||(()=>Date.now());
+ const N=opts.nights||root.SabaccNights||(typeof require==='function'?require('./nights.js'):null);   /* the Nights History */
+ /* keeps a finished night for the Nights History; a failure here never stops the game */
+ async function keepNight(kind,ref,s,pids,startedAt){
+  if(!N||!store.saveNight||!s||s.screen!=='final')return;
+  try{await store.saveNight(N.nightRecord(kind,ref,s,pids,startedAt||new Date(now()).toISOString(),new Date(now()).toISOString()))}catch(e){console.error('night',e)}
+ }
  const randInt=n=>E.rnd(n);
  const randStr=(alpha,n)=>Array.from({length:n},()=>alpha[randInt(alpha.length)]).join('');
  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -355,6 +361,7 @@ function createCore(store,E,opts={}){
     deltas=statDeltas(st,ns,next.stat_keys);
    });
    if(deltas)for(const pid in deltas)await store.addStats(pid,deltas[pid]);
+   if(deltas&&row.state&&row.state.screen==='final')await keepNight('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
    return view(row,me);
   },
   async 'game.undo'(req,me){
@@ -447,7 +454,7 @@ function createCore(store,E,opts={}){
   async 'tt.result'(req,me){
    const acts=req.actions;
    if(!Array.isArray(acts)||!acts.length||acts.length>TT_MAX)fail('This game record could not be checked.',422,'replay');
-   let apply={};
+   let apply={}, fin=null;
    const t=await ttMutate(req.gid,me,next=>{
     apply={};
     const a0=acts[0];
@@ -476,9 +483,23 @@ function createCore(store,E,opts={}){
       if(pid)addTo(apply[pid]=apply[pid]||{},sum[key]);else next.unclaimed[i]=addTo(next.unclaimed[i]||{},sum[key])}
     }catch(e){if(e instanceof GameError)throw e;fail('This game record could not be checked.',422,'replay')}
     next.summary={players:s.players.map(p=>({name:p.name,credits:p.credits})),start:s.settings.startCredits,games:s.night.games.length,final:s.screen==='final'};
+    fin=s.screen==='final'?{s,pids:pids.map((p,i)=>p||next.claimed[i]||null)}:null;
    });
    for(const pid in apply)await store.addStats(pid,withTT(apply[pid]));
+   if(fin)await keepNight('tabletop',t.id,fin.s,fin.pids,t.created_at);
    return {ok:true,counted:Object.keys(apply).length,stat_keys:t.stat_keys.length};
+  },
+  /* ---------- Nights History: a player sees the nights they played in ---------- */
+  async 'nights.list'(req,me){
+   mustPlay(me);
+   const rows=store.nightsFor?await store.nightsFor(me.id,200):[];
+   return {nights:rows.slice(0,100).map(n=>N.summary(n,me.id)),insights:N.insights(rows,me.id)};
+  },
+  async 'nights.get'(req,me){
+   mustPlay(me);
+   const n=store.getNight?await store.getNight(String(req.id||'')):null;
+   if(!n||!(n.pids||[]).includes(me.id))fail('That night was not found.',404,'gone');
+   return {night:Object.assign({},n,{me:n.players.findIndex(p=>p.pid===me.id),pids:undefined,ref:undefined})};
   },
   /* a one-time code so a guest can add this night to their profile later */
   async 'tt.claim'(req,me){
@@ -505,6 +526,8 @@ function createCore(store,E,opts={}){
    });
    await store.deleteClaims(t0.id,c.seat);
    if(Object.keys(add).length)await store.addStats(me.id,withTT(add));
+   if(store.nightByRef)try{const n=await store.nightByRef(t0.id);
+    if(n&&n.players[c.seat]){n.players[c.seat].pid=me.id;n.pids=n.players.map(p=>p.pid).filter(Boolean);await store.saveNight(n)}}catch(e){}
    return {ok:true,added:add};
   }
  };
@@ -535,7 +558,7 @@ function createCore(store,E,opts={}){
 
 /* ---------- an in-memory store, for local tests ---------- */
 function memoryStore(){
- const profiles=new Map(),sessions=new Map(),pres=new Map(),subs=new Set(),settings=new Map(),log=[],tts=new Map(),claims=new Map(),notes=[];
+ const profiles=new Map(),sessions=new Map(),pres=new Map(),subs=new Set(),settings=new Map(),log=[],tts=new Map(),claims=new Map(),notes=[],nights=new Map();
  const id=()=>crypto.randomUUID(), c=o=>JSON.parse(JSON.stringify(o));
  return {
   subs,
@@ -566,6 +589,11 @@ function memoryStore(){
    .sort((a,b)=>b.updated_at-a.updated_at).slice(0,limit||200).map(s=>Object.assign(c(s),{updated_at:new Date(s.updated_at).toISOString()}))},
   async insertLog(e){log.unshift(Object.assign({at:new Date().toISOString()},c(e)))},
   async listLog(n){return c(log.slice(0,n||100))},
+  /* Nights History */
+  async saveNight(r){const old=[...nights.values()].find(x=>x.ref===r.ref);const n=Object.assign({id:old?old.id:id()},c(r));nights.set(n.id,n);return c(n)},
+  async nightByRef(ref){const n=[...nights.values()].find(x=>x.ref===ref);return n?c(n):null},
+  async getNight(i){return nights.has(i)?c(nights.get(i)):null},
+  async nightsFor(pid,n){return [...nights.values()].filter(x=>(pid==null||x.pids.includes(pid))).sort((a,b)=>b.ended_at<a.ended_at?-1:1).slice(0,n||100).map(c)},
   /* Table Top nights */
   async insertTabletop(r){const t=Object.assign({id:id(),start_pids:null,summary:null,link_code:null,link_seat:null,link_target:null,link_expires:null,created_at:new Date().toISOString()},c(r));tts.set(t.id,t);return c(t)},
   async getTabletop(i){return tts.has(i)?c(tts.get(i)):null},

@@ -9,7 +9,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.2';   /* the rules engine's own version: unchanged since 0.2.2 */
+const VERSION='0.2.9';   /* the rules engine's own version: 0.2.9 keeps each game's rounds in the night record */
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -122,7 +122,9 @@ function score(s){
   else{r.back=0;r.lost=p.inv;r.pen=Math.min(r.e.sab?1:r.e.diff,p.chips);p.chips-=r.pen}
   p.inv=0;r.chips=p.chips;if(p.chips<=0){p.out=true;r.out=true}});
  g.results={rows,fx:clone(fx)};
- (g.history=g.history||[]).push({round:g.round,rows:rows.map(r=>({i:r.i,sand:g.ps[r.i].hand.sand,blood:g.ps[r.i].hand.blood,label:r.e.label,win:r.win,back:r.back,pot:r.lost,pen:r.pen,lost:r.lost+r.pen,chips:r.chips}))});
+ /* the Shift Tokens played this round go with the round's results, for the Nights History */
+ const played=g.events.slice(g.evFrom||0).map(e=>({by:e.by,token:e.token,target:e.target}));g.evFrom=g.events.length;
+ (g.history=g.history||[]).push({round:g.round,rows:rows.map(r=>({i:r.i,sand:g.ps[r.i].hand.sand,blood:g.ps[r.i].hand.blood,label:r.e.label,win:r.win,back:r.back,pot:r.lost,pen:r.pen,lost:r.lost+r.pen,chips:r.chips})),tokens:played});
  const alive=g.ps.map((p,i)=>i).filter(i=>!g.ps[i].out);
  if(alive.length<=1)finishGame(s,alive.length?alive:rows.filter(r=>r.win).map(r=>r.i));
 }
@@ -131,7 +133,8 @@ function finishGame(s,w){
  w.forEach(i=>{s.players[i].credits+=share;s.players[i].wins++});
  g.ps.forEach((q,i)=>{if(!q.sitOut)s.players[i].played=(s.players[i].played||0)+1});
  g.winners=w;g.over=true;
- s.night.games.push({no:g.no,winners:w.slice(),pot:g.pot,rounds:g.round});
+ /* each finished game keeps its rounds, so a night can be looked back on later */
+ s.night.games.push({no:g.no,winners:w.slice(),pot:g.pot,rounds:g.round,history:clone(g.history||[]),credits:s.players.map(p=>p.credits),sat:g.ps.map(q=>!!q.sitOut)});
 }
 function reduce(s0,a){
  const s=clone(s0),g=s&&s.game,P=i=>s.players[i].name;

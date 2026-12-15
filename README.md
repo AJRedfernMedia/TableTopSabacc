@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.8. Two ways to play:
+**Current version:** v0.2.9. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -43,6 +43,13 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - Table Top results go into the same totals as online games, with a Table Top and Online breakdown on the Profile screen.
 - **New Night** keeps the same players linked.
 - **Claim This Game**: a guest's half (including a Player 2 added by name) of the final screen can show a QR code and an 8-character code. Scanning it (or entering it under Profile) within 24 hours adds that night to their profile.
+
+## Nights History (v0.2.9)
+
+- When a night is ended (online or Table Top), the server keeps a record of it in the `nights` table: the players, final credits, and every game with its rounds, hands and Shift Tokens played. The engine keeps each finished game's rounds in `night.games` for this.
+- Players open **Profile, Nights History** to see their nights, with stats worked out from them (average per night, best night, winning run, Sabaccs made, favourite Shift Token), and tap a night for its standings and game-by-game detail. They only see nights they played in.
+- In the admin portal, a player's page shows win rates, the same night stats, the Table Top and Online split, and their Nights History; any night can be opened in full.
+- Nights that were ended before v0.2.9 show their standings, but not round detail.
 
 ## Keeping the server awake (v0.2.7)
 

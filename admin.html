@@ -19,10 +19,10 @@ h1{font-size:24px}h2{font-size:19px}h3{font-size:16px}
 a{color:var(--teal)}
 .wrap{max-width:1040px;margin:0 auto;padding:16px 16px 60px}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:6px;position:relative}
-.top h1{margin:0}.burger{width:44px;height:44px;padding:0;flex:none}.burger svg{width:28px;height:28px;flex:none}
+.top h1{margin:0}.burger{width:44px;height:44px;padding:0;flex:none;margin-left:auto}.burger svg{width:28px;height:28px;flex:none}
 .sect{margin:0 0 14px;font-family:var(--disp);font-size:20px;color:var(--mute)}
 .menuback{position:fixed;inset:0;background:#0007;z-index:20}
-.menu{position:absolute;top:52px;left:0;z-index:21;min-width:240px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);box-shadow:0 10px 30px #0009}
+.menu{position:absolute;top:52px;right:0;z-index:21;min-width:240px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);box-shadow:0 10px 30px #0009}
 .menu button.mi{text-align:left;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:transparent;font-weight:600;font-size:16px}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
@@ -44,6 +44,10 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .tabs button.on{background:var(--teal);color:#06262b;border-color:transparent}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .stat b{display:block;font-family:var(--disp);font-size:26px;color:var(--teal)}
+.pos{color:#7ee0a0}.neg{color:#ff8a8f}i.sg{font-style:normal}.pill{white-space:nowrap}
+.grid.mini{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.grid.mini .stat{background:#0005;border-radius:10px;padding:8px 10px}.grid.mini .stat span{font-size:12px}
+.gcard{border:1px solid var(--edge);border-radius:12px;padding:0 10px;margin-bottom:6px}.gcard summary{padding:10px 2px;cursor:pointer}
+.rnd{padding:6px 0;border-top:1px solid var(--edge)}.rnd h4{margin:4px 0;font-size:13px;color:var(--sand);text-transform:uppercase;letter-spacing:.05em}
 .stat span{color:var(--mute);font-size:13px}
 .stat.warn b{color:var(--sand)}.stat.bad b{color:var(--blood)}
 .chart{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:150px;margin-top:10px}
@@ -97,6 +101,42 @@ const sb=DEV?null:window.supabase.createClient(SUPA.url,SUPA.key,{auth:{storage:
 const app=document.getElementById('app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-GB');
+const TOKEN_NAMES={'free-draw':'Free Draw','refund':'Refund','extra-refund':'Extra Refund','embezzlement':'Embezzlement','major-fraud':'Major Fraud','cook-the-books':'Cook the Books','mark-down':'Mark Down','prime-sabacc':'Prime Sabacc','general-tariff':'General Tariff','target-tariff':'Target Tariff','general-audit':'General Audit','target-audit':'Target Audit','exhaustion':'Exhaustion','direct-transaction':'Direct Transaction','embargo':'Embargo','immunity':'Immunity'};
+const signed=n=>`<i class="sg ${n<0?'neg':'pos'}">${n<0?'−':'+'}${fmt(Math.abs(n||0))}</i>`;
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+const dayOf=t=>t?new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+const timeOf=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const kindName=k=>k==='online'?'Online':'Table Top';
+/* one night from the Nights History, in full */
+function nightCard(n){
+ const P=i=>n.players[i]||{name:'?',colour:'#fff'}, nm=i=>`<b style="color:${esc(P(i).colour)}">${esc(P(i).name)}</b>`, st=n.settings||{};
+ const order=n.players.map((p,i)=>i).sort((a,b)=>n.players[b].credits-n.players[a].credits);
+ const stand=`<table>${order.map(i=>{const p=n.players[i];return `<tr><td class="muted">${ordinal(1+n.players.filter(q=>q.credits>p.credits).length)}</td><td>${nm(i)}${n.winner===i?' <span class="pill live">Won the night</span>':''}</td><td class="num">${plural(p.wins||0,'game')} won</td><td class="num">${fmt(p.credits)} cr</td><td class="num">${signed(p.net)}</td></tr>`}).join('')}</table>`;
+ const games=(n.games||[]).map(g=>`<details class="gcard"><summary><b>Game ${g.no}</b> <span class="muted small">Won by ${(g.winners||[]).map(nm).join(' and ')||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
+  ${(g.history||[]).map(r=>`<div class="rnd"><h4>Round ${r.round}</h4>${(r.tokens||[]).map(t=>`<div class="small">${nm(t.by)} played ${esc(TOKEN_NAMES[t.token]||t.token)}${t.target!=null?` on ${nm(t.target)}`:''}</div>`).join('')}
+   <table>${(r.rows||[]).map(x=>`<tr><td>${nm(x.i)}</td><td>${esc(x.label||'')}</td><td class="small ${x.win?'pos':'muted'}">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`}</td><td class="num small muted">${plural(x.chips,'chip')} left</td></tr>`).join('')}</table></div>`).join('')||'<p class="muted small">Round details weren’t kept for this game.</p>'}
+  ${g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:''}</details>`).join('');
+ return `<div class="card stack"><div class="row"><h2>${esc(dayOf(n.ended_at))}</h2><button class="btn sm" data-a="p-night-x" style="margin-left:auto">Back to Player</button></div>
+  <p class="muted small" style="margin:0">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')} · Starting credits ${fmt(st.startCredits)}, buy-in ${fmt(st.buyIn)}, ${plural(st.chips||0,'chip')}, ${plural(st.tokens||0,'Shift Token')} each</p>
+  ${n.note?`<p class="muted small" style="margin:0">${esc(n.note)}</p>`:''}
+  <h3>Final Standings</h3>${stand}<h3>Games</h3>${games||'<p class="muted" style="margin:0">No games were finished this night.</p>'}</div>`;
+}
+/* a player's stats in more depth, from their nights */
+function deepStats(d){
+ const s=d.player.stats, i=d.insights||{}, on={games:s.games-(s.ttGames||0),won:s.gamesWon-(s.ttGamesWon||0),nights:s.nights-(s.ttNights||0),nw:s.nightsWon-(s.ttNightsWon||0)};
+ const cells=[['Game Win Rate',pct(s.gamesWon,s.games)],['Round Win Rate',pct(s.roundsWon,s.rounds)],['Night Win Rate',pct(s.nightsWon,s.nights)],
+  ['Average per Night',i.nights?signed(i.averageNet):'–'],['Best Night',i.best?signed(i.best.net):'–'],['Worst Night',i.worst?signed(i.worst.net):'–'],
+  ['Best Winning Run',plural(i.bestStreak||0,'night')],['Biggest Pot Won',fmt(i.biggestPotWon)+' cr'],['Sabaccs Made',`${i.sabaccs||0} of ${plural(i.handsRevealed||0,'hand')}`],
+  ['Pure Sabaccs',i.pureSabaccs||0],['Shift Tokens Played',i.tokensPlayed||0],['Favourite Token',i.favouriteToken?`${esc(TOKEN_NAMES[i.favouriteToken]||i.favouriteToken)} (${i.favouriteCount})`:'–']];
+ return `<h3>In More Depth</h3><div class="grid mini">${cells.map(([k,v])=>`<div class="stat"><b style="font-size:18px">${v}</b><span>${k}</span></div>`).join('')}</div>
+  <table><tr><th></th><th class="num">Games Won</th><th class="num">Nights Won</th></tr>
+  <tr><td>Table Top</td><td class="num">${s.ttGamesWon||0}/${s.ttGames||0}</td><td class="num">${s.ttNightsWon||0}/${s.ttNights||0}</td></tr>
+  <tr><td>Online</td><td class="num">${on.won}/${on.games}</td><td class="num">${on.nw}/${on.nights}</td></tr></table>
+  <p class="muted small" style="margin:0">Win rates and totals cover every game. The figures from nights only count nights that were ended, from v0.2.9 onwards.</p>
+  <h3>Nights History</h3>${(d.nights||[]).length?`<table>${d.nights.map(n=>`<tr class="click" data-a="p-night" data-id="${esc(n.id)}"><td><b>${esc(dayOf(n.ended))}</b><div class="muted small">${kindName(n.kind)} · ${plural(n.games,'game')}</div></td><td class="small">${n.players.map(p=>`<span style="color:${esc(p.colour)}">${esc(p.name)}</span>`).join(', ')}</td><td class="num">${n.winner!=null&&n.winner===n.me?'<span class="pill live">Won</span>':n.place?ordinal(n.place):''}</td><td class="num">${n.net!=null?signed(n.net):''}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No finished nights yet.</p>'}`;
+}
 const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
  if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400)return Math.round(s/86400)+' days ago';
  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
@@ -198,11 +238,12 @@ function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Load
 function playersV(){const list=S.data.players;
  const sel=S.sel&&S.sel.kind==='player'?S.sel:null, d=sel&&sel.data;
  const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span></td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';
- const detail=d?`<div class="card stack"><div class="row"><h2 style="color:${esc(d.player.colour)}">${esc(d.player.name)}</h2><span class="muted small" style="margin-left:auto">Joined ${esc(when(d.player.created).toLowerCase())} · last seen ${esc(when(d.player.lastSeen).toLowerCase())}</span></div>
+const detail=sel&&sel.night?nightCard(sel.night):d?`<div class="card stack"><div class="row"><h2 style="color:${esc(d.player.colour)}">${esc(d.player.name)}</h2><span class="muted small" style="margin-left:auto">Joined ${esc(when(d.player.created).toLowerCase())} · last seen ${esc(when(d.player.lastSeen).toLowerCase())}</span></div>
   <div class="grid">${[['Games',d.player.stats.games],['Games Won',d.player.stats.gamesWon],['Rounds Won',d.player.stats.roundsWon+'/'+d.player.stats.rounds],['Nights Won',d.player.stats.nightsWon+'/'+d.player.stats.nights],['Credits Overall',(d.player.stats.creditsNet>=0?'+':'−')+fmt(Math.abs(d.player.stats.creditsNet))],['Table Top Games Won',(d.player.stats.ttGamesWon||0)+'/'+(d.player.stats.ttGames||0)]].map(([k,v])=>`<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${k}</span></div>`).join('')}</div>
   ${sel.code?`<div class="card"><p class="small muted" style="margin:0 0 4px">Move code for ${esc(d.player.name)}. On their phone: Profile, “Played Before on Another Phone?”, enter the code. Works once, for ${sel.code.minutes} minutes.</p><p class="mcode" style="margin:0">${esc(sel.code.code)}</p></div>`:''}
   <div class="row"><button class="btn primary" data-a="p-code">Issue a Move Code</button><button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge Into…</button><button class="btn" data-a="p-reset">Reset Stats</button><button class="btn danger" data-a="p-delete">Delete</button></div>
-  <h3>Recent Games</h3>${d.games.length?`<table>${d.games.map(g=>`<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.where)}</td><td class="muted small">${esc(when(g.updated))}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No games yet.</p>'}</div>`
+  ${deepStats(d)}
+  <h3>Recent Online Games</h3>${d.games.length?`<table>${d.games.map(g=>`<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.where)}</td><td class="muted small">${esc(when(g.updated))}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No games yet.</p>'}</div>`
   :'<div class="card"><p class="muted" style="margin:0">Choose a player to see their stats, give them a move code if they’ve lost access, rename, merge or delete them.</p></div>';
  return `<div class="split"><div class="card"><form class="row" data-f="search" style="margin-bottom:8px"><input name="q" value="${esc(S.q)}" placeholder="Search by name" aria-label="Search players" style="flex:1"><button class="btn" type="submit">Search</button></form>
   ${list?(list.length?`<table><tr><th>Player</th><th class="num">Won</th><th class="num hide-s">Credits</th><th>Last seen</th></tr>${rows}</table>`:'<p class="muted">No players found.</p>'):'<p class="muted">Loading…</p>'}</div>${detail}</div>`}
@@ -236,7 +277,7 @@ function render(){
  const body={overview:overviewV,players:playersV,games:gamesV,settings:settingsV,log:logV}[S.tab]();
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout">Sign Out</button></div></nav>`:'';
- app.innerHTML=`<div class="top"><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button><h1>Sabacc <span>Admin</span></h1>${menu}</div>
+ app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span></h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
  <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;
 }
 
@@ -267,6 +308,8 @@ app.addEventListener('click',async e=>{
   case 'refresh':return load();
   case 'which':S.which=el.dataset.w;S.data.games=null;return load('games');
   case 'pick-player':S.sel={kind:'player',id:el.dataset.id,data:await call('player',{id:el.dataset.id})};return render();
+  case 'p-night':sel.night=(await call('night',{id:el.dataset.id})).night;render();return window.scrollTo(0,0);
+  case 'p-night-x':sel.night=null;return render();
   case 'p-code':sel.code=await call('player.code',{id:sel.id});return render();
   case 'p-rename':{const v=await ask({title:'Rename Player',ok:'Rename',input:'New name',value:sel.data.player.name});if(v==null)return;await call('player.rename',{id:sel.id,name:v});flash('Renamed.');return load('players')}
   case 'p-reset':{if(!await ask({title:`Reset ${sel.data.player.name}’s stats?`,text:'Games, wins, rounds, nights and credits go back to zero. This can’t be undone.',ok:'Reset',danger:true}))return;await call('player.reset',{id:sel.id});flash('Stats reset.');return load('players')}

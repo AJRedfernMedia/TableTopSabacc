@@ -105,6 +105,14 @@ export const store = {
       body: JSON.stringify({ messages: [{ topic: `u:${pid}`, event: "link", payload: {} }] }),
     });
   },
+  // Nights History
+  async saveNight(r: Row) { return must(await db.from("nights").upsert(r, { onConflict: "ref" }).select("*").single()); },
+  async nightByRef(ref: string) { return isId(ref) ? must(await db.from("nights").select("*").eq("ref", ref).maybeSingle()) : null; },
+  async getNight(id: string) { return isId(id) ? must(await db.from("nights").select("*").eq("id", id).maybeSingle()) : null; },
+  async nightsFor(pid: string, n: number) {
+    if (!isId(pid)) return [];
+    return must(await db.from("nights").select("*").contains("pids", JSON.stringify([pid])).order("ended_at", { ascending: false }).limit(n || 100)) as Row[];
+  },
   async insertLog(e: Row) { must(await db.from("admin_log").insert(e)); },
   async listLog(n: number) { return must(await db.from("admin_log").select("at,admin,action,detail").order("id", { ascending: false }).limit(n || 100)); },
 };

@@ -183,6 +183,65 @@ function splitV(s){const t=s.tableTop||{games:0,gamesWon:0,nights:0,nightsWon:0}
  const o={games:s.games-t.games,gamesWon:s.gamesWon-t.gamesWon,nights:s.nights-t.nights,nightsWon:s.nightsWon-t.nightsWon};
  const row=(k,x)=>`<tr><th>${k}</th><td>${x.gamesWon}/${x.games}</td><td>${x.nightsWon}/${x.nights}</td></tr>`;
  return `<table class="fsplit"><tr><th></th><td>Games Won</td><td>Nights Won</td></tr>${row('Table Top',t)}${row('Online',o)}</table>`}
+/* ---------- Nights History ---------- */
+const dayOf=t=>t?new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+const timeOf=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const signed=n=>`<b class="${n<0?'neg':'pos'}">${n<0?'−':'+'}${fmt(Math.abs(n))}</b>`;
+const kindName=k=>k==='online'?'Online':'Table Top';
+async function openNights(){
+ busy(true);
+ try{net.nights=await api('nights.list',{},'player');view='nights'}catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+async function openNight(id){
+ busy(true);
+ try{net.night=(await api('nights.get',{id},'player')).night;view='night'}catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+function nightsV(){
+ const d=net.nights||{nights:[],insights:{}}, ins=d.insights||{}, list=d.nights||[];
+ const fav=ins.favouriteToken&&T[ins.favouriteToken];
+ const grid=ins.nights?`<div class="stats">
+  <div><b>${ins.nightsWon}/${ins.nights}</b><span>Nights Won</span></div>
+  <div>${signed(ins.averageNet)}<span>Average per Night</span></div>
+  <div>${ins.best?signed(ins.best.net):'–'}<span>Best Night</span></div>
+  <div><b>${ins.bestStreak}</b><span>Best Winning Run</span></div>
+  <div><b>${ins.sabaccs}</b><span>Sabaccs Made</span></div>
+  <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
+  ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Token<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
+ const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
+  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
+  <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
+  <span class="nr">${won?'<em>Won</em>':n.place?`<em class="pl">${ordinal(n.place)}</em>`:''}${n.net!=null?signed(n.net):''}</span></button>`}).join('');
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Nights History</span></header>
+ ${grid}
+ ${list.length?`<div class="nlist">${rows}</div>`:'<p class="muted">No finished nights yet. Nights you play from now on, online or on a Table Top phone you’re linked to, appear here once the night is ended.</p>'}
+ <div class="row"><button class="btn ghost" data-a="nh-back">Back</button></div></div>`;
+}
+function nightV(){
+ const n=net.night; if(!n)return '';
+ const order=n.players.map((p,i)=>i).sort((a,b)=>n.players[b].credits-n.players[a].credits);
+ const P=i=>n.players[i]||{name:'?',colour:COLOURS[0]}, nm=i=>`<b style="color:${P(i).colour}">${esc(P(i).name)}</b>`;
+ const st=n.settings||{};
+ const stand=order.map(i=>{const p=n.players[i],place=1+n.players.filter(q=>q.credits>p.credits).length;
+  return `<div class="srow ${i===n.me?'me':''}"><span class="pl">${ordinal(place)}</span>${avatarIc(p)}<span class="snm" style="color:${p.colour}">${esc(p.name)}${n.winner===i?'<small>Won the night</small>':''}</span>
+  <span class="sw2">${plural(p.wins||0,'game')} won</span><span class="sc">${fmt(p.credits)} cr${signed(p.net)}</span></div>`}).join('');
+ const games=(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
+  const rounds=(g.history||[]).map(r=>{
+   const tk=(r.tokens||[]).map(t=>`<li>${icon(t.token,'ti')}${nm(t.by)} played ${esc((T[t.token]||{name:t.token}).name)}${t.target!=null?` on ${nm(t.target)}`:''}</li>`).join('');
+   const rows=(r.rows||[]).map(x=>`<li class="${x.win?'w':''}">${nm(x.i)}<span class="hl">${esc(x.label||'')}</span><span class="ho">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`} · ${plural(x.chips,'chip')} left</span></li>`).join('');
+   return `<div class="rnd"><h4>Round ${r.round}</h4>${tk?`<ul class="tks">${tk}</ul>`:''}<ul class="hands">${rows}</ul></div>`}).join('');
+  const cr=g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:'';
+  return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
+  ${rounds||'<p class="muted small">Round details weren’t kept for this game.</p>'}${cr}</details>`}).join('');
+ return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
+ <p class="muted">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
+ <div class="sub"><h3>Final Standings</h3>${stand}
+ <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Token')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
+ <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
+}
 function profileV(){
  const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null,sound:true},net.profile||{}));
  const s=net.stats, first=!net.profile;
@@ -200,7 +259,7 @@ function profileV(){
  <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Played Before on Another Phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
   <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div></div>`
- :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}</div>
+ :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<button class="btn primary" data-a="nh-open">${icon('back','bi')}Nights History</button></div>
   <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
   <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
   <div class="sub"><h3>Moving to a New Phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
@@ -505,7 +564,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV}[view];
+ const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -616,6 +675,10 @@ function onlineHandle(a,el,seat,u){
  case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
  case 'as-done':net.as=null;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
+ case 'nh-open':openNights();return false;
+ case 'nh-night':openNight(el.dataset.id);return false;
+ case 'nh-list':view='nights';break;
+ case 'nh-back':view='profile';break;
  case 'tt-pick':tt.set.pick=true;break;
  case 'tt-pick-x':tt.set.pick=false;break;
  case 'tt-link':tt.set.pick=false;ttLink(el.dataset.pid||null);return false;

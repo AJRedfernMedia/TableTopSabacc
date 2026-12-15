@@ -46,7 +46,7 @@ def main():
     for line in core_src.splitlines():
         if line.startswith(("const LIMITS=", "const SITE_DEFAULTS=", "const MOVE_ALPHA=")):
             assert line in lite, "admin/core.js is out of date: " + line[:40]
-    for name, files in (("game", ("engine.js", "core.js", "store.ts")), ("admin", ("admin.js", "store.ts"))):
+    for name, files in (("game", ("engine.js", "core.js", "nights.js", "store.ts")), ("admin", ("admin.js", "nights.js", "store.ts"))):
         fn = srv / "supabase" / "functions" / name
         for f in files:
             src = SRC / f if f == "engine.js" else srv / "supabase" / f if f == "store.ts" else srv / f

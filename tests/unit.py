@@ -83,6 +83,17 @@ JS = r"""
  pc=reduce(pc,{type:'TOKEN',seat:0,id:'cook-the-books'});pc=reduce(pc,{type:'STAND',seat:0});
  pc=reduce(pc,{type:'PRIME_ROLL',seat:1,dice:[3,4]});pc=reduce(pc,{type:'TOKEN',seat:1,id:'prime-sabacc',value:3});
  out.push(['token order is recorded', pc.game.fx.cookAt===1&&pc.game.fx.primeAt===2&&E.primeOnTop(pc.game.fx)&&/best hand/.test(pc.game.events[1].text)]);
+ // v0.2.9: a finished game keeps its rounds and the Shift Tokens played, for the Nights History
+ let h=reduce(null,{type:'START',names:['A','B'],settings:{startCredits:1000,buyIn:100,chips:1,tokens:2}});
+ h=reduce(h,{type:'DEAL',seat:0,ids:['general-tariff','embargo']});h=reduce(h,{type:'DEAL',seat:1,ids:['refund','embargo']});h=reduce(h,{type:'READY',seat:0});h=reduce(h,{type:'READY',seat:1});
+ h=reduce(h,{type:'FLIP',result:0});h=reduce(h,{type:'COIN_OK'});h=reduce(h,{type:'DEALT'});
+ h=reduce(h,{type:'TOKEN',seat:0,id:'general-tariff'});
+ for(let k=0;k<6;k++)h=reduce(h,{type:'STAND',seat:h.game.order[h.game.pos]});
+ h=reduce(h,{type:'REVEAL'});
+ for(const q of [0,1]){h=reduce(h,{type:'HAND',seat:q,fam:'sand',card:q?6:1});h=reduce(h,{type:'HAND',seat:q,fam:'blood',card:1});h=reduce(h,{type:'LOCK',seat:q})}
+ const ng=h.night.games[0];
+ out.push(['night keeps the game’s rounds', !!ng&&ng.history.length===1&&ng.history[0].rows.length===2&&ng.credits.length===2]);
+ out.push(['round keeps the token played', !!ng&&ng.history[0].tokens.length===1&&ng.history[0].tokens[0].token==='general-tariff'&&ng.history[0].tokens[0].by===0]);
  return out;
 }"""
 async def main():

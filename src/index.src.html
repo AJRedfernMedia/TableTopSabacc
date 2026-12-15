@@ -179,6 +179,7 @@ p{margin:0}
 .stack{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
 .logo{width:min(46vw,150px);height:auto}
 .ver{font-size:13px;color:var(--mute)}
+.pv-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .field input{font:600 18px Barlow,sans-serif;color:var(--ink);background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;min-height:46px;user-select:text;-webkit-user-select:text}
 .set{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:15px}
@@ -543,7 +544,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.18
+   Kessel Sabacc Table Tracker v0.2.19
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -557,7 +558,12 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.18', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.19', KEY='kessel-sabacc-tracker-v0';
+/* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
+   preview site, the Claude test copy, the dev server) shows a Preview tag
+   beside the version, so the tag can never appear on the live build. */
+const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
+const PREVIEW_TAG=IS_LIVE?'':' <span class="pv-tag">Preview</span>';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -672,7 +678,7 @@ function titleV(){
   <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
  ${st?`<button class="btn ghost" data-a="resume">Resume Table Top Game</button>`:''}
- </div><p class="ver foot">v${VERSION}</p></div>`;
+ </div><p class="ver foot">v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
 function namesV(seat){
  const ol=ONLINE_OK, S=tt.set, s1=S.seats[1], k=S.link;

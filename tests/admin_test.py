@@ -79,6 +79,14 @@ async def main():
             except Exception: ka = 0
             print(("PASS" if ka == 1 else "FAIL") + " keep-alive shown in admin")
             if ka != 1: ERRORS.append("keep-alive card")
+            await ad.screenshot(path=str(SHOTS / "8b-overview-tiles.png"))
+            for label, tab, which in [("Registered Players", "Players", None), ("Games Being Played", "Games", "live"), ("Lobbies Waiting", "Games", "live"), ("Last Activity", "Games", "recent")]:
+                await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector("[data-a=go]")
+                await ad.click(f"[data-a=go]:has-text('{label}')"); await ad.wait_for_timeout(500)
+                sect = await ad.inner_text("h2.sect"); w = await ad.evaluate("document.querySelector('[data-a=which].on')?.dataset.w || null")
+                ok = sect == tab and (which is None or w == which)
+                print(("PASS" if ok else "FAIL") + f" tile {label} opens {sect} {w or ''}")
+                if not ok: ERRORS.append("tile " + label)
             await ad.click("[data-a=menu]"); await ad.wait_for_selector(".menu"); await ad.screenshot(path=str(SHOTS / "9-menu-phone.png"))
             await ad.click("[data-a=tab][data-t=games]"); await ad.click("[data-a=which][data-w=recent]"); await ad.wait_for_timeout(400); await ad.screenshot(path=str(SHOTS / "10-games-month-phone.png"))
             await ad.screenshot(path=str(SHOTS / "8-overview-phone.png"), full_page=True)

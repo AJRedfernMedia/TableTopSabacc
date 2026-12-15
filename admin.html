@@ -52,6 +52,7 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .rnd{padding:6px 0;border-top:1px solid var(--edge)}.rnd h4{margin:4px 0;font-size:13px;color:var(--sand);text-transform:uppercase;letter-spacing:.05em}
 .stat span{color:var(--mute);font-size:13px}
 .stat.warn b{color:var(--sand)}.stat.bad b{color:var(--blood)}
+.stat.go{position:relative;display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding-right:34px;-webkit-tap-highlight-color:transparent;transition:border-color .15s,transform .1s}.stat.go .chev{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--mute)}.stat.go:hover{border-color:var(--teal)}.stat.go:active{transform:scale(.98);border-color:var(--teal)}.stat.go:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .chart{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:150px;margin-top:10px}
 .bar{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:11.5px;color:var(--mute)}
 .bar i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--teal);min-height:2px}
@@ -224,14 +225,15 @@ function authV(){
   <button class="btn" type="button" data-a="signout">Cancel</button></form>`;
  return '<p class="muted">Loading…</p>';
 }
+const go=(t,w,inner,label)=>`<button class="card stat go" data-a="go" data-t="${t}" data-w="${w}" aria-label="${label}">${inner}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
 function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Loading…</p>';
  const max=Math.max(1,...o.weeks.map(w=>Math.max(w.games,w.players)));
  const p=o.pause, ka=p.keepAlive&&Date.now()-Date.parse(p.keepAlive)<4*864e5, pc=ka||p.daysLeft==null?'':p.daysLeft<=2?'bad':p.daysLeft<=4?'warn':'';
  return `<div class="grid">
-  <div class="card stat"><b>${fmt(o.players)}</b><span>Registered Players</span></div>
-  <div class="card stat"><b>${fmt(o.liveGames)}</b><span>Games Being Played</span></div>
-  <div class="card stat"><b>${fmt(o.lobbies)}</b><span>Lobbies Waiting</span></div>
-  <div class="card stat"><b style="font-size:20px">${esc(when(o.lastActivity))}</b><span>Last Activity</span></div>
+  ${go('players','',`<b>${fmt(o.players)}</b><span>Registered Players</span>`,'Open Players')}
+  ${go('games','live',`<b>${fmt(o.liveGames)}</b><span>Games Being Played</span>`,'Open the games being played')}
+  ${go('games','live',`<b>${fmt(o.lobbies)}</b><span>Lobbies Waiting</span>`,'Open the lobbies waiting')}
+  ${go('games','recent',`<b style="font-size:20px">${esc(when(o.lastActivity))}</b><span>Last Activity</span>`,'Open the last month of games')}
   ${ka?`<div class="card stat"><b style="font-size:20px">Kept Awake</b><span>The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`
    :`<div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days). ${p.keepAlive?`The automatic check last ran ${esc(when(p.keepAlive))}, so it may have stopped.`:'The automatic check hasn’t run yet.'}</span></div>`}
  </div>
@@ -309,6 +311,7 @@ app.addEventListener('click',async e=>{
   case 'menu':S.menu=!S.menu;return render();
   case 'menu-x':S.menu=false;return render();
   case 'tab':S.sel=null;S.menu=false;return load(el.dataset.t);
+  case 'go':S.sel=null;S.menu=false;if(el.dataset.w&&S.which!==el.dataset.w){S.which=el.dataset.w;S.data.games=null}load(el.dataset.t);return window.scrollTo(0,0);
   case 'refresh':return load();
   case 'which':S.which=el.dataset.w;S.data.games=null;return load('games');
   case 'pick-player':S.sel={kind:'player',id:el.dataset.id,data:await call('player',{id:el.dataset.id})};return render();

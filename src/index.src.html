@@ -125,8 +125,8 @@ button:disabled{cursor:default;opacity:.38}
 .hi{display:inline-flex;gap:2px;vertical-align:-5px;margin-right:4px}.hi svg{width:24px;height:24px}.hi .s{color:var(--sand)}.hi .b{color:var(--blood)}
 .splash{position:absolute;inset:0;z-index:8;border:0;margin:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:radial-gradient(80% 70% at 50% 50%,color-mix(in srgb,var(--pc) 28%,#04141a),#04141a);animation:pop .3s ease-out}
 .splash.l{background:radial-gradient(80% 70% at 50% 50%,#1a2a2d,#04141a)}
-.splash .sw{font-family:var(--disp);font-weight:800;font-size:clamp(52px,16vw,76px);line-height:1;color:var(--pc);letter-spacing:.02em}
-.splash.l .sw{color:#9cb9b2}
+.splash .sres{font-family:var(--disp);font-weight:800;font-size:clamp(52px,16vw,76px);line-height:1;color:var(--pc);letter-spacing:.02em}
+.splash.l .sres{color:#9cb9b2}
 .splash .hand{font-size:20px}.splash .hi svg{width:30px;height:30px}
 .splash .tap{font-size:13px;color:var(--mute);margin-top:6px}
 @keyframes pop{from{transform:scale(.92);opacity:0}}
@@ -404,6 +404,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .seatno{font-family:var(--disp);font-weight:800;color:var(--mute);width:16px;text-align:center}
 .badge.host{background:var(--sand);color:#1b1408}.badge.you{background:#ffffff26;color:var(--ink)}
 .badge{margin-left:0}
+.res .n .badge{margin-left:.6em}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none;box-shadow:0 0 6px var(--good)}.dot.off{background:#6b7f7b;box-shadow:none}
 .lrow .dot{margin-left:auto}
 .lact{display:flex;gap:4px}.lact button{width:32px;height:32px;border-radius:8px;border:1px solid var(--edge);background:#06262b;font-size:13px}
@@ -513,7 +514,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.14
+   Kessel Sabacc Table Tracker v0.2.15
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -527,7 +528,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.14', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.15', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -895,7 +896,7 @@ function splashV(seat){
  const g=st.game,R=g.results,r=R&&R.rows.find(x=>x.i===seat); if(!r)return '';
  const tie=R.rows.filter(x=>x.win).length>1, h=g.ps[seat].hand;
  const sub=r.win?(r.back?`You take back ${plural(r.back,'chip')}.`:'You keep your chips.'):`You lose ${plural(r.lost+r.pen,'chip')}.`;
- return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sw">${r.win?(tie?'Tied winner':'Winner'):'Loser'}</span><span class="hand">${handIcons(h)}${esc(r.e.label)}</span><span class="muted">${sub}</span><span class="tap">Tap to see the round</span></button>`;
+ return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?(tie?'Tied winner':'Winner'):'Loser'}</span><span class="hand">${handIcons(h)}${esc(r.e.label)}</span><span class="muted">${sub}</span><span class="tap">Tap to see the round</span></button>`;
 }
 function midHTML(){
  const g=view==='game'&&st&&st.screen==='game'?st.game:null;

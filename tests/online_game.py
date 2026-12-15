@@ -155,7 +155,12 @@ async def main():
             for fam, c in zip(("sand", "blood"), h): await host.click(f"[data-a=card][data-f={fam}][data-v='{c}']"); await host.wait_for_timeout(400)
             if "imp" in h and not (await state(host))["game"]["fx"]["fraud"]:
                 await host.click("[data-a=roll]"); await host.wait_for_timeout(1000); await host.click("[data-a=die] >> nth=1")
-            await host.click("[data-a=lock]"); await settle(pages, 2600)
+            await host.click("[data-a=lock]"); await asyncio.sleep(0.9)
+            for s in range(N):
+                try:
+                    if await seat_page[s].locator(".splash").count(): await shot(seat_page[s], f"15a-splash-{s}")
+                except Exception: pass
+            await settle(pages, 1700)
             g = (await state(host))["game"]
             print("results", [(r["i"], r["e"]["label"], r["win"]) for r in g["results"]["rows"]])
             await shot(host, "15-results"); await shot(table, "15-table-results")

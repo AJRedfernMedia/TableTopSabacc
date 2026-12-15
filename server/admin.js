@@ -54,9 +54,10 @@ function createAdmin(store,E,core){
     const ids=new Set();ss.forEach(s=>s.members.forEach(m=>{if(m.role==='player')ids.add(m.pid)}));
     weeks.push({week:new Date(from).toISOString().slice(0,10),games:ss.length,players:ids.size,nights:ss.filter(s=>s.state&&s.state.screen==='final').length})}
    const last=recent.reduce((m,s)=>Math.max(m,Date.parse(s.updated_at)||0),0);
+   const set=store.getSettings?await store.getSettings():{}, ka=(set.keepalive&&Date.parse(set.keepalive.at))||0, quiet=Math.max(last,ka);
    return {players:await store.countProfiles(),liveGames:liveNow.filter(s=>s.status==='playing').length,lobbies:liveNow.filter(s=>s.status==='lobby').length,
     weeks,lastActivity:last?new Date(last).toISOString():null,
-    pause:{days:PAUSE_DAYS,daysLeft:last?Math.max(0,Math.round((last+PAUSE_DAYS*DAY-now)/DAY)):null}};
+    pause:{days:PAUSE_DAYS,daysLeft:quiet?Math.max(0,Math.round((quiet+PAUSE_DAYS*DAY-now)/DAY)):null,keepAlive:ka?new Date(ka).toISOString():null}};
   },
   async export(){
    const ps=await store.listProfiles({limit:5000}), seen=await store.lastSeenFor(ps.map(p=>p.id));

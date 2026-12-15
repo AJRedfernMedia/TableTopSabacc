@@ -226,6 +226,8 @@ function createCore(store,E,opts={}){
    return {pid:p.id,key,profile:pubProfile(p)};
   },
   async 'site.get'(){return site()},
+  /* the scheduled keep-alive job: a small database write every few days, so the free server is never paused for lack of use */
+  async 'ping'(){if(store.setSetting)await store.setSetting('keepalive',{at:new Date(now()).toISOString()});return {ok:true}},
   async 'session.create'(req,me){
    await mustBeOpen();
    if(store.expireOld)await store.expireOld(STALE_MS);
@@ -514,7 +516,7 @@ function createCore(store,E,opts={}){
   const t=await store.getTabletop(c.game); if(!t)fail('That game was not found.',404,'gone');
   return {t,c};
  }
- const OPEN=new Set(['profile.save','profile.redeem','site.get']);
+ const OPEN=new Set(['profile.save','profile.redeem','site.get','ping']);
 
  async function handle(req){
   try{

@@ -73,7 +73,12 @@ async def main():
             await ad.click("[data-a=tab][data-t=log]"); await ad.wait_for_selector(".logrow"); await ad.screenshot(path=str(SHOTS / "7-log.png"), full_page=True)
             print("log:", await ad.eval_on_selector_all(".logrow b", "els=>els.map(e=>e.textContent)"))
             # mobile admin
+            await ad.evaluate("fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'ping'})})")
             await ad.set_viewport_size({"width": 390, "height": 844}); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector(".stat")
+            try: await ad.wait_for_selector(".stat:has-text('Kept Awake')", timeout=4000); ka = 1
+            except Exception: ka = 0
+            print(("PASS" if ka == 1 else "FAIL") + " keep-alive shown in admin")
+            if ka != 1: ERRORS.append("keep-alive card")
             await ad.screenshot(path=str(SHOTS / "8-overview-phone.png"), full_page=True)
             await b.close()
     finally:

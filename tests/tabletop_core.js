@@ -86,5 +86,6 @@ function playNight(players,games=1){
  const cc=await call('claim.confirm',{code:cl.body.code},jo); ok('Jo claims',cc.status===200,cc.body);
  const sj=await stats(jo); ok('Jo has the night',sj.nights===1&&sj.tableTop.games===n4.s.night.games.length&&sj.creditsNet===n4.s.players[1].credits-1000,sj);
  ok('claim works once',(await call('claim.confirm',{code:cl.body.code},sam)).status===404);
+ const pg=await core.handle({op:'ping'}); ok('keep-alive ping',pg.status===200&&!!(await store.getSettings()).keepalive);
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

@@ -175,13 +175,14 @@ function authV(){
 }
 function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Loading…</p>';
  const max=Math.max(1,...o.weeks.map(w=>Math.max(w.games,w.players)));
- const p=o.pause, pc=p.daysLeft==null?'':p.daysLeft<=2?'bad':p.daysLeft<=4?'warn':'';
+ const p=o.pause, ka=p.keepAlive&&Date.now()-Date.parse(p.keepAlive)<4*864e5, pc=ka||p.daysLeft==null?'':p.daysLeft<=2?'bad':p.daysLeft<=4?'warn':'';
  return `<div class="grid">
   <div class="card stat"><b>${fmt(o.players)}</b><span>Registered Players</span></div>
   <div class="card stat"><b>${fmt(o.liveGames)}</b><span>Games Being Played</span></div>
   <div class="card stat"><b>${fmt(o.lobbies)}</b><span>Lobbies Waiting</span></div>
   <div class="card stat"><b style="font-size:20px">${esc(when(o.lastActivity))}</b><span>Last Activity</span></div>
-  <div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days)</span></div>
+  ${ka?`<div class="card stat"><b style="font-size:20px">Kept Awake</b><span>The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`
+   :`<div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days). ${p.keepAlive?`The automatic check last ran ${esc(when(p.keepAlive))}, so it may have stopped.`:'The automatic check hasn’t run yet.'}</span></div>`}
  </div>
  <div class="card" style="margin-top:12px"><div class="row"><h2>Last 8 Weeks</h2><button class="btn sm" data-a="csv" style="margin-left:auto">Export Player Stats (CSV)</button></div>
   <div class="chart">${o.weeks.map(w=>`<div class="bar" title="Week of ${esc(w.week)}: ${w.games} games, ${w.players} players"><div class="bars2"><i style="height:${100*w.games/max}%"></i><i class="p" style="height:${100*w.players/max}%"></i></div><span>${new Date(w.week).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>

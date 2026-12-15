@@ -6,6 +6,7 @@ The owner tests every change before it goes live. Two places:
 - **Live site:** branch `main` of this repository, which GitHub Pages publishes to https://ajredfernmedia.github.io/TableTopSabacc/.
 - **Online test build:** online play can't run inside the Claude artifact (it can't reach the server), so online changes are also pushed to the separate repository `AJRedfernMedia/TableTopSabacc-Preview` (branch `main`), published at https://ajredfernmedia.github.io/TableTopSabacc-Preview/.
 - **Admin portal:** `admin.html`. Sign-in is email + password + authenticator code (Supabase Auth MFA, aal2); the `admin` function also checks the `admins` table. Never put data, emails or secrets in the page itself.
+- **Keep-alive:** `.github/workflows/keep-alive.yml` (on `main`, because GitHub only runs scheduled jobs from the default branch) sends `{op:'ping'}` to the `game` function every 3 days so the free Supabase project is never paused; it also re-enables itself and stamps the `keep-alive` branch monthly. It is the one exception to the preview-first rule. The admin Overview shows when it last ran.
 - **Server:** Supabase project `TableTopSabacc` (ref `skfhbqfaubjgervucaqp`, London). Tables are locked (RLS on, no policies); only the `game` edge function touches them. The live site and the preview build share this one server, so keep server changes backwards compatible until the owner releases.
 
 All work is saved on the `preview` branch. **Never push to `main` until the owner says to release.**

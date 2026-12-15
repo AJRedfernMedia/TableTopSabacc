@@ -44,6 +44,10 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **New Night** keeps the same players linked.
 - **Claim This Game**: a guest's half (including a Player 2 added by name) of the final screen can show a QR code and an 8-character code. Scanning it (or entering it under Profile) within 24 hours adds that night to their profile.
 
+## Keeping the server awake (v0.2.7)
+
+Supabase pauses a free project after about a week with little use. A GitHub Action (`.github/workflows/keep-alive.yml`) pings the game server every 3 days, so it stays ready between monthly game nights. The admin Overview shows **Kept Awake** with the time of the last check, or a warning if the checks have stopped. To run it by hand: GitHub, Actions, Keep the Server Awake, Run workflow.
+
 ## Admin portal (v0.2.1)
 
 `admin.html` on the site, for the owner only. Sign-in is email and password plus a code from an authenticator app (Supabase Auth with multi-factor authentication). The page holds no data: everything comes from the `admin` edge function, which checks the sign-in, the authenticator code and the admins list on every request. The sign-in lasts only for the browser tab and ends after 30 minutes without use. Search engines are asked not to index it.

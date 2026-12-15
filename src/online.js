@@ -512,9 +512,8 @@ function stripV(seat){
  const ids=st.players.map((p,i)=>i).filter(i=>i!==seat&&!g.ps[i].sitOut);
  return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>seatCard(i,false)).join('')}</div>`;
 }
-function tableV(){
- const g=st.game,v=net.view,S=v.session,host=v.me.host,isT=v.me.role==='table';
- if(st.screen==='final')return finalV(-1);
+function centreOf(g){
+ const host=net.view.me.host;
  const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
  let centre='';
  switch(g.phase){
@@ -531,6 +530,12 @@ function tableV(){
    centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
    ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:''}${historyV(g)}`;break}
  }
+ return centre;
+}
+function tableV(){
+ const g=st.game,v=net.view,S=v.session,host=v.me.host,isT=v.me.role==='table';
+ if(st.screen==='final')return finalV(-1);
+ const centre=centreOf(g);
  return `<div class="pane scroll tview">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
  <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
@@ -538,6 +543,27 @@ function tableV(){
  <div class="tcentre">${centre}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
  </div>`;
+}
+/* the Table Screen device: two halves facing the two sides of the table, players split between them in seat order */
+const SHAPE_KEY='kessel-sabacc-tshape';
+let tshape=(()=>{try{return localStorage.getItem(SHAPE_KEY)==='round'?'round':'rect'}catch(e){return 'rect'}})();
+/* round table: angle of each seat on a side, left to right, turning round the centre of the screen */
+const ARC={1:[0],2:[40,-40],3:[50,0,-50]};
+function tableTwoV(){
+ const g=st.game,v=net.view,S=v.session,host=v.me.host,fin=st.screen==='final'||!g;
+ const ids=st.players.map((p,i)=>i).filter(i=>fin||!g.ps[i].sitOut);
+ const nb=Math.ceil(ids.length/2), sides=[['top',ids.slice(nb)],['bot',ids.slice(0,nb)]];
+ const centre=fin?'':centreOf(g), fx=fin?'':fxChips(g.fx);
+ const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results));
+ const side=([where,list])=>{
+  const body=fin?finalV(-1):`<div class="tband ${long?'long':''}">
+   <div class="tbl"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><span class="tcd">${codeIcons(S.code,'sm')}</span></div>
+   <div class="tbr"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`):''}</div>
+   <div class="tbc">${centre}</div></div>
+   ${fx?`<div class="bar tfx">${fx}</div>`:''}
+   ${long?'':`<div class="tseats k${list.length} ${tshape}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${seatCard(i,true)}</div>`:seatCard(i,true)).join('')}</div>`}`;
+  return `<div class="tside ${where} ${tshape}">${body}${toastV(TABLE)}${fxPopV(TABLE)}</div>`};
+ return sides.map(side).join('<div class="tmidl" aria-hidden="true"></div>');
 }
 function resRows(g){
  return g.results.rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="h">${handIcons(g.ps[r.i].hand)}${esc(r.e.label)}</span><span class="d">${r.win?(r.back?`Takes back ${plural(r.back,'chip')}.`:'Wins the round.'):`Loses ${plural(r.lost+r.pen,'chip')}.`} ${r.out?'Out of chips.':`${plural(r.chips,'chip')} left.`}</span></div>`).join('');
@@ -561,6 +587,7 @@ function onlineMenu(seat){
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
  ${me.host?'<button class="btn" data-a="give-open">Hand Over Host</button>':!v.session.hostOnline?'<button class="btn" data-a="claim">Host Is Offline: Take Over as Host</button>':''}
  <button class="btn ghost" data-a="leave">${inGame&&me.role==='player'&&!ended?'Leave for Now':'Leave Game'}</button>
+ ${me.role==='table'&&inGame?`<p class="muted small" style="margin:4px 0 0">Table Shape</p><div class="tabs"><button class="${tshape==='rect'?'on':''}" data-a="tshape" data-s="rect">Rectangle</button><button class="${tshape==='round'?'on':''}" data-a="tshape" data-s="round">Round</button></div>`:''}
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
@@ -570,6 +597,7 @@ function soloHTML(){
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
  if(!st||!net.view)return `<section class="half solo"><div class="pane center"><p class="muted">Loading…</p></div></section>`;
  const me=net.view.me;
+ if(layout==='table'&&me.role==='table')return `<section class="half solo tsec two" data-seat="${TABLE}">${tableTwoV()}${overlays(TABLE)}</section>`;
  if(layout==='table')return `<section class="half solo tsec" data-seat="${TABLE}" style="--pc:${pc}">${tableV()}${overlays(TABLE)}${toastV(TABLE)}${fxPopV(TABLE)}</section>${me.seat>=0?tabsV():''}`;
  const seat=net.as!=null?net.as:me.seat;
  const live=st.screen==='game'&&st.game&&st.game.phase==='play'&&activeOf(st.game)===seat;
@@ -674,6 +702,7 @@ function onlineHandle(a,el,seat,u){
  case 'view-tab':net.tab=el.dataset.t;u.menu=false;break;
  case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
  case 'as-done':net.as=null;break;
+ case 'tshape':tshape=el.dataset.s==='round'?'round':'rect';try{localStorage.setItem(SHAPE_KEY,tshape)}catch(e){}u.menu=false;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
  case 'nh-open':openNights();return false;
  case 'nh-night':openNight(el.dataset.id);return false;

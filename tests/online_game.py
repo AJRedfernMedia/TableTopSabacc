@@ -2,7 +2,7 @@
 (tools/devserver.js, in-memory) and saves screenshots to tests/shots/online/.
 Run: python3 tests/online_game.py [players]   (2 to 6, default 3)
 """
-import asyncio, json, pathlib, subprocess, sys, time, urllib.request
+import os, asyncio, json, pathlib, subprocess, sys, time, urllib.request
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "tests" / "shots" / "online"; SHOTS.mkdir(parents=True, exist_ok=True)
@@ -30,6 +30,7 @@ async def main():
             pages = []
             for i in range(N + 1):  # N phones plus one table screen
                 ctx = await b.new_context(viewport={"width": 395, "height": 755} if i < N else {"width": 1024, "height": 768}, device_scale_factor=2)
+                if i == N and os.environ.get("SHAPE"): await ctx.add_init_script(f"localStorage.setItem('kessel-sabacc-tshape','{os.environ['SHAPE']}')")
                 pg = await ctx.new_page()
                 pg.on("console", lambda m, i=i: ERRORS.append(f"{i}: {m.text}") if m.type == "error" else None)
                 pg.on("pageerror", lambda e, i=i: ERRORS.append(f"{i}: {e}"))
@@ -112,6 +113,9 @@ async def main():
                         await pg.click("[data-a=close]")
                     await settle(pages, 700)
                     await shot(seat_page[(a + 1) % N], "10-token-toast")
+                    nxp = seat_page[(a + 1) % N]
+                    if await nxp.is_visible("[data-a=toast-x]"): await nxp.click("[data-a=toast-x]")
+                    await shot(nxp, "10b-token-chip")
                     if k == 0: await shot(table, "10-table-play")
                 btn = "draw" if k % 2 == 0 else "stand"
                 if await pg.is_disabled(f"[data-a={btn}]"): btn = "stand"

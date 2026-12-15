@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.12. Two ways to play:
+**Current version:** v0.2.13. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -30,6 +30,8 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Host handover**: the host can hand over, and anyone can take over if the host has been offline for 45 seconds. Only the host can undo.
 - Three or more players use all 16 Shift Tokens; targeted tokens ask who to target.
 - **Table screens** need no player profile: a phone or tablet can host or join as the table screen with just the code.
+- **The Table Screen sits in the middle of the table**: it shows two halves, the far one turned to face the other side. Players are split between the two sides in seat order (up to 3 a side), and their seats get bigger when fewer sit on a side. In its menu, **Table Shape** switches between **Rectangle** (seats along each edge) and **Round** (each seat sits on a circle round the screen, turned to face its player).
+- On the phones, any Shift Tokens in play show just under the other players, with room to tap them for details.
 - **Prime Sabacc and Cook the Books** in the same round: the one played last wins.
 - **Player names are unique** (ignoring capitals), so nobody appears twice in a game.
 - **Playing for an offline player** allows Stand only, unless the admin portal also allows Draw.
@@ -85,6 +87,7 @@ Supabase pauses a free project after about a week with little use. A GitHub Acti
 | `tests/admin_test.py` | Drives the admin portal and checks its settings reach the app (local server). |
 | `tests/tabletop_core.js` | Server checks for Table Top linking, replayed results and claims (`node tests/tabletop_core.js`). |
 | `tests/tabletop_link.py` | Table Top linking with three phones against the local server. |
+| `tests/table_shapes.py` | The Table Screen for 2 to 6 players, rectangle and round, landscape and portrait (run one player count at a time). |
 | `src/icons/` | Shift Token icons (SVG, coloured by the page). |
 | `src/values/` | Card and dice value icons: Sylop, 1 to 6, Impostor. |
 | `tools/build.py` | Puts the engine, online code and icons into the source and writes `index.html`. Copies the engine and server beside the edge function. |

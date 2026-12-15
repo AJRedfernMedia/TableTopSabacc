@@ -438,6 +438,46 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 #app.wide .seats .sct b{font-size:21px}#app.wide .seats .scs{font-size:15px}#app.wide .seats .av{width:30px;height:30px}
 #app.wide .seats .omc{font-size:18px}#app.wide .seats .sctk .mb{width:17px;height:21px}#app.wide .seats .sctk .mu{width:21px;height:21px}#app.wide .seats .scx{font-size:15px}
 #app.wide .tbig{font-size:clamp(30px,4.5vw,48px)}#app.wide .tcentre{padding:18px}#app.wide .tvt b{font-size:28px}#app.wide .tvh .mc.pot b{font-size:24px}.seats .sct b{font-size:16px}.seats .scs{font-size:13px}
+/* phones: the played Shift Tokens sit under the other players, with room to tap */
+.bar.fxtop{justify-content:center;margin-top:10px;gap:8px}.bar.fxtop .fx{min-height:36px;padding:4px 10px 4px 6px;font-size:14px}.bar.fxtop .fx svg{width:18px;height:18px}
+/* the Table Screen device: two halves, the far one turned to face the other side of the table */
+#app.two{max-width:none}
+.tsec.two{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);border-top:0;background:radial-gradient(70% 60% at 50% 50%,var(--felt2),var(--felt) 70%,#082125)}
+.tside{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:clamp(6px,1.3vmin,14px);padding:clamp(8px,1.6vmin,18px) clamp(10px,2vmin,22px)}
+.tside.top{transform:rotate(180deg)}
+.tside>.pane{height:auto;padding:0}
+.tmidl{height:2px;margin:0 6%;background:linear-gradient(90deg,transparent,var(--edge) 20%,var(--edge) 80%,transparent)}
+.tband{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"l c r";align-items:center;gap:clamp(6px,1.4vmin,16px)}
+.tband.long{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r" "c c"}
+.tbl{grid-area:l;display:flex;flex-direction:column;gap:4px;min-width:0}.tbl .tl{font-size:clamp(12px,1.6vmin,16px);color:var(--mute)}
+.tcd .code svg{width:clamp(16px,2.4vmin,24px);height:clamp(16px,2.4vmin,24px)}
+.tbr{grid-area:r;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.tbr .mc.pot{min-width:clamp(70px,11vmin,110px)}.tbr .mc.pot b{font-size:clamp(18px,3vmin,30px)}.tbr .mc.pot .lb{font-size:clamp(11px,1.5vmin,14px)}
+.tbr .tools.in{position:static;flex-direction:row;width:auto}.tbr .tools.in button{width:clamp(40px,5.5vmin,52px);min-height:clamp(40px,5.5vmin,52px)}
+.tbc{grid-area:c;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.tband.long .tbc{align-items:stretch;text-align:left}.tband.long .tbc>.tbig,.tband.long .tbc>.muted{text-align:center}
+.tbc .tbig{font-size:clamp(22px,4.4vmin,46px)}.tbc .muted{font-size:clamp(13px,1.8vmin,17px)}
+.tbc .btn{font-size:clamp(15px,2vmin,19px);min-height:clamp(42px,5.5vmin,54px)}.tbc .btn.primary{align-self:center}.tbc .row{justify-content:center}
+.tfx{justify-content:center;gap:8px}.tfx .fx{font-size:clamp(13px,1.8vmin,17px);min-height:clamp(32px,4.4vmin,42px);padding:4px 12px 4px 8px}.tfx .fx svg{width:1.25em;height:1.25em}
+.tbc .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px}.tbc .res>div{margin:0}
+/* each side's seats along its edge, bigger when fewer people sit on that side */
+.tseats{margin-top:auto;display:flex;justify-content:center;align-items:flex-end;gap:clamp(8px,2vmin,22px);--s:1;padding-top:clamp(4px,1vmin,10px)}
+.tseats.k1{--s:1.5}.tseats.k2{--s:1.22}
+.tseats{font-size:calc(var(--s)*clamp(11px,1.75vmin,17px))}
+.tseats .seatc{flex:1 1 0;max-width:32%;font-size:1em;padding:.7em .9em;gap:.35em;border-radius:.9em;border-width:2px}
+.tseats.k1 .seatc{max-width:min(60%,30em)}.tseats.k2 .seatc{max-width:44%}
+.tseats .sct{gap:.6em}.tseats .sct b{font-size:1.4em}.tseats .av{width:1.9em;height:1.9em;font-size:1em}.tseats .dtag{font-size:.78em;padding:.4em .7em .3em}
+.tseats .scs{font-size:1.05em}.tseats .scr{gap:.6em;min-height:1.3em}.tseats .omc{font-size:1.3em;gap:.25em}.tseats .omc i{width:.62em;height:.62em}
+.tseats .scp{font-size:.85em;gap:.2em}.tseats .scp i{width:.75em;height:.75em}.tseats .scp em{font-size:1em}
+.tseats .sctk{gap:.2em}.tseats .sctk .mb{width:1.1em;height:1.4em}.tseats .sctk .mu{width:1.4em;height:1.4em}
+.tseats .scx{font-size:1em}.tseats .scx .hi svg{width:1.3em;height:1.3em}.tseats .dot{width:.65em;height:.65em}.tseats .seatc .btn{font-size:.9em}
+/* round table: every seat sits on a circle round the middle of the screen, turned to face its player */
+.tside.round:not(:has(.tband.long)){overflow:hidden}
+.tseats.round{position:absolute;inset:0;margin:0;padding:0;display:block;pointer-events:none}
+.tseats.round .arm{position:absolute;left:0;right:0;top:0;height:min(100%,47vw);height:calc((min(100%,47vw) - var(--hw)*sin(var(--b)))/cos(var(--b)));transform-origin:50% 0;transform:rotate(var(--a));display:flex;justify-content:center;align-items:flex-end;padding-bottom:clamp(8px,1.6vmin,18px)}
+.tseats.round{--hw:8em}.tseats.round.k2{--hw:7em}@media(orientation:portrait){.tseats.round.k3{--hw:6.8em;font-size:calc(.9*clamp(11px,1.75vmin,17px))}}
+.tseats.round .arm.o{height:min(calc((min(100%,47vw) - var(--hw)*sin(var(--b)))/cos(var(--b))),calc((50vw - 1.5em - var(--hw)*cos(var(--b)))/sin(var(--b))))}
+.tseats.round .seatc{pointer-events:auto;flex:none;max-width:none;width:calc(2*var(--hw))}.tseats.round.k3 .arm:nth-child(2){z-index:1}.tseats.round.k1 .seatc{width:17em}
 .proxyb{grid-row:1;display:flex;align-items:center;gap:8px;padding:6px 12px;background:color-mix(in srgb,var(--oc) 22%,#04141a);border-bottom:2px solid var(--oc);font-size:14px}
 .proxyb b{color:var(--oc)}.proxyb .btn{margin-left:auto}
 .tabsb{grid-row:3;display:flex;gap:6px;padding:6px 10px;background:#031014;border-top:1px solid var(--edge)}
@@ -466,7 +506,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.12
+   Kessel Sabacc Table Tracker v0.2.13
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -480,7 +520,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.12', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.13', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -680,7 +720,7 @@ function playV(seat){
  const hint=proxy?(mine?`Shift Tokens can only be played by ${name(seat)}. ${standOnly?'You can Stand for them.':'Draw or Stand for them.'}`:`Waiting for ${name(act)}.`):mine?(me.played?'Token played. Now Draw or Stand.':'Tap a token to preview it, then Draw or Stand.'):'Your tokens stay face down until your turn.';
  const canDraw=mine&&!emb&&(free||me.chips>0)&&!standOnly;
  return `<div class="pane">${playHeader(seat)}
- <div class="grow">${fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
+ <div class="grow">${layout!=='solo'&&fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
  ${warn?`<p class="status warn">${warn}</p>`:''}
  <div class="tray big">${tray||'<p class="muted">No Shift Tokens</p>'}</div>
  <p class="hint">${hint}</p></div>
@@ -841,7 +881,7 @@ function seatHTML(seat){
  else{const p=st.game.phase;h=p==='pick'?pickV(seat):p==='coin'?coinV(seat):p==='play'||p==='deal'?playV(seat)+(p==='deal'?dealV(seat):''):p==='preveal'?prevealV(seat):p==='reveal'?revealV(seat):overV(seat)}
  const sp=st.screen==='game'&&st.game.phase==='reveal'&&st.game.results&&ui[seat].splash?splashV(seat):'';
  const inHd=st.screen==='game'&&['coin','deal','play','preveal','reveal','over'].includes(st.game.phase);
- if(layout==='solo'&&st.screen==='game'&&st.game.phase!=='over')h=h.replace('</header>','</header>'+stripV(seat));
+ if(layout==='solo'&&st.screen==='game'&&st.game.phase!=='over'){const fx=['play','deal'].includes(st.game.phase)&&fxChips(st.game.fx);h=h.replace('</header>','</header>'+stripV(seat)+(fx?`<div class="bar fxtop">${fx}</div>`:''))}
  return h+(inHd?'':tools(seat))+overlays(seat)+toastV(seat)+fxPopV(seat)+sp;
 }
 function splashV(seat){
@@ -886,7 +926,7 @@ function render(){
  const app=document.getElementById('app');
  const duo=view==='names'||(view==='game'&&mode==='duo');
  layout=duo?'duo':(view==='game'&&mode==='online'&&(net.view.me.role==='table'||net.view.me.seat<0||net.tab==='table')&&net.as==null)?'table':'solo';
- app.className=layout==='duo'?'':layout+(layout==='table'&&net.view&&net.view.me.role==='table'?' wide':'');
+ app.className=layout==='duo'?'':layout+(layout==='table'&&net.view&&net.view.me.role==='table'?' wide two':'');
  if(duo){
   const live=view==='game'&&st&&st.screen==='game'&&st.game&&st.game.phase==='play'?activeOf(st.game):-1;
   const sec=L=>{const c=st&&view!=='names'?col(L.seat):setupColour(L.seat);

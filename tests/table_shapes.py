@@ -60,6 +60,14 @@ async def main():
                         ok = len(boxes) == n and not off and not clash
                         print(("PASS" if ok else "FAIL") + f" {n} players, {shape}, {orient}: {len(boxes)} seats" + (f", off screen {off}" if off else "") + (f", overlapping {clash}" if clash else ""))
                         if not ok: ERRORS.append(f"{n}p {shape} {orient}")
+                dd = await table.evaluate("""() => ({seat:[...document.querySelectorAll('.tseats .seatc')].filter(c=>c.querySelector('[data-a=dealt]')).map(c=>c.querySelector('.sct b').textContent), other:document.querySelectorAll('[data-a=dealt]:not(.sdealt)').length})""")
+                dealer = (await table.evaluate("window.__ks.state"))["game"]["dealer"]
+                ok = dd["seat"] == [NAMES[dealer]] and dd["other"] == 0
+                await table.click(".sdealt"); await table.wait_for_timeout(1500)
+                ph = (await table.evaluate("window.__ks.state"))["game"]["phase"]
+                ok = ok and ph == "play"
+                print(("PASS" if ok else "FAIL") + f" {n} players: Dealt only on {dd['seat']}'s seat (dealer {NAMES[dealer]}), tapping it starts play ({ph})")
+                if not ok: ERRORS.append(f"{n}p dealt")
                 for pg in pages: await pg.context.close()
             await b.close()
     finally:

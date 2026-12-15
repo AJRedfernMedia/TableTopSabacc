@@ -468,6 +468,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .tbc .btn{font-size:clamp(15px,2vmin,19px);min-height:clamp(42px,5.5vmin,54px)}.tbc .btn.primary{align-self:center}.tbc .row{justify-content:center}
 .tfx{justify-content:center;gap:8px}.tfx .fx{font-size:clamp(13px,1.8vmin,17px);min-height:clamp(32px,4.4vmin,42px);padding:4px 12px 4px 8px}.tfx .fx svg{width:1.25em;height:1.25em}
 .tbc .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px}.tbc .res>div{margin:0}
+.seatc .sdealt{background:var(--oc);border-color:var(--oc);color:#0b1612;font-family:var(--disp);font-weight:800;margin-top:.2em}.tseats .seatc .sdealt{font-size:1.05em;min-height:2.4em}
 /* each side's seats along its edge, bigger when fewer people sit on that side */
 .tseats{margin-top:auto;display:flex;justify-content:center;align-items:flex-end;gap:clamp(8px,2vmin,22px);--s:1;padding-top:clamp(4px,1vmin,10px)}
 .tseats.k1{--s:1.5}.tseats.k2{--s:1.22}
@@ -514,7 +515,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.15
+   Kessel Sabacc Table Tracker v0.2.16
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -528,7 +529,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.15', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.16', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/

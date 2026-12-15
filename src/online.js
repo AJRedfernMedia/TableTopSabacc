@@ -499,11 +499,14 @@ function seatCard(i,big){
  const pot=q.inv?(q.inv<=4?'<i></i>'.repeat(q.inv):`<i></i><em>×${q.inv}</em>`):'';
  const r=g.results&&g.results.rows.find(x=>x.i===i);
  const canAct=big&&canProxy()&&off&&proxyNeeded(i);
+ /* on the Table Screen, Dealt sits in the dealer's own seat so only they tap it */
+ const dealt=big&&net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
  ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>`:''}
+ ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
  ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
 }
@@ -512,7 +515,7 @@ function stripV(seat){
  const ids=st.players.map((p,i)=>i).filter(i=>i!==seat&&!g.ps[i].sitOut);
  return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>seatCard(i,false)).join('')}</div>`;
 }
-function centreOf(g){
+function centreOf(g,two){
  const host=net.view.me.host;
  const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
  let centre='';
@@ -521,7 +524,7 @@ function centreOf(g){
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    centre=r==null?`<p class="tbig">Who Starts?</p><button class="btn primary big" data-a="flip">Spin to Start</button>`
     :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
-  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.</p>${helper()?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
+  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.${two?` ${name(g.dealer)} taps Dealt on their seat when the cards are out.`:''}</p>${helper()&&!two?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
   case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
   case 'preveal':centre=`<p class="tbig">Time to Reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
   case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Round'}</button>`
@@ -553,7 +556,7 @@ function tableTwoV(){
  const g=st.game,v=net.view,S=v.session,host=v.me.host,fin=st.screen==='final'||!g;
  const ids=st.players.map((p,i)=>i).filter(i=>fin||!g.ps[i].sitOut);
  const nb=Math.ceil(ids.length/2), sides=[['top',ids.slice(nb)],['bot',ids.slice(0,nb)]];
- const centre=fin?'':centreOf(g), fx=fin?'':fxChips(g.fx);
+ const centre=fin?'':centreOf(g,true), fx=fin?'':fxChips(g.fx);
  const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results));
  const side=([where,list])=>{
   const body=fin?finalV(-1):`<div class="tband ${long?'long':''}">

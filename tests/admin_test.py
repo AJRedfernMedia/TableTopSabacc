@@ -41,7 +41,7 @@ async def main():
             # admin portal
             actx = await b.new_context(viewport={"width": 1100, "height": 900}); ad = await page(actx, "admin")
             await ad.goto(BASE + "/admin.html?api=1"); await ad.wait_for_selector(".stat"); await ad.screenshot(path=str(SHOTS / "2-overview.png"), full_page=True)
-            await ad.click("[data-a=tab][data-t=players]"); await ad.wait_for_selector("[data-a=pick-player]")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=players]"); await ad.wait_for_selector("[data-a=pick-player]")
             await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_selector("[data-a=p-code]")
             await ad.click("[data-a=p-code]"); await ad.wait_for_selector(".mcode")
             mcode = await ad.inner_text(".mcode"); await ad.screenshot(path=str(SHOTS / "3-player.png"), full_page=True)
@@ -54,9 +54,9 @@ async def main():
             await ad.click("[data-a=p-rename]"); await ad.fill(".ov input", "Annie"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_timeout(500)
             print("players after rename:", await ad.eval_on_selector_all("[data-a=pick-player] .name", "els=>els.map(e=>e.textContent)"))
             # games
-            await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.screenshot(path=str(SHOTS / "4-games.png"), full_page=True)
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.screenshot(path=str(SHOTS / "4-games.png"), full_page=True)
             # settings: announcement, defaults, then switch online off
-            await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
             await ad.check("input[name=annOn]"); await ad.fill("input[name=annText]", "Sabacc night is Friday at 8pm")
             await ad.fill("input[name=chips]", "6"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(500)
             await ad.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
@@ -67,18 +67,20 @@ async def main():
             print("online off message:", await np_.inner_text(".msg"))
             await ad.check("input[name=onlineOn]"); await ad.uncheck("input[name=annOn]"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(300)
             # end the game; phones are sent home
-            await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.click("[data-a=g-end]"); await ad.click(".ov [data-x=yes]")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.click("[data-a=g-end]"); await ad.click(".ov [data-x=yes]")
             await phones[1].wait_for_timeout(1800)
             print("phone after end:", await phones[1].evaluate("window.__ks.net.view && window.__ks.net.view.session.status"))
-            await ad.click("[data-a=tab][data-t=log]"); await ad.wait_for_selector(".logrow"); await ad.screenshot(path=str(SHOTS / "7-log.png"), full_page=True)
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=log]"); await ad.wait_for_selector(".logrow"); await ad.screenshot(path=str(SHOTS / "7-log.png"), full_page=True)
             print("log:", await ad.eval_on_selector_all(".logrow b", "els=>els.map(e=>e.textContent)"))
             # mobile admin
             await ad.evaluate("fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'ping'})})")
-            await ad.set_viewport_size({"width": 390, "height": 844}); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector(".stat")
+            await ad.set_viewport_size({"width": 390, "height": 844}); await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector(".stat")
             try: await ad.wait_for_selector(".stat:has-text('Kept Awake')", timeout=4000); ka = 1
             except Exception: ka = 0
             print(("PASS" if ka == 1 else "FAIL") + " keep-alive shown in admin")
             if ka != 1: ERRORS.append("keep-alive card")
+            await ad.click("[data-a=menu]"); await ad.wait_for_selector(".menu"); await ad.screenshot(path=str(SHOTS / "9-menu-phone.png"))
+            await ad.click("[data-a=tab][data-t=games]"); await ad.click("[data-a=which][data-w=recent]"); await ad.wait_for_timeout(400); await ad.screenshot(path=str(SHOTS / "10-games-month-phone.png"))
             await ad.screenshot(path=str(SHOTS / "8-overview-phone.png"), full_page=True)
             await b.close()
     finally:

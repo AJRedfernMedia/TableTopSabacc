@@ -18,7 +18,14 @@ h1,h2,h3{font-family:var(--disp);margin:0;line-height:1.1}
 h1{font-size:24px}h2{font-size:19px}h3{font-size:16px}
 a{color:var(--teal)}
 .wrap{max-width:1040px;margin:0 auto;padding:16px 16px 60px}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:6px;position:relative}
+.top h1{margin:0}.burger{width:44px;height:44px;padding:0;flex:none}.burger svg{width:28px;height:28px;flex:none}
+.sect{margin:0 0 14px;font-family:var(--disp);font-size:20px;color:var(--mute)}
+.menuback{position:fixed;inset:0;background:#0007;z-index:20}
+.menu{position:absolute;top:52px;left:0;z-index:21;min-width:240px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);box-shadow:0 10px 30px #0009}
+.menu button.mi{text-align:left;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:transparent;font-weight:600;font-size:16px}
+.menu button.mi.on{background:var(--teal);color:#06262b}
+.menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
 .top h1 span{color:var(--sand)}
 .who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
 .card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
@@ -131,6 +138,7 @@ async function verifyCode(factorId,code){
 async function signOut(why){if(sb)await sb.auth.signOut();sessionStorage.clear();S.stage='signin';S.data={};S.sel=null;S.enrol=null;render();if(why)flash(why)}
 let idle=0;const touchIdle=()=>{clearTimeout(idle);if(S.stage==='app'&&!DEV)idle=setTimeout(()=>signOut('Signed out after 30 minutes without use.'),IDLE_MS)};
 ['click','keydown'].forEach(e=>document.addEventListener(e,touchIdle,true));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.menu){S.menu=false;render()}});
 
 /* ---------- talking to the admin server ---------- */
 async function call(op,body={}){
@@ -203,7 +211,7 @@ function gamesV(){const list=S.data.games;
   <div class="small">${x.players.map(p=>`<span style="margin-right:14px"><span class="dot ${p.online?'on':''}"></span><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.credits!=null?` <span class="muted">${fmt(p.credits)} cr</span>`:''}${x.status!=='ended'?`${p.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${p.pid}">Make Host</button>`}${x.status==='lobby'?` <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${p.pid}" data-n="${esc(p.name)}">Remove</button>`:''}`:''}</span>`).join('')}
   ${x.tables.map(t=>`<span style="margin-right:14px"><span class="dot ${t.online?'on':''}"></span>${esc(t.name)}${x.status!=='ended'?`${t.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${t.pid}">Make Host</button>`} <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${t.pid}" data-n="${esc(t.name)}">Remove</button>`:''}</span>`).join('')}</div>
   <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span>${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}" style="margin-left:auto">End Game</button>`:''}</div></div>`).join(''):'';
- return `<div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent">Last 14 Days</button></div><button class="btn sm" data-a="refresh" style="margin-left:auto">Refresh</button></div>
+ return `<div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent" title="Games started in the last 5 weeks">Last Month</button></div><button class="btn sm" data-a="refresh" style="margin-left:auto">Refresh</button></div>
   <div class="stack">${list?(g||'<p class="muted">No games here.</p>'):'<p class="muted">Loading…</p>'}</div>`}
 function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults;
  const num=(k,l,min,max,step)=>`<label>${l}<input type="number" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
@@ -226,8 +234,10 @@ function render(){
  if(S.stage!=='app'){app.innerHTML=authV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
  const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['settings','Site Settings'],['log','Admin Log']];
  const body={overview:overviewV,players:playersV,games:gamesV,settings:settingsV,log:logV}[S.tab]();
- app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span></h1><div class="who">${esc(S.email)}${DEV?' (local test)':''}<button class="btn sm" data-a="signout">Sign Out</button></div></div>
- <nav class="tabs">${tabs.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</nav>${body}`;
+ const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
+  <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout">Sign Out</button></div></nav>`:'';
+ app.innerHTML=`<div class="top"><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button><h1>Sabacc <span>Admin</span></h1>${menu}</div>
+ <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;
 }
 
 /* ---------- forms and buttons ---------- */
@@ -251,7 +261,9 @@ app.addEventListener('click',async e=>{
  switch(a){
   case 'signout':return signOut();
   case 'enrol':return startEnrol();
-  case 'tab':S.sel=null;return load(el.dataset.t);
+  case 'menu':S.menu=!S.menu;return render();
+  case 'menu-x':S.menu=false;return render();
+  case 'tab':S.sel=null;S.menu=false;return load(el.dataset.t);
   case 'refresh':return load();
   case 'which':S.which=el.dataset.w;S.data.games=null;return load('games');
   case 'pick-player':S.sel={kind:'player',id:el.dataset.id,data:await call('player',{id:el.dataset.id})};return render();

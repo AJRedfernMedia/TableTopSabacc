@@ -116,7 +116,7 @@ function createAdmin(store,E,core){
 
   /* ---------- game control ---------- */
   async games(req){
-   const ss=await store.listSessions({live:req.which!=='recent',since:req.which==='recent'?Date.now()-14*DAY:null,limit:100});
+   const ss=await store.listSessions({live:req.which!=='recent',since:req.which==='recent'?Date.now()-35*DAY:null,limit:100});
    const now=Date.now(), out=[];
    for(const s of ss){const pres=await store.presence(s.id);const x=summary(s,{});
     x.players.forEach(m=>{m.online=now-(pres[m.pid]||0)<core.ONLINE_MS});x.tables.forEach(m=>{m.online=now-(pres[m.pid]||0)<core.ONLINE_MS});out.push(x)}

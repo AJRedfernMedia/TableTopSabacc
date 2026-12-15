@@ -16,11 +16,11 @@
 :root{color-scheme:dark;--bg:#04141a;--felt:#0b2a2e;--felt2:#0f363a;--edge:#21504f;--ink:#eef6f2;--mute:#9cb9b2;--teal:#38cbbb;--sand:#e8b964;--blood:#e0525a;--good:#9ad77e;--pc:var(--sand);--disp:Oxanium,"Arial Narrow",system-ui,sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--felt);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default;opacity:.38}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-#app{height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);max-width:540px;margin:0 auto;background:var(--bg)}
+#app{height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);margin:0 auto;background:var(--bg);--col:540px}
 .half{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,var(--felt2),var(--felt) 55%,#082125);border-top:3px solid var(--pc)}
 .half.top{transform:rotate(180deg)}
 .half.live{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pc) 55%,transparent),inset 0 -40px 80px -40px color-mix(in srgb,var(--pc) 30%,transparent)}
@@ -295,6 +295,13 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 @keyframes drop{from{transform:translateY(-14px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.revbtn,.dealcard,.toast,.dicebar.ready .rollbtn,.splash,.die.tumble,.arrow.spin,.coin.spin.r0,.coin.spin.r1,.toast,.late{animation:none}}
 /* ---------- v0.2: start screen, online play and the Table Screen ---------- */
+/* wider screens (tablets, computers): the felt and edge lines run the full width, the controls stay in a centred column */
+.half>.pane{width:100%;max-width:var(--col);margin-inline:auto}
+.half>.tools{right:max(12px,calc((100% - var(--col))/2 + 12px))}
+.mid>.potrow{max-width:var(--col);margin-inline:auto;box-sizing:border-box}
+#app>.tabsb,#app>.proxyb{padding-inline:max(10px,calc((100% - var(--col))/2 + 10px))}
+/* tablets: the whole interface is drawn larger so it fills the screen like it does on a phone */
+#app.zoomed{margin:0;transform-origin:0 0}
 #app.solo,#app.table{grid-template-rows:auto minmax(0,1fr) auto}
 #app.solo>.half,#app.table>.half{grid-row:2;border-top-width:3px}
 #app.wide{max-width:1100px}
@@ -581,7 +588,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.13
+   Kessel Sabacc Table Tracker v0.2.14
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -595,7 +602,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.13', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.14', KEY='kessel-sabacc-tracker-v0';
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /* ============================================================
@@ -1270,6 +1277,15 @@ function midHTML(){
  const row=cls=>`<div class="potrow ${cls}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${st.players.map((p,i)=>cell(i)).join('')}</div>`;
  return `<div class="mid" aria-label="Pot, Shift Tokens and chips in play">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
+/* tablets and computers: draw the phone layout larger so it fills the screen. Phones (short side under 600px)
+   and the Table Screen device (already laid out for a tablet) stay at their normal size */
+function fitScale(app){
+ const W=innerWidth,H=innerHeight;
+ const z=app.classList.contains('wide')||Math.min(W,H)<600?1:Math.max(1,Math.min(1.6,W/500,H/800));
+ app.classList.toggle('zoomed',z>1.01);
+ if(z>1.01){app.style.width=W/z+'px';app.style.height=H/z+'px';app.style.transform=`scale(${z})`}
+ else['width','height','transform'].forEach(k=>app.style.removeProperty(k));
+}
 function fitPanes(app){
  const half=app.querySelector('section'),hh=half?half.clientHeight:400;app.classList.toggle('short',hh<335);app.style.setProperty('--hh',hh+'px');
  if(window.scrollY&&!app.contains(document.activeElement))window.scrollTo(0,0);
@@ -1283,7 +1299,7 @@ function fitPanes(app){
  const longList=st&&(st.screen==='final'||(st.screen==='game'&&st.game&&st.game.phase==='over'));
  const panes=view==='game'&&!longList&&layout!=='table'?[...app.querySelectorAll('section>.pane:not(.scroll)')]:[];
  const sc=Math.max(.8,Math.min(1,...panes.map(q=>q.scrollHeight>q.clientHeight+1?q.clientHeight/q.scrollHeight:1)));
- if(sc<1)panes.forEach(q=>{q.style.width=q.style.height=(100/sc)+'%';q.style.transform=`scale(${sc})`;q.style.transformOrigin='0 0'});
+ if(sc<1)panes.forEach(q=>{q.style.width=q.style.height=(100/sc)+'%';q.style.maxWidth=`calc(var(--col) / ${sc})`;q.style.transform=`scale(${sc})`;q.style.transformOrigin='0 0'});
 }
 function render(){
  const app=document.getElementById('app');
@@ -1297,6 +1313,7 @@ function render(){
   const [top,bot]=LAYOUTS.duo;
   app.innerHTML=sec(top)+midHTML()+sec(bot)+msgV('bot');
  }else app.innerHTML=soloHTML()+msgV();
+ fitScale(app);
  fitPanes(app);
  afterRender(app);
 }

@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.20. Two ways to play:
+**Current version:** v0.2.21. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -19,6 +19,11 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - Progress is saved on the device, so a locked screen or refresh carries on where you left off.
 - The screen stays awake while a game is open (on browsers that support it).
 - **Tablets and computers**: the felt runs edge to edge with the controls in a centred column, and on a tablet the whole interface is drawn larger to fill the screen. Phones are unchanged.
+
+## Home Screen app (v0.2.21)
+
+- In Safari, tap Share, then **Add to Home Screen**. The tracker then opens full screen with its own icon and no browser bars (`manifest.webmanifest`, `icons/`). Keeping the screen awake works there on iOS 18.4 or later.
+- The home screen and app icon show the Sand and Blood cards in the real card shape, with the Sylop in the centre. The icon is drawn from `src/app-icon.svg` by `python3 tools/icons.py`.
 
 ## Guide, QR scanning, Night Recap and data tools (v0.2.20)
 

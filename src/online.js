@@ -268,9 +268,26 @@ function profileV(){
   <div class="sub devs"><h3>Use on Another Device</h3><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
    <div class="part"><h4>Add Another Device</h4><p class="muted small">Get a code here, then scan it or enter it on the other device.</p>${move}
    <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
-   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>`}
- </div>`;
+   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>
+  <button class="btn danger" data-a="so-open">Sign Out Of This Device</button>`}
+ </div>${net.so?signOutV():''}`;
 }
+/* Sign Out Of This Device: move to a new device (a move code: this device is signed out once it's used),
+   or sign out now after typing SIGN OUT. The key lives only on devices, so warn before the last one goes. */
+function signOutV(){const so=net.so;
+ const warn=`<p class="warn small" style="margin:0">If this is the only device you’re signed in on, signing out means you can’t get back to this profile and its stats yourself. Move to a new device first, add one with Get a Device Code, or ask the organiser for a code.</p>`;
+ if(so.step==='move')return `<div class="ov"><div class="sheet center-sheet"><h3>Move to a New Device</h3>
+  ${so.code?`<div class="movebox"><div class="qr" data-qr="${esc(linkUrl('move',so.raw))}" aria-label="QR code for your new device"></div><p class="mcode">${esc(so.code)}</p>
+  <p class="muted small">On your new device, scan this with the camera or with Scan QR Code under Profile, or enter the code there. When it’s used, this device and any others are signed out. Works once, for ${so.mins} minutes.</p></div>`:'<p class="muted">Getting a code…</p>'}
+  <button class="btn primary" data-a="so-close">Done</button></div></div>`;
+ if(so.step==='out')return `<div class="ov"><div class="sheet"><h3>Sign Out</h3>${warn}
+  <p class="muted small" style="margin:0">Type SIGN OUT to confirm.</p><input class="minput" data-so="1" value="${esc(net.soIn||'')}" maxlength="12" placeholder="SIGN OUT" autocomplete="off" autocapitalize="characters">
+  <div class="row"><button class="btn ghost" data-a="so-close">Cancel</button><button class="btn danger" data-a="so-confirm">Sign Out</button></div></div></div>`;
+ return `<div class="ov"><div class="sheet"><h3>Sign Out Of This Device</h3>
+  <p class="muted" style="margin:0">Moving to a new phone or browser? Move your profile there instead of just signing out.</p>
+  <button class="btn primary" data-a="so-move">Move to a New Device</button>
+  <button class="btn danger" data-a="so-out">Sign Out</button>${warn}
+  <button class="btn ghost" data-a="so-close">Cancel</button></div></div>`}
 function hostV(){
  const r=net.hostRole;
  return `<div class="pane scroll page"><header class="who"><span class="nm">Host a Game</span></header>
@@ -652,7 +669,7 @@ function afterRender(app){
  if(view==='title')checkLinks.t||checkLinks();
  if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
   api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
-   if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
+   if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(e=>{if(e&&e.code==='auth'){signedOut();render()}}).finally(()=>{profileV.loading=false})}
 }
 
 /* ---------- Scan QR Code (Join a Game) ----------
@@ -715,6 +732,7 @@ function onlineInput(el){
  if(el.dataset.pf==='sound'&&net.pf)net.pf.sound=el.checked;
  if(el.dataset.mv)net.moveIn=el.value.toUpperCase();
  if(el.dataset.cl)net.claimIn=el.value.toUpperCase();
+ if(el.dataset.so)net.soIn=el.value;
 }
 
 /* ---------- taps ---------- */
@@ -748,6 +766,13 @@ function onlineHandle(a,el,seat,u){
    net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
+ case 'so-open':net.so={step:'choose'};net.soIn='';break;
+ case 'so-close':net.so=null;net.soIn='';break;
+ case 'so-out':net.so={step:'out'};net.soIn='';break;
+ case 'so-move':net.so={step:'move'};render();api('profile.move').then(r=>{if(net.so&&net.so.step==='move')net.so=Object.assign(net.so,{raw:r.code,code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes})})
+  .catch(e=>{net.so=null;flash(e.message)}).finally(()=>render());return false;
+ case 'so-confirm':if(String(net.soIn||'').trim().toUpperCase()!=='SIGN OUT'){flash('Type SIGN OUT to confirm.');return false}
+  net.so=null;net.soIn='';net.move=null;net.profile=null;net.pf=null;net.stats=null;saveJSON(PKEY,null);leaveOnline(true);view='title';flash('Signed out of this device.');break;
  case 'pf-share':busy(true);api('profile.share').then(r=>{net.move={raw:r.code,code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;

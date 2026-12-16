@@ -203,7 +203,8 @@ p{margin:0}
 .btn small{font-weight:500;font-size:13px;opacity:.8}
 .row{display:flex;gap:8px}.row>*{flex:1}.row .btn{white-space:nowrap;padding:0 10px}
 .stack{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
-.logo{width:min(46vw,150px);height:auto}
+.logo{width:min(46vw,150px);height:auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.admlink{color:var(--mute);text-decoration:none;margin-left:6px;padding:2px 8px;border:1px solid #ffffff22;border-radius:99px;font-size:12px}
 .ver{font-size:13px;color:var(--mute)}
 .pv-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
@@ -582,7 +583,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.28
+   Kessel Sabacc Table Tracker v0.2.29
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -596,12 +597,25 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.28', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.29', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':' <span class="pv-tag">Preview</span>';
+/* a hidden way into the admin page: hold the home page cards for 2 seconds. Only on the web copies (not the Claude test copy).
+   Once this device has signed in to admin, a small Admin link shows beside the version until Sign Out (admin.html sets the flag). */
+const ADMIN_OK=/^https?:$/.test(location.protocol)&&(/(^|\.)github\.io$/i.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+const ADMIN_URL='admin.html'+(/[?&]api=/.test(location.search)?'?api=1':'');
+const ADMIN_SEEN='ks-admin-seen:'+location.pathname.replace(/[^/]*$/,'');
+function adminSeen(){try{return ADMIN_OK&&localStorage.getItem(ADMIN_SEEN)==='1'}catch(e){return false}}
+let adminHold=0, holdAt=null;
+const holdStop=()=>{clearTimeout(adminHold);adminHold=0;holdAt=null};
+document.addEventListener('pointerdown',e=>{if(!ADMIN_OK||!(e.target.closest&&e.target.closest('.home .logo')))return;
+ holdStop();holdAt=[e.clientX,e.clientY];adminHold=setTimeout(()=>{holdStop();location.href=ADMIN_URL},2000)});
+document.addEventListener('pointermove',e=>{if(holdAt&&Math.hypot(e.clientX-holdAt[0],e.clientY-holdAt[1])>12)holdStop()});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,holdStop));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.home .logo'))e.preventDefault()});
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
@@ -763,7 +777,7 @@ function titleV(){
  </div>
  <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Guide: Rules, Tokens and Cards</button>
  ${st?(st.screen==='final'?`<button class="btn results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}
- </div><p class="ver foot">v${VERSION}${PREVIEW_TAG}</p></div>`;
+ </div><p class="ver foot">v${VERSION}${PREVIEW_TAG}${adminSeen()?` <a class="admlink" href="${ADMIN_URL}">Admin</a>`:''}</p></div>`;
 }
 function namesV(seat){
  const ol=ONLINE_OK, S=tt.set, s1=S.seats[1], k=S.link;

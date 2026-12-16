@@ -17,13 +17,15 @@ button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 h1,h2,h3{font-family:var(--disp);margin:0;line-height:1.1}
 h1{font-size:24px}h2{font-size:19px}h3{font-size:16px}
 a{color:var(--teal)}
-.wrap{max-width:1040px;margin:0 auto;padding:16px 16px 60px}
+.wrap{max-width:1040px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.homelink{align-self:center;color:var(--mute);font-size:14px;text-decoration:none;padding:6px}.homelink:hover{color:var(--ink)}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:6px;position:relative}
 .top h1{margin:0}.burger{width:44px;height:44px;padding:0;flex:none;margin-left:auto}.burger svg{width:28px;height:28px;flex:none}
 .sect{margin:0 0 14px;font-family:var(--disp);font-size:20px;color:var(--mute)}
 .menuback{position:fixed;inset:0;background:#0007;z-index:20}
 .menu{position:absolute;top:52px;right:0;z-index:21;min-width:240px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);box-shadow:0 10px 30px #0009}
 .menu button.mi{text-align:left;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:transparent;font-weight:600;font-size:16px}
+.menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
 .top h1 span{color:var(--sand)}
@@ -75,7 +77,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
 @media(max-width:760px){.split{grid-template-columns:1fr}.hide-s{display:none}}
 .mcode{font-family:var(--disp);font-size:30px;letter-spacing:.12em;color:var(--sand)}
-.msg{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;max-width:92vw;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:#0b2a2ef5;box-shadow:0 10px 30px #000a}
+.msg{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:92vw;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:#0b2a2ef5;box-shadow:0 10px 30px #000a}
 .msg.err{border-color:var(--blood);background:#2a0e12f5;color:#ffe3e5}
 .ov{position:fixed;inset:0;background:#020c10d9;display:grid;place-items:center;z-index:20;padding:16px}
 .ov .card{width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
@@ -159,12 +161,12 @@ function ask({title,text,ok,danger,input,value}){
 
 /* ---------- sign-in: email and password, then the authenticator code ---------- */
 async function checkStage(){
- if(DEV){S.stage='app';S.email='dev@localhost';return}
+ if(DEV){S.stage='app';S.email='dev@localhost';seenAdmin(true);return}
  const {data:{session}}=await sb.auth.getSession();
  if(!session){S.stage='signin';return}
  S.email=session.user.email;
  const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
- if(aal.currentLevel==='aal2'){S.stage='app';return}
+ if(aal.currentLevel==='aal2'){S.stage='app';seenAdmin(true);return}
  const {data:f}=await sb.auth.mfa.listFactors();
  const totp=(f.totp||[]).find(x=>x.status==='verified');
  if(totp){S.factor=totp.id;S.stage='mfa';return}
@@ -182,6 +184,9 @@ async function verifyCode(factorId,code){
  if(error){flash('That code didn’t work. Check the time on your phone and try the newest code.',true);return false}
  return true;
 }
+/* this device has signed in as admin before: the tracker's home page then shows a small Admin button (per site copy, live and preview apart) */
+const ADMIN_SEEN='ks-admin-seen:'+location.pathname.replace(/[^/]*$/,'');
+const seenAdmin=on=>{try{on?localStorage.setItem(ADMIN_SEEN,'1'):localStorage.removeItem(ADMIN_SEEN)}catch(e){}};
 async function signOut(why){if(sb)await sb.auth.signOut();sessionStorage.clear();S.stage='signin';S.data={};S.sel=null;S.enrol=null;render();if(why)flash(why)}
 let idle=0;const touchIdle=()=>{clearTimeout(idle);if(S.stage==='app'&&!DEV)idle=setTimeout(()=>signOut('Signed out after 30 minutes without use.'),IDLE_MS)};
 ['click','keydown'].forEach(e=>document.addEventListener(e,touchIdle,true));
@@ -216,7 +221,7 @@ function authV(){
  if(S.stage==='signin')return `<form class="card auth" data-f="signin" autocomplete="on"><h1>Sabacc <span style="color:var(--sand)">Admin</span></h1><p>Sign in with your admin email and password.</p>
   <label>Email<input type="email" name="email" autocomplete="username" required></label>
   <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-  <button class="btn primary" type="submit">Continue</button></form>`;
+  <button class="btn primary" type="submit">Continue</button><a class="homelink" href="./">Back to Tracker</a></form>`;
  if(S.stage==='mfa')return `<form class="card auth" data-f="mfa"><h1>Authenticator Code</h1><p>Enter the 6-digit code from your authenticator app for ${esc(S.email)}.</p>
   <input class="code-in" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code">
   <button class="btn primary" type="submit">Verify</button><button class="btn" type="button" data-a="signout">Use Another Account</button></form>`;
@@ -336,7 +341,8 @@ function render(){
  const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['settings','Site Settings'],['log','Admin Log']];
  const body={overview:overviewV,players:playersV,games:gamesV,data:dataV,settings:settingsV,log:logV}[S.tab]();
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
-  <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout">Sign Out</button></div></nav>`:'';
+  <a class="mi" href="./">Back to Tracker</a>
+  <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span></h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
  <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;
 }
@@ -361,6 +367,7 @@ app.addEventListener('click',async e=>{
  try{
  switch(a){
   case 'signout':return signOut();
+  case 'signout-x':seenAdmin(false);return signOut();
   case 'enrol':return startEnrol();
   case 'menu':S.menu=!S.menu;return render();
   case 'menu-x':S.menu=false;return render();

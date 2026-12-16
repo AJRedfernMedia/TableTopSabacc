@@ -372,6 +372,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute)}.tog input{width:22px;height:22px;accent-color:var(--teal)}
 .sub{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:#0004;border:1px solid var(--edge)}
 .sub h3{font-size:18px}
+.devs .part{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding:12px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff14}.devs h4{margin:0;font-size:15px;color:var(--teal)}.devs .part p{margin:0}
 .minput{font:700 18px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:8px 10px;min-height:46px;user-select:text;-webkit-user-select:text}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .stats>div{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:#0005;text-align:center}
@@ -659,7 +660,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.32
+   Kessel Sabacc Table Tracker v0.2.33
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -673,7 +674,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.32', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.33', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1712,9 +1713,10 @@ function profileV(){
  :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<button class="btn primary" data-a="nh-open">${icon('back','bi')}Nights History</button></div>
   <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
   <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
-  <div class="sub"><h3>Use on Another Device</h3><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. You stay signed in here too.</p>${move}
-  <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
-  <div class="sub"><h3>Got a Code from Another Device?</h3><p class="muted">Enter or scan it to switch this device to that player.</p>${useCode}</div>`}
+  <div class="sub devs"><h3>Use on Another Device</h3><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
+   <div class="part"><h4>Add Another Device</h4><p class="muted small">Get a code here, then scan it or enter it on the other device.</p>${move}
+   <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
+   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>`}
  </div>`;
 }
 function hostV(){

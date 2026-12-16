@@ -82,7 +82,7 @@ button:disabled{cursor:default;opacity:.38}
 .guide svg{width:36px;height:36px;color:var(--teal);grid-row:span 2}
 .guide b{font-size:15px}.guide span{font-size:13.5px;color:var(--mute);line-height:1.3}
 .guide .x{opacity:.45}
-.rulecards>div{align-items:start;padding:10px}.rulecards svg{grid-row:span 2;align-self:start}.gtip{margin:10px 2px 0;font-size:13px;color:var(--mute)}.rulecards ol{margin:4px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.rulecards>div{align-items:start;padding:10px}.rulecards svg{grid-row:span 2;align-self:start}.rulecards .rxh,.rulecards .rx{display:block;font-style:normal;margin-top:6px}.rulecards .rx b{color:var(--ink)}.gtip{margin:10px 2px 0;font-size:13px;color:var(--mute)}.rulecards ol{margin:4px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .gtabs{flex-wrap:wrap}.gtabs button{flex:1 1 22%;min-height:40px;padding:2px 4px;font-size:13.5px;line-height:1.1}
 .rules .sand{color:var(--sand)}.rules .blood{color:var(--blood)}
 .rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
@@ -586,7 +586,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.41
+   Kessel Sabacc Table Tracker v0.2.42
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -600,7 +600,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.41', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.42', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -749,7 +749,10 @@ function guideV(tab,n){
   <div>${icon('prime-sabacc')}<b>6. Best Hands, Strongest First</b><span><ol>
    <li>Pure Sabacc: Sylop and Sylop</li><li>Prime Sabacc: 1 and 1</li><li>Sabacc: 2’s, then 3’s, 4’s and 5’s</li><li>Cheap Sabacc: 6 and 6</li>
    <li>No Sabacc: smallest difference first, lower cards break ties</li></ol>
-   The Prime Sabacc token can make another pair Prime. Cook the Books flips the order, so Cheap Sabacc becomes the best hand. If both are played in a round, the one played last wins: Prime played last keeps its pair on top, while Cook played last flips Prime too.</span></div>
+   <i class="rxh">Two Shift Tokens change this order until the next reveal:</i>
+   <i class="rx"><b>Prime Sabacc:</b> roll two dice and pick one of the numbers. A pair of that number becomes Prime Sabacc, second only to Pure Sabacc. For example, pick 4 and a pair of 4’s now beats a pair of 1’s.</i>
+   <i class="rx"><b>Cook the Books:</b> the Sabacc list turns upside down. Cheap Sabacc (6 and 6) becomes the best hand and Pure Sabacc the weakest Sabacc. Any Sabacc still beats No Sabacc.</i>
+   <i class="rx"><b>Both in one round:</b> the token played last decides. If Prime Sabacc is played last, its pair is the best hand and the rest of the list stays upside down. If Cook the Books is played last, the whole list flips, Prime Sabacc included.</i></span></div>
   <div>${icon('refund')}<b>7. Scoring</b><span>The winner takes back the chips in their pot. Everyone else loses their pot chips, plus a penalty: 1 chip for a losing Sabacc, otherwise the difference between their cards. Tied winners all take theirs back. Taxes from Tariffs and Audits go into the taxed player’s pot. The tracker works it all out for you.</span></div>
   <div>${icon('extra-refund')}<b>8. Winning</b><span>Run out of chips and you’re out. The last player with chips wins the game’s credits pot. Play as many games as you like. Whoever has the most Galactic Credits when you end the night wins the night.</span></div></div>
   <p class="gtip">Tap any active effect or token during play to see what it does. Undo is in the menu if someone taps the wrong thing.</p>`;

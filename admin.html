@@ -66,6 +66,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .num{text-align:right;font-family:var(--disp);white-space:nowrap}
 .muted{color:var(--mute)}.small{font-size:13px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7f7b;margin-right:5px;vertical-align:1px}.dot.on{background:var(--good)}
+.keys{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--mute)}.keys b{color:var(--ink)}.keys b.sandt{color:var(--sand)}.keys b.bloodt{color:#ff8a8f}
 .seg3{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}.seg3 button{min-height:34px;padding:0 10px;border:0;background:transparent;font-weight:600;font-size:13.5px;font-family:inherit}
 .seg3 button+button{border-left:1px solid var(--edge)}.seg3 button.on.keep{background:#ffffff1a}.seg3 button.on.clear{background:var(--sand);color:#1b1408}.seg3 button.on.remove{background:var(--blood);color:#fff}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffffff1a}
@@ -282,12 +283,17 @@ function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
  const seg=p=>{const v=c[p.id]||'keep';return `<div class="seg3" role="group" aria-label="${esc(p.name)}">${[['keep','Keep'],['clear','Clear Data'],['remove','Remove']].map(([k,l])=>`<button class="${v===k?'on '+k:''}" data-a="cl-set" data-id="${p.id}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`};
  const rows=list?list.map(p=>`<tr><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span><div class="muted small">${p.stats.games} games · ${p.stats.nights} nights · last seen ${esc(when(p.lastSeen).toLowerCase())}</div></td><td class="num">${seg(p)}</td></tr>`).join(''):'';
  return `<div class="stack">
- <div class="card stack"><h2>Backup</h2><p class="muted" style="margin:0">Downloads everything on the game server as one JSON file: players and their stats, game rooms, Table Top records, the Nights History, site settings and the admin log. Keep it somewhere private, because it includes each phone’s sign-in check. The free server has no restore points of its own, so download one before clearing data.</p>
+ <div class="card stack"><h2>Backup</h2><ul class="keys"><li><b>What it saves:</b> players and their stats, game rooms, Table Top records, the Nights History, site settings and the admin log, as one JSON file.</li>
+  <li><b>When to use it:</b> before clearing data. The free server can’t restore anything by itself.</li>
+  <li><b>Keep it private:</b> it includes each phone’s sign-in check.</li></ul>
   <div class="row"><button class="btn primary" data-a="backup">Download Backup</button></div></div>
- <div class="card stack"><h2>Clear Data</h2><p class="muted" style="margin:0">Choose what happens to each player. <b>Clear Data</b> keeps the profile, so their phone and any stats widget still work, but sets their stats back to zero. <b>Remove</b> deletes the profile for good, and their phone will need to set up a new one. Players left on Keep are not touched, apart from the options below.</p>
+ <div class="card stack"><h2>Clear Data</h2><p class="muted" style="margin:0">Choose one option for each player:</p>
+  <ul class="keys"><li><b>Keep:</b> nothing changes.</li>
+  <li><b class="sandt">Clear Data:</b> stats go back to zero. The profile stays, so their phone and stats widget keep working.</li>
+  <li><b class="bloodt">Remove:</b> the profile is deleted for good. Their phone will need to set up a new one.</li></ul>
   ${list?(list.length?`<div class="row small"><span class="muted">Set all to:</span><button class="btn sm" data-a="cl-all" data-v="keep">Keep</button><button class="btn sm" data-a="cl-all" data-v="clear">Clear Data</button></div><table>${rows}</table>`:'<p class="muted">No players yet.</p>'):'<p class="muted">Loading…</p>'}
-  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="nights" ${o.nights?'checked':''}>Also delete their nights from the Nights History. A night is removed for everyone who played in it, and taken off their stats too.</label>
-  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="rooms" ${o.rooms?'checked':''}>Also delete their closed online game rooms.</label>
+  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="nights" ${o.nights?'checked':''}><span><b>Also delete their Nights History.</b><br><span class="muted small">Any night a chosen player was in is removed for everyone in it, and taken off everyone’s stats.</span></span></label>
+  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="rooms" ${o.rooms?'checked':''}><span><b>Also delete their closed game rooms.</b><br><span class="muted small">Tidies up finished online rooms. Stats are not affected.</span></span></label>
   <div class="row"><span class="muted small">${nClear} to clear, ${nRemove} to remove</span><button class="btn danger" data-a="cl-go" style="margin-left:auto" ${nClear+nRemove?'':'disabled'}>Clear Data…</button></div></div>
  </div>`}
 function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>';

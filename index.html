@@ -30,6 +30,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default;opacity:.38}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 #app{height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);margin:0 auto;background:var(--bg);--col:540px}
+/* iOS Home Screen app: 100dvh starts one status bar short and leaves a band at the bottom; 100vh is the full screen (github.com/LivingSparks10/ios-pwa-status-bar-gap) */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}#app{height:100vh}}
 .half{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,var(--felt2),var(--felt) 55%,#082125);border-top:3px solid var(--pc)}
 .half.top{transform:rotate(180deg)}
 .half.live{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pc) 55%,transparent),inset 0 -40px 80px -40px color-mix(in srgb,var(--pc) 30%,transparent)}
@@ -655,7 +657,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.27
+   Kessel Sabacc Table Tracker v0.2.28
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -669,7 +671,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.27', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.28', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

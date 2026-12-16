@@ -1,7 +1,7 @@
 {
   "name": "Kessel Sabacc Tracker",
   "short_name": "Sabacc",
-  "description": "Table tracker for Kessel Sabacc: turns, Shift Tokens, chips and Galactic Credits.",
+  "description": "Your Sabacc Companion for Game Night",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

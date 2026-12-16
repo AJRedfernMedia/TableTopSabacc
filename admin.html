@@ -404,7 +404,7 @@ app.addEventListener('click',async e=>{
    if(target.length!==1){flash(target.length?'More than one player has that name. Rename one first.':'No other player with that name is in the list. Search for them first.',true);return}
    await call('player.merge',{from:sel.id,to:target[0].id});S.sel=null;flash('Merged.');return load('players')}
   case 'g-end':{if(!await ask({title:`Close room ${el.dataset.code}?`,text:'Everyone in it is sent back to the start screen. Stats already counted stay, but the night isn’t added to the Nights History. To keep it, use End Night instead.',ok:'Close Room',danger:true}))return;await call('game.end',{id:el.dataset.id});flash('Room closed.');return load('games')}
-  case 'g-endnight':{if(!await ask({title:`End the night in room ${el.dataset.code}?`,text:'This does what the host’s End Night does: a game in progress is stopped and its buy-ins returned, the final standings are counted in everyone’s stats, and the night is added to their Nights History. Anyone still in the room sees the final screen.',ok:'End Night'}))return;
+  case 'g-endnight':{if(!await ask({title:`End the night in room ${el.dataset.code}?`,text:'This does what the host’s End Night does: A game in progress is stopped and its buy-ins returned, the final standings are counted in everyone’s stats, and the night is added to their Nights History. Anyone still in the room sees the final screen.',ok:'End Night'}))return;
    await call('game.endnight',{id:el.dataset.id});flash('Night ended and saved.');
    if(el.dataset.back==='player'&&sel){sel.data=await call('player',{id:sel.id});return render()}return load('games')}
   case 'g-host':await call('game.host',{id:el.dataset.id,to:el.dataset.pid});flash('Host changed.');return load('games');

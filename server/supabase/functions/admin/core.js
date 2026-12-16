@@ -218,10 +218,12 @@ function createCore(store,E,opts={}){
    return {pid:p.id,key,profile:pubProfile(p)};
   },
   async 'profile.get'(req,me){return {profile:pubProfile(me)}},
-  /* read-only stats for a Home Screen widget: by profile id, no key, no secrets; table identities have none */
+  /* read-only stats for a Home Screen widget: profile id plus a check code made from the profile's secret
+     (first 16 hex of sha('stats:'+secret_hash)), so other players who know the id can't read them; no secrets returned */
   async 'stats.get'(req){
    const p=typeof req.pid==='string'?await store.getProfile(req.pid):null;
-   if(!p||p.kind==='table')fail('That player was not found.',404,'gone');
+   const ok=p&&p.kind!=='table'&&typeof req.check==='string'&&req.check===(await sha('stats:'+p.secret_hash)).slice(0,16);
+   if(!ok)fail('That player was not found.',404,'gone');
    const x=pubProfile(p); return {name:x.name,colour:x.colour,stats:x.stats};
   },
   async 'profile.move'(req,me){

@@ -19,11 +19,11 @@ Deno.serve(async (req: Request) => {
     "Vary": "Origin",
   };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  // GET ?op=stats.get&pid=... : read-only player stats for the Home Screen widget
+  // GET ?op=stats.get&pid=...&check=... : read-only player stats for the Home Screen widget
   if (req.method === "GET") {
     const u = new URL(req.url);
     if (u.searchParams.get("op") !== "stats.get") return new Response("Not found", { status: 404, headers: cors });
-    const out = await core.handle({ op: "stats.get", pid: u.searchParams.get("pid") || "" });
+    const out = await core.handle({ op: "stats.get", pid: u.searchParams.get("pid") || "", check: u.searchParams.get("check") || "" });
     return new Response(JSON.stringify(out.body), { status: out.status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=300" } });
   }
   if (req.method !== "POST") return new Response("Not found", { status: 404, headers: cors });

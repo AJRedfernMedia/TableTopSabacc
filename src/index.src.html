@@ -86,12 +86,13 @@ button:disabled{cursor:default;opacity:.38}
 .gpair{display:inline-flex;gap:3px;flex:none}.gpair svg{width:30px;height:30px}.gpair .s{color:var(--sand)}.gpair .b{color:var(--blood)}
 .cardgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .cardgrid>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:#0005;text-align:center}
-.cardgrid>div>b{font:800 22px var(--disp);color:var(--ink);line-height:1}.cardgrid>div>span{font-size:12.5px}
+.cardgrid>div>b{font:800 22px var(--disp);color:var(--ink);line-height:1}.cardgrid>div>span{font-size:14px;color:var(--ink);font-weight:600}.cardgrid>.wide>span{font-size:13px;color:var(--mute);font-weight:400}
 .cardgrid>.wide{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 10px;text-align:left}
 .cardgrid>.wide>b{font-size:17px}
 .ranks{display:flex;flex-direction:column;gap:4px}.ranks>div{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;background:#0005}
 .ranks span b{margin-right:6px}
-.guidebtn{width:100%;margin-top:2px;gap:8px}.guidebtn svg{width:20px;height:20px;flex:none}
+.guidebtn{width:100%;margin-top:2px;gap:8px}.guidebtn svg{width:20px;height:20px;flex:none;color:var(--teal)}
+.btn.resume{width:100%;background:var(--sand);border-color:transparent;color:#151208;font-family:var(--disp);font-weight:800;letter-spacing:.02em;box-shadow:0 0 0 3px color-mix(in srgb,var(--sand) 30%,transparent)}
 .cardgrid .gpair svg{width:44px;height:44px}
 .pane.guidepage{gap:10px}
 .hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.1fr) 40px;gap:7px;align-items:stretch;padding-right:0!important}
@@ -579,7 +580,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.21
+   Kessel Sabacc Table Tracker v0.2.22
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -593,7 +594,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.21', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.22', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -709,7 +710,7 @@ function guideV(tab,n){
   return `<div class="${x?'x':''}">${icon(t.id)}<b>${esc(t.name)}</b><span>${esc(t.desc)}${two?' Not used in two-player games.':''}</span></div>`}).join('')}</div>`;
  else if(tab==='cards')body=`<div class="rules cards">
   <p>There are two decks: <b class="sand">Sand</b> and <b class="blood">Blood</b>. Each has cards valued 1 to 6, plus Impostors and Sylops. Some decks show only the symbols, so here is what each one means. The dice use the same symbols.</p>
-  <div class="cardgrid">${VALUES.map(([v,w])=>`<div>${pair(v,v)}<b>${v}</b><span>${w}</span></div>`).join('')}
+  <div class="cardgrid">${VALUES.map(([v,w])=>`<div>${pair(v,v)}<span>${w}</span></div>`).join('')}
    <div class="wide">${pair('imp','imp')}<b>Impostor</b><span>At the reveal, roll two dice and keep one as its value.</span></div>
    <div class="wide">${pair('sylop','sylop')}<b>Sylop</b><span>Copies your other card. Two Sylops make Pure Sabacc.</span></div></div>
   <p><b>Best hands, strongest first</b></p>
@@ -759,7 +760,7 @@ function titleV(){
   <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
  <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Guide: Rules, Tokens and Cards</button>
- ${st?`<button class="btn ghost" data-a="resume">Resume Table Top Game</button>`:''}
+ ${st?`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`:''}
  </div><p class="ver foot">v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
 function namesV(seat){

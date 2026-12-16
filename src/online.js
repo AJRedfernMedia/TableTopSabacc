@@ -268,7 +268,7 @@ function profileV(){
 }
 function hostV(){
  const r=net.hostRole;
- return `<div class="pane scroll page"><header class="who"><span class="nm">Host a game</span></header>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Host a Game</span></header>
  <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
  <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m Playing</b><span>This phone is my seat</span></button>
  <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
@@ -278,8 +278,9 @@ function hostV(){
 function joinV(){
  const c=net.code, r=net.role;
  const slots=Array.from({length:6},(x,i)=>`<span class="slot ${i===c.length?'cur':''}">${c[i]?icon('v-'+(CODE_SYM[c[i]]||c[i])):''}</span>`).join('');
- return `<div class="pane scroll page"><header class="who"><span class="nm">Join a game</span></header>
- <p class="muted">Enter the 6 symbols shown on the host’s screen.</p>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Join a Game</span></header>
+ <p class="muted">Enter the 6 symbols shown on the host’s screen, or scan their QR code.</p>
+ <button class="btn scanbtn" data-a="scan">${icon('scan')}Scan QR Code</button>
  <div class="slots">${slots}</div><p class="codet">${c?esc(c):'&nbsp;'}</p>
  <div class="keypad">${KEYPAD.map(k=>`<button data-a="key" data-k="${k}" aria-label="${k==='S'?'Sylop':k==='I'?'Impostor':k}" ${c.length>=6?'disabled':''}>${icon('v-'+(CODE_SYM[k]||k))}</button>`).join('')}</div>
  <div class="row"><button class="btn" data-a="key-del" ${c?'':'disabled'}>Delete</button><button class="btn" data-a="key-clear" ${c?'':'disabled'}>Clear</button></div>
@@ -610,7 +611,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
- ${inGame?'<button class="btn" data-a="rules">Rules and Shift Tokens</button>':''}
+ <button class="btn" data-a="rules">Guide: Rules, Tokens and Cards</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
@@ -620,7 +621,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
+ const page={title:titleV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -647,6 +648,46 @@ function afterRender(app){
  if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
   api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
    if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
+}
+
+/* ---------- Scan QR Code (Join a Game) ----------
+   Safari has no built-in QR reader for web pages, so frames from the camera are read with
+   vendor/jsQR.js, loaded the first time. The scanner sits outside #app, so re-rendering the
+   page never stops the camera. It understands every code link the app makes: join, link,
+   claim and move. */
+const scan={el:null,stream:null,raf:0};
+function closeScanner(){cancelAnimationFrame(scan.raf);if(scan.stream)scan.stream.getTracks().forEach(t=>t.stop());scan.stream=null;if(scan.el)scan.el.remove();scan.el=null}
+async function openScanner(){
+ if(scan.el)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){flash('This browser can’t use the camera here. Type the code instead.');return}
+ const el=document.createElement('div');el.className='scanov';
+ el.innerHTML=`<div class="scanbox"><video playsinline muted autoplay></video><i class="scanframe"></i></div><p>Point the camera at the QR code on the host’s screen.</p><button class="btn primary" data-x="1">Cancel</button>`;
+ el.querySelector('[data-x]').addEventListener('click',closeScanner);
+ document.body.appendChild(el);scan.el=el;
+ try{
+  const [stream]=await Promise.all([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}),window.jsQR?null:loadScript('vendor/jsQR.js')]);
+  if(!scan.el){stream.getTracks().forEach(t=>t.stop());return}
+  scan.stream=stream;const v=el.querySelector('video');v.srcObject=stream;await v.play().catch(()=>{});
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{if(!scan.el)return;
+   if(v.readyState>=2&&v.videoWidth&&window.jsQR){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);
+    cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height);const r=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});
+    if(r&&r.data){closeScanner();scanned(r.data);return}}
+   scan.raf=requestAnimationFrame(tick)};
+  tick();
+ }catch(e){closeScanner();
+  flash(e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, or type the code.':e&&e.name==='NotFoundError'?'No camera was found. Type the code instead.':'The camera couldn’t start. Type the code instead.')}
+}
+function scanned(text){
+ let q=null;try{q=new URL(text).searchParams}catch(e){}
+ const get=k=>((q&&q.get(k))||'').toUpperCase();
+ const raw=String(text).trim().toUpperCase();
+ const j=get('join')||(/^[S1-6I]{6}$/.test(raw)?raw:''), lk=get('link'), cl=get('claim').replace(/[^A-Z0-9]/g,''), mv=get('move');
+ if(/^[S1-6I]{6}$/.test(j)){net.code=j;view='join';flash('Code scanned. Check you’re joining as the right role, then tap Join.');return}
+ if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
+ if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
+ if(mv){net.moveIn=mv;view='profile';render();return}
+ flash('That QR code isn’t a Sabacc game code.');
 }
 
 /* ---------- drag to reorder seats in the lobby ---------- */
@@ -705,6 +746,7 @@ function onlineHandle(a,el,seat,u){
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
   busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:clone(draft.settings)},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+ case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
  case 'key-clear':net.code='';break;

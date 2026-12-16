@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.19. Two ways to play:
+**Current version:** v0.2.20. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -19,6 +19,14 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - Progress is saved on the device, so a locked screen or refresh carries on where you left off.
 - The screen stays awake while a game is open (on browsers that support it).
 - **Tablets and computers**: the felt runs edge to edge with the controls in a centred column, and on a tablet the whole interface is drawn larger to fill the screen. Phones are unchanged.
+
+## Guide, QR scanning, Night Recap and data tools (v0.2.20)
+
+- **Guide** on the home screen (and in every game's menu): Rules, How to Play, Shift Tokens and Cards. Cards shows which symbol means which value, in Sand and Blood, plus the best hands in order.
+- **Scan QR Code** under Join a Game reads the host's QR code with the camera (the phone asks to allow the camera the first time). It also reads link, claim and move codes.
+- **Share Night Recap** on the final screen draws a picture of the night (winner, standings, games, rounds, Sabaccs, biggest pot and best hand) to share through the phone's share sheet or save.
+- **Wrong codes are limited**: 5 wrong codes from one profile, or 30 from one internet connection, within 10 minutes pause code look-ups until the 10 minutes are up (`code_attempts` table, migration 006).
+- **Admin, Backup and Clear Data**: download everything as one JSON file, and choose for each player Keep, Clear Data (stats to zero, profile kept) or Remove (profile deleted), optionally with their Nights History and closed rooms. Type CLEAR to confirm.
 
 ## Online play (v0.2)
 

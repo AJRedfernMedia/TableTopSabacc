@@ -130,5 +130,35 @@ function playNight(players,games=1){
   ok('stats.get reads stats without a key',g.status===200&&b.name==='AJ'&&JSON.stringify(b.stats)===JSON.stringify(await stats(aj)),b);
   ok('stats.get gives no key or hash',!JSON.stringify(b).includes(aj.key)&&!('secret_hash' in b)&&!('pid' in b));
   ok('stats.get unknown player',(await core.handle({op:'stats.get',pid:'nope'})).status===404);}
+ // v0.2.20: too many wrong codes
+ {const tryJoin=(who,ip,code)=>core.handle({op:'session.join',code:code||'SSSSSS',role:'player',pid:who.pid,key:who.key},{ip});
+  const kim=await mk('Kim'), lee=await mk('Lee');
+  for(let k=0;k<5;k++)await tryJoin(kim,'10.0.0.1');
+  const r=await tryJoin(kim,'10.0.0.1');
+  ok('6th wrong code in 10 minutes is paused',r.status===429&&r.body.code==='slow'&&/Wait/.test(r.body.error),r.body);
+  ok('another player on the same Wi-Fi is not locked out',(await tryJoin(lee,'10.0.0.1')).status===404);
+  for(let k=0;k<30;k++)await tryJoin(await mk('Net'+k),'10.0.0.9');
+  ok('30 wrong codes from one connection pause it',(await tryJoin(lee,'10.0.0.9')).status===429);
+  ok('a different connection is fine',(await tryJoin(lee,'10.0.0.2')).status===404);
+  store._misses.forEach(x=>{x.since-=11*60000});
+  ok('the pause ends after 10 minutes',(await tryJoin(kim,'10.0.0.1')).status===404);
+  const fakes=[];for(let k=0;k<8;k++)fakes.push(await core.handle({op:'stats.get',pid:aj.pid,check:'0000000000000000'},{ip:'10.0.0.50'}));
+  const check=(await core.sha('stats:'+await core.sha(aj.key))).slice(0,16);
+  ok('wrong stats checks never lock out the real widget',(await core.handle({op:'stats.get',pid:aj.pid,check},{ip:'10.0.0.60'})).status===200);
+  ok('a good code is not counted',!store._misses.has('p:'+lee.pid)||store._misses.get('p:'+lee.pid).count<5);}
+ // v0.2.20: backup and clearing data
+ {const b=await adm('backup');
+  ok('backup holds every table',b.status===200&&Array.isArray(b.body.tables.profiles)&&b.body.tables.profiles.length>0&&'nights' in b.body.tables&&!('admins' in b.body.tables),Object.keys(b.body.tables||{}));
+  const t1=await mk('Test One'), t2=await mk('Test Two');
+  await store.addStats(t1.pid,{games:3,games_won:1});
+  const bad=await adm('cleanup',{clear:[t1.pid],remove:[t1.pid]}); ok('clear and remove the same player is refused',bad.status===400);
+  ok('cleanup needs someone',(await adm('cleanup',{})).status===400);
+  const ajBefore=await stats(aj);
+  const c=await adm('cleanup',{clear:[t1.pid],remove:[t2.pid],nights:false,rooms:true});
+  ok('cleanup runs',c.status===200&&c.body.cleared===1&&c.body.removed===1,c.body);
+  ok('cleared player keeps the profile with zero stats',(await stats(t1)).games===0&&(await call('profile.get',{},t1)).status===200);
+  ok('removed player is gone',(await call('profile.get',{},t2)).status===401);
+  ok('players left on Keep are not touched',JSON.stringify(await stats(aj))===JSON.stringify(ajBefore));
+  const log=(await adm('log')).body.entries; ok('cleanup is in the admin log',log.some(e=>e.action==='Cleared data'));}
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

@@ -567,13 +567,34 @@ function createCore(store,E,opts={}){
   return row;
  }
 
- async function handle(req){
+ /* ---------- too many wrong codes ----------
+    Requests that look something up by a code (join, link, claim, move, the stats check) are
+    counted when the code is wrong. 5 wrong codes from one profile, or 30 from one internet
+    connection (a whole table on the same Wi-Fi), within 10 minutes pause those requests until
+    the 10 minutes are up. Only the caller's own signed-in profile is ever counted, so nobody can
+    lock out someone else. Without the store methods (older database) nothing is counted. */
+ const GUARD=new Set(['session.join','profile.redeem','link.view','link.confirm','link.decline','claim.view','claim.confirm','stats.get']);
+ const GUARD_WIN=10*60000, GUARD_ME=5, GUARD_NET=30;
+ const guardKeys=(ctx,me)=>[ctx&&typeof ctx.ip==='string'&&ctx.ip?['n:'+ctx.ip.slice(0,64),GUARD_NET]:null,me?['p:'+me.id,GUARD_ME]:null].filter(Boolean);
+ async function guardCheck(keys){
+  if(!keys.length||!store.codeMisses)return;
+  let seen; try{seen=await store.codeMisses(keys.map(k=>k[0]),GUARD_WIN)}catch(e){console.error('guard',e);return}   /* never block play because of the counter */
+  for(const [k,limit] of keys){const x=seen[k];if(x&&x.count>=limit){
+   const mins=Math.max(1,Math.ceil((x.since+GUARD_WIN-now())/60000));
+   fail(`Too many wrong codes. Wait ${mins} minute${mins===1?'':'s'} and try again.`,429,'slow')}}
+ }
+ async function guardMiss(keys){if(!keys.length||!store.codeMiss)return;try{for(const [k] of keys)await store.codeMiss(k,GUARD_WIN)}catch(e){console.error('guard',e)}}
+
+ async function handle(req,ctx){
+  let keys=[];
   try{
    if(!req||typeof req!=='object')fail('Bad request.');
    const fn=ops[req.op]; if(!fn)fail('Unknown request.',404);
    const me=OPEN.has(req.op)?null:await auth(req);
+   if(GUARD.has(req.op)){keys=guardKeys(ctx,me);await guardCheck(keys)}
    return {status:200,body:await fn(req,me)};
   }catch(e){
+   if(keys.length&&e instanceof GameError&&(e.code==='gone'||(e.code==='bad'&&/code/i.test(e.message))))await guardMiss(keys);
    if(e instanceof GameError)return {status:e.status,body:{error:e.message,code:e.code}};
    console.error(e);
    return {status:500,body:{error:'Something went wrong on the server.',code:'server'}};
@@ -584,7 +605,7 @@ function createCore(store,E,opts={}){
 
 /* ---------- an in-memory store, for local tests ---------- */
 function memoryStore(){
- const profiles=new Map(),sessions=new Map(),pres=new Map(),subs=new Set(),settings=new Map(),log=[],tts=new Map(),claims=new Map(),notes=[],nights=new Map();
+ const profiles=new Map(),sessions=new Map(),pres=new Map(),subs=new Set(),settings=new Map(),log=[],tts=new Map(),claims=new Map(),notes=[],nights=new Map(),misses=new Map();
  const id=()=>crypto.randomUUID(), c=o=>JSON.parse(JSON.stringify(o));
  return {
   subs,
@@ -633,6 +654,13 @@ function memoryStore(){
   async findClaim(h){return claims.has(h)?c(claims.get(h)):null},
   async deleteClaims(g,seat){for(const [h,x] of claims)if(x.game===g&&x.seat===seat)claims.delete(h)},
   async notify(pid){notes.push(pid)},
+  /* wrong-code counts */
+  async codeMisses(keys,win){const out={};for(const k of keys){const x=misses.get(k);if(x&&Date.now()-x.since<win)out[k]=c(x)}return out},
+  async codeMiss(k,win){const x=misses.get(k);if(!x||Date.now()-x.since>=win)misses.set(k,{count:1,since:Date.now()});else x.count++},
+  _misses:misses,
+  /* the admin portal */
+  async dumpTable(t){const m={profiles,sessions,nights,tabletop:tts};return m[t]?[...m[t].values()].map(c):t==='tabletop_claims'?[...claims.values()].map(c):t==='site_settings'?[...settings].map(([key,value])=>({key,value:c(value)})):t==='admin_log'?c(log):[]},
+  async sessionsFor(pid){return [...sessions.values()].filter(s=>s.members.some(m=>m.pid===pid)).map(c)},
   _notes:notes
  };
 }

@@ -14,7 +14,7 @@ const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.svg':'
 http.createServer((req,res)=>{
  if(req.method==='POST'&&req.url.startsWith('/api')){
   let body='';req.on('data',c=>{body+=c;if(body.length>1e6)req.destroy()});
-  req.on('end',async()=>{let out;try{out=await core.handle(JSON.parse(body||'{}'))}catch(e){out={status:400,body:{error:'Bad JSON'}}}
+  req.on('end',async()=>{let out;try{out=await core.handle(JSON.parse(body||'{}'),{ip:req.socket.remoteAddress||''})}catch(e){out={status:400,body:{error:'Bad JSON'}}}
    res.writeHead(out.status,{'content-type':'application/json'});res.end(JSON.stringify(out.body))});
   return;
  }

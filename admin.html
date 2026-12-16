@@ -66,6 +66,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .num{text-align:right;font-family:var(--disp);white-space:nowrap}
 .muted{color:var(--mute)}.small{font-size:13px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7f7b;margin-right:5px;vertical-align:1px}.dot.on{background:var(--good)}
+.seg3{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}.seg3 button{min-height:34px;padding:0 10px;border:0;background:transparent;font-weight:600;font-size:13.5px;font-family:inherit}
+.seg3 button+button{border-left:1px solid var(--edge)}.seg3 button.on.keep{background:#ffffff1a}.seg3 button.on.clear{background:var(--sand);color:#1b1408}.seg3 button.on.remove{background:var(--blood);color:#fff}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffffff1a}
 .pill.live{background:var(--good);color:#10200a}.pill.lobby{background:var(--sand);color:#1b1408}
 .name{font-weight:700}
@@ -78,7 +80,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .ov .card{width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
 .qr{background:#fff;border-radius:10px;padding:8px;width:200px;height:200px;margin:0 auto}.qr img{width:100%;height:100%}
 .secret{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;color:var(--mute);text-align:center}
-.tog{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px}.tog input{width:22px;height:22px;accent-color:var(--teal)}
+.tog{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px}.tog input{width:22px;height:22px;flex:none;accent-color:var(--teal)}
 .set4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .logrow{padding:8px 0;border-bottom:1px solid #ffffff14}.logrow b{font-weight:600}
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -144,7 +146,7 @@ function deepStats(d){
 const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
  if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400)return Math.round(s/86400)+' days ago';
  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false};
+const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false,clean:{},cleanOpt:{nights:true,rooms:true}};
 
 function flash(text,err){const m=document.createElement('div');m.className='msg'+(err?' err':'');m.textContent=text;document.body.appendChild(m);setTimeout(()=>m.remove(),err?5000:3000)}
 function ask({title,text,ok,danger,input,value}){
@@ -203,6 +205,7 @@ async function load(tab){
   if(S.tab==='games')S.data.games=(await call('games',{which:S.which})).games;
   if(S.tab==='settings')S.data.settings=await call('settings');
   if(S.tab==='log')S.data.log=(await call('log')).entries;
+  if(S.tab==='data')S.data.all=(await call('players',{q:''})).players;
  }catch(e){}
  S.busy=false;render();
 }
@@ -237,7 +240,7 @@ function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Load
   ${ka?`<div class="card stat"><b style="font-size:20px">Kept Awake</b><span>The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`
    :`<div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days). ${p.keepAlive?`The automatic check last ran ${esc(when(p.keepAlive))}, so it may have stopped.`:'The automatic check hasn’t run yet.'}</span></div>`}
  </div>
- <div class="card" style="margin-top:12px"><div class="row"><h2>Last 8 Weeks</h2><button class="btn sm" data-a="csv" style="margin-left:auto">Export Player Stats (CSV)</button></div>
+ <div class="card" style="margin-top:12px"><div class="row"><h2>Last 8 Weeks</h2><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-a="csv">Export Player Stats (CSV)</button><button class="btn sm" data-a="backup">Download Backup</button></span></div>
   <div class="chart">${o.weeks.map(w=>`<div class="bar" title="Week of ${esc(w.week)}: ${w.games} games, ${w.players} players"><div class="bars2"><i style="height:${100*w.games/max}%"></i><i class="p" style="height:${100*w.players/max}%"></i></div><span>${new Date(w.week).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--teal)"></i>Games Started</span><span><i style="background:var(--sand)"></i>Different Players</span></div></div>`}
 function playersV(){const list=S.data.players;
@@ -274,13 +277,26 @@ function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Load
  <div class="card stack"><h2>Playing for Offline Players</h2><p class="muted" style="margin:0">When a player’s phone is offline, the host or Table Screen can play for them. Stand is always allowed. Shift Tokens never are.</p>
   <label class="tog"><input type="checkbox" name="proxyDraw" ${s.play&&s.play.proxyDraw?'checked':''}>Also allow Draw for an offline player</label></div>
  <div class="row"><button class="btn primary" type="submit">Save Settings</button></div></form>`}
+function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
+ const nClear=Object.values(c).filter(v=>v==='clear').length, nRemove=Object.values(c).filter(v=>v==='remove').length;
+ const seg=p=>{const v=c[p.id]||'keep';return `<div class="seg3" role="group" aria-label="${esc(p.name)}">${[['keep','Keep'],['clear','Clear Data'],['remove','Remove']].map(([k,l])=>`<button class="${v===k?'on '+k:''}" data-a="cl-set" data-id="${p.id}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`};
+ const rows=list?list.map(p=>`<tr><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span><div class="muted small">${p.stats.games} games · ${p.stats.nights} nights · last seen ${esc(when(p.lastSeen).toLowerCase())}</div></td><td class="num">${seg(p)}</td></tr>`).join(''):'';
+ return `<div class="stack">
+ <div class="card stack"><h2>Backup</h2><p class="muted" style="margin:0">Downloads everything on the game server as one JSON file: players and their stats, game rooms, Table Top records, the Nights History, site settings and the admin log. Keep it somewhere private, because it includes each phone’s sign-in check. The free server has no restore points of its own, so download one before clearing data.</p>
+  <div class="row"><button class="btn primary" data-a="backup">Download Backup</button></div></div>
+ <div class="card stack"><h2>Clear Data</h2><p class="muted" style="margin:0">Choose what happens to each player. <b>Clear Data</b> keeps the profile, so their phone and any stats widget still work, but sets their stats back to zero. <b>Remove</b> deletes the profile for good, and their phone will need to set up a new one. Players left on Keep are not touched, apart from the options below.</p>
+  ${list?(list.length?`<div class="row small"><span class="muted">Set all to:</span><button class="btn sm" data-a="cl-all" data-v="keep">Keep</button><button class="btn sm" data-a="cl-all" data-v="clear">Clear Data</button></div><table>${rows}</table>`:'<p class="muted">No players yet.</p>'):'<p class="muted">Loading…</p>'}
+  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="nights" ${o.nights?'checked':''}>Also delete their nights from the Nights History. A night is removed for everyone who played in it, and taken off their stats too.</label>
+  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="rooms" ${o.rooms?'checked':''}>Also delete their closed online game rooms.</label>
+  <div class="row"><span class="muted small">${nClear} to clear, ${nRemove} to remove</span><button class="btn danger" data-a="cl-go" style="margin-left:auto" ${nClear+nRemove?'':'disabled'}>Clear Data…</button></div></div>
+ </div>`}
 function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>';
  return `<div class="card">${l.length?l.map(e=>`<div class="logrow"><b>${esc(e.action)}</b> <span class="muted small">${esc(when(e.at))} · ${esc(e.admin)}</span>${e.detail?`<div class="small muted">${esc(Object.entries(e.detail).filter(([k,v])=>typeof v!=='object').map(([k,v])=>k+': '+v).join(' · '))}</div>`:''}</div>`).join(''):'<p class="muted" style="margin:0">Nothing has been changed yet.</p>'}</div>`}
 
 function render(){
  if(S.stage!=='app'){app.innerHTML=authV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
- const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['settings','Site Settings'],['log','Admin Log']];
- const body={overview:overviewV,players:playersV,games:gamesV,settings:settingsV,log:logV}[S.tab]();
+ const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['settings','Site Settings'],['log','Admin Log']];
+ const body={overview:overviewV,players:playersV,games:gamesV,data:dataV,settings:settingsV,log:logV}[S.tab]();
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout">Sign Out</button></div></nav>`:'';
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span></h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
@@ -335,6 +351,18 @@ app.addEventListener('click',async e=>{
    if(el.dataset.back==='player'&&sel){sel.data=await call('player',{id:sel.id});return render()}return load('games')}
   case 'g-host':await call('game.host',{id:el.dataset.id,to:el.dataset.pid});flash('Host changed.');return load('games');
   case 'g-remove':{if(!await ask({title:`Remove ${el.dataset.n}?`,text:'They can join again with the code.',ok:'Remove',danger:true}))return;await call('game.remove',{id:el.dataset.id,pid:el.dataset.pid});flash('Removed.');return load('games')}
+  case 'backup':{const b=await call('backup');const blob=new Blob([JSON.stringify(b,null,1)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+   link.download=`sabacc-backup-${b.at.slice(0,10)}.json`;document.body.appendChild(link);link.click();setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove()},2000);flash('Backup downloaded.');return}
+  case 'cl-set':{const v=el.dataset.v;if(v==='keep')delete S.clean[el.dataset.id];else S.clean[el.dataset.id]=v;return render()}
+  case 'cl-all':{const v=el.dataset.v;S.clean={};if(v!=='keep')(S.data.all||[]).forEach(p=>{S.clean[p.id]=v});return render()}
+  case 'cl-opt':S.cleanOpt[el.dataset.k]=el.checked;return render();
+  case 'cl-go':{const all=S.data.all||[],nm=k=>all.filter(p=>S.clean[p.id]===k).map(p=>p.name);const cl=nm('clear'),rm=nm('remove');if(!cl.length&&!rm.length)return;
+   const text=[cl.length?`Stats set to zero: ${cl.join(', ')}.`:'',rm.length?`Profiles deleted for good: ${rm.join(', ')}.`:'',S.cleanOpt.nights?'Their nights are deleted from the Nights History for everyone in them.':'',S.cleanOpt.rooms?'Their closed game rooms are deleted.':'','This can’t be undone, so download a backup first if you might want it back. Type CLEAR to confirm.'].filter(Boolean).join(' ');
+   const v=await ask({title:'Clear this data?',text,ok:'Clear Data',danger:true,input:'Type CLEAR'});
+   if(v==null)return;if(v.trim()!=='CLEAR'){flash('That wasn’t CLEAR in capitals, so nothing was changed.',true);return}
+   const ids=k=>Object.keys(S.clean).filter(i=>S.clean[i]===k);
+   const r=await call('cleanup',{clear:ids('clear'),remove:ids('remove'),nights:!!S.cleanOpt.nights,rooms:!!S.cleanOpt.rooms});
+   S.clean={};flash(`Done: ${r.cleared} cleared, ${r.removed} removed, ${r.nights} nights and ${r.rooms} rooms deleted.`);S.data.players=null;return load('data')}
   case 'csv':{const {rows}=await call('export');const cols=['name','games','gamesWon','rounds','roundsWon','nights','nightsWon','creditsNet','ttGames','ttGamesWon','ttNights','ttNightsWon','created','lastSeen'];
    const cell=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};   /* stops spreadsheet formulas sneaking in through names */
    const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>cell(r[c])).join(','))).join('\r\n');

@@ -71,6 +71,20 @@ button:disabled{cursor:default;opacity:.38}
 .guide svg{width:36px;height:36px;color:var(--teal);grid-row:span 2}
 .guide b{font-size:15px}.guide span{font-size:13.5px;color:var(--mute);line-height:1.3}
 .guide .x{opacity:.45}
+.gtabs{flex-wrap:wrap}.gtabs button{flex:1 1 22%;min-height:40px;padding:2px 4px;font-size:13.5px;line-height:1.1}
+.rules .sand{color:var(--sand)}.rules .blood{color:var(--blood)}
+.rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.gpair{display:inline-flex;gap:3px;flex:none}.gpair svg{width:30px;height:30px}.gpair .s{color:var(--sand)}.gpair .b{color:var(--blood)}
+.cardgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cardgrid>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:#0005;text-align:center}
+.cardgrid>div>b{font:800 22px var(--disp);color:var(--ink);line-height:1}.cardgrid>div>span{font-size:12.5px}
+.cardgrid>.wide{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 10px;text-align:left}
+.cardgrid>.wide>b{font-size:17px}
+.ranks{display:flex;flex-direction:column;gap:4px}.ranks>div{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;background:#0005}
+.ranks span b{margin-right:6px}
+.guidebtn{width:100%;margin-top:2px;gap:8px}.guidebtn svg{width:20px;height:20px;flex:none}
+.cardgrid .gpair svg{width:44px;height:44px}
+.pane.guidepage{gap:10px}
 .hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.1fr) 40px;gap:7px;align-items:stretch;padding-right:0!important}
 .pb{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--pc);background:color-mix(in srgb,var(--pc) 13%,#0005);min-width:0}
 .pb .nm{font-size:20px;line-height:1.05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -528,6 +542,16 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .yt .tap{font-size:13px;color:var(--mute)}
 /* short halves: set by render() from the real height each player gets */
 #app.short .row.acts .btn{min-height:52px;font-size:19px}#app.short .arrow{width:clamp(56px,calc(var(--hh,300px)*.24),90px);height:clamp(56px,calc(var(--hh,300px)*.24),90px)}#app.short .grow{gap:6px}#app.short .grow .btn.big{min-height:44px;font-size:17px}#app.short .pane{gap:6px;padding-top:8px;padding-bottom:8px}#app.short .tools{top:8px}#app.short .btn{min-height:42px}#app.short h2{font-size:18px}#app.short .info{min-height:0}#app.short .status{font-size:14.5px;padding:6px 10px}#app.short .bar{font-size:13px}#app.short .pb .nm{font-size:18px}#app.short .tn{font-size:23px}#app.short .tb .pips{display:none}#app.short .tb{padding:3px 8px 4px}#app.short .ob .wt{font-size:13.5px}#app.short .tray{min-height:0}#app.short .tray.big{min-height:0;gap:10px}#app.short .tray.big .back{width:56px;height:68px}#app.short .tray.big .tk{width:60px;min-height:68px}#app.short .tray.big .tk svg{width:34px;height:34px}#app.short .tray.big .tk span{display:none}#app.short .tk{width:58px;padding:4px 2px}#app.short .tk svg,#app.short .grid .tk svg{width:26px;height:26px}#app.short .tk span{font-size:12px}#app.short .back{width:40px;height:50px}#app.short .seg button{min-height:40px}#app.short .seg button svg{height:34px}#app.short .die{width:54px;height:54px}#app.short .rollbtn{min-height:54px}#app.short .hint{font-size:13px}
+.scanbtn,.recapbtn{width:100%}.scanbtn svg{width:22px;height:22px;margin-right:8px}
+.scanov,.recapov{position:fixed;inset:0;z-index:50;background:#020c10f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));text-align:center}
+.recapov.flip{transform:rotate(180deg)}
+.scanbox{position:relative;width:min(86vw,420px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#000;border:2px solid var(--edge)}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:16%;border:3px solid var(--sand);border-radius:14px;box-shadow:0 0 0 999px #0006}
+.scanov p{margin:0;color:var(--ink);max-width:340px}
+.recapsheet{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;max-width:440px;max-height:100%}
+.recapsheet img{width:auto;max-width:100%;max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px);border-radius:14px;border:1px solid var(--edge)}
+.recapsheet p{margin:0;font-size:14px}.recapsheet .row{width:100%}.recapsheet .row .btn{flex:1}
 </style>
 </head>
 <body>
@@ -612,6 +636,8 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <symbol id="i-back" viewBox="0 0 52 64"><path d="M26 2 49 15v34L26 62 3 49V15Z" fill="#06262b" stroke="currentColor" stroke-width="2.5"/><path d="M26 10 42 19v26L26 54 10 45V19Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/><path d="M26 22l8 10-8 10-8-10Z" fill="currentColor" opacity=".8"/></symbol>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -4)"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4" fill="currentColor"/><path d="M3.2 21.5c.6-4.9 4.3-7.9 8.8-7.9s8.2 3 8.8 7.9z" fill="currentColor"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.5-1.5 1.2zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.5 1.5 1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V5.5C4 4.7 4.7 4 5.5 4H9M15 4h3.5c.8 0 1.5.7 1.5 1.5V9M20 15v3.5c0 .8-.7 1.5-1.5 1.5H15M9 20H5.5c-.8 0-1.5-.7-1.5-1.5V15M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 </defs>
 </svg>
@@ -619,7 +645,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.19
+   Kessel Sabacc Table Tracker v0.2.20
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -633,7 +659,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.19', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.20', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1024,6 +1050,54 @@ function fxChips(fx){
 const SHY={'Direct Transaction':'Direct Trans\u00adaction','Exhaustion':'Exhaus\u00adtion','Embezzlement':'Embezzle\u00adment','Extra Refund':'Extra Refund','General Tariff':'General Tariff'};
 function tile(id,cls,act){const n=T[id].name;return `<button class="tk ${cls}" ${act||'disabled'}>${icon(id)}<span>${esc(SHY[n]||n)}</span></button>`}
 
+/* ---------- the Guide: rules, how to play, Shift Tokens and the card symbols ----------
+   Opened from the home screen (n = null: every token listed) and from the in-game menu (n = players). */
+const GUIDE_TABS=[['rules','Rules'],['play','How to Play'],['tokens','Shift Tokens'],['cards','Cards']];
+const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
+const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
+function guideV(tab,n){
+ tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'rules';
+ const tabs=`<div class="tabs gtabs">${GUIDE_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`;
+ let body;
+ if(tab==='tokens')body=`<div class="guide">${TOKENS.map(t=>{const two=EXCLUDE_2P.has(t.id),x=n&&n<=2&&two;
+  return `<div class="${x?'x':''}">${icon(t.id)}<b>${esc(t.name)}</b><span>${esc(t.desc)}${two?' Not used in two-player games.':''}</span></div>`}).join('')}</div>`;
+ else if(tab==='cards')body=`<div class="rules cards">
+  <p>There are two decks: <b class="sand">Sand</b> and <b class="blood">Blood</b>. Each has cards valued 1 to 6, plus Impostors and Sylops. Some decks show only the symbols, so here is what each one means. The dice use the same symbols.</p>
+  <div class="cardgrid">${VALUES.map(([v,w])=>`<div>${pair(v,v)}<b>${v}</b><span>${w}</span></div>`).join('')}
+   <div class="wide">${pair('imp','imp')}<b>Impostor</b><span>At the reveal, roll two dice and keep one as its value.</span></div>
+   <div class="wide">${pair('sylop','sylop')}<b>Sylop</b><span>Copies your other card. Two Sylops make Pure Sabacc.</span></div></div>
+  <p><b>Best hands, strongest first</b></p>
+  <div class="ranks">
+   <div>${pair('sylop','sylop')}<span><b>Pure Sabacc</b> Sylop and Sylop</span></div>
+   <div>${pair(1,1)}<span><b>Prime Sabacc</b> 1 and 1</span></div>
+   ${[2,3,4,5].map(v=>`<div>${pair(v,v)}<span><b>Sabacc (${v}’s)</b></span></div>`).join('')}
+   <div>${pair(6,6)}<span><b>Cheap Sabacc</b> 6 and 6</span></div>
+   <div>${pair(1,3)}<span><b>No Sabacc</b> Smallest difference wins, so 1 and 3 (off by 2) beats 2 and 6 (off by 4)</span></div>
+  </div></div>`;
+ else if(tab==='play')body=`<div class="rules steps">
+  <p><b>Your hand:</b> you always hold one Sand and one Blood card. The aim is a matching pair, called a Sabacc.</p>
+  <ol>
+   <li><b>Settings.</b> Choose the starting Galactic Credits, the buy-in for each game, chips and Shift Tokens. Everyone pays the buy-in into the game’s pot.</li>
+   <li><b>Shift Tokens.</b> Each player picks their tokens privately. They stay hidden until you play them.</li>
+   <li><b>Spin to start.</b> The spin decides who goes first.</li>
+   <li><b>Deal.</b> The dealer gives everyone a Sand and a Blood card, turns over the top card of each deck, then taps Dealt. The dealer moves round the table each round.</li>
+   <li><b>Three turns each.</b> On your turn you may play one Shift Token, then either <b>Draw</b> or <b>Stand</b>. Draw costs 1 chip: take a card from any of the four piles, then discard one card of that colour so you still hold one of each. Stand costs nothing.</li>
+   <li><b>Reveal.</b> After three turns, everyone shows their cards and enters them in the tracker. Impostors are rolled for, then the best hand wins the round.</li>
+   <li><b>Chips.</b> The winner takes back the chips they paid in. Everyone else loses theirs, plus a penalty. The tracker works this out for you.</li>
+   <li><b>Game over.</b> Run out of chips and you’re out. The last player with chips wins the pot of credits.</li>
+   <li><b>End of the night.</b> Play as many games as you like. Whoever has the most Galactic Credits when you end the night wins.</li>
+  </ol>
+  <p>Tap any active effect or token during play to see what it does. Undo is in the menu if someone taps the wrong thing.</p></div>`;
+ else body=`<div class="rules">
+  <p><b>Each round:</b> 3 turns. On your turn you may play one Shift Token, then Draw (1 chip into your pot) or Stand.</p>
+  <p><b>Best hands:</b> Pure Sabacc (Sylop + Sylop), Prime Sabacc (1/1), Sabacc (2’s), (3’s), (4’s), (5’s), then Cheap Sabacc (6/6). The Prime Sabacc token can make another pair Prime. Cook the Books flips this order, so Cheap Sabacc becomes the best hand. If both are played in a round, the one played last wins: Prime played last keeps its pair on top, while Cook played last flips Prime too. Non-Sabacc hands come last: smallest difference first, lower cards breaking ties.</p>
+  <p><b>Sylop</b> copies your other card. <b>Impostor:</b> roll two dice and keep one.</p>
+  <p><b>Scoring:</b> the winner takes back the chips in their pot. Everyone else loses their pot chips, plus a penalty: 1 chip for a losing Sabacc, otherwise the difference between their cards. Tied winners all take theirs back.</p>
+  <p><b>Taxes</b> from Tariffs and Audits go into the taxed player’s pot. Run out of chips and you’re out. Last player with chips wins the credits pot.</p>
+  <p><b>Night winner:</b> most Galactic Credits when you end the night.</p></div>`;
+ return tabs+body;
+}
+function guidePageV(){return `<div class="pane scroll page guidepage"><header class="who"><span class="nm">Guide</span></header>${guideV(ui[0].tab,null)}<div class="row"><button class="btn primary" data-a="title">Back</button></div></div>`}
 function titleV(){
  const pf=net.profile, sv=net.saved;
  return `<div class="pane center home"><div class="stack" style="align-items:center">
@@ -1040,6 +1114,7 @@ function titleV(){
   <button class="mode" data-a="go-join">${icon('v-imp','mi')}<b>Join a Game</b><span>Enter the code</span></button>
   <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
+ <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Guide: Rules, Tokens and Cards</button>
  ${st?`<button class="btn ghost" data-a="resume">Resume Table Top Game</button>`:''}
  </div><p class="ver foot">v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
@@ -1212,27 +1287,18 @@ function finalV(seat){
  return `<div class="pane">${seat>=0&&st.players[seat]?header(seat):'<header class="who"><span class="nm">Night over</span></header>'}<p class="big-win" style="color:${lead.length>1?'var(--ink)':col(lead[0])}">${msg}</p>
  <p class="muted">Most Galactic Credits at the end of the night takes it.${st.ended?' '+esc(st.ended):''}</p>
  ${standings()}${hist?`<div class="hist">${hist}</div>`:''}
+ <button class="btn recapbtn" data-a="recap">Share Night Recap</button>
  ${mode==='online'?'<div class="row"><button class="btn primary" data-a="leave-done">Main Menu</button></div>':`${ttCanClaim(seat)?'<button class="btn" data-a="tt-claim">Claim This Game</button>':''}<div class="row"><button class="btn" data-a="title">Main Menu</button><button class="btn primary" data-a="newnight">New Night</button></div>`}</div>`;
 }
 function overlays(seat){
  const u=ui[seat];
  if(u.confirm)return `<div class="ov"><div class="sheet"><h3>${esc(u.confirm.title)}</h3><p class="muted">${esc(u.confirm.text)}</p><div class="row"><button class="btn ghost" data-a="no">Cancel</button><button class="btn primary" data-a="yes">${esc(u.confirm.ok)}</button></div></div></div>`;
- if(u.rules){const n=st?st.players.length:2;
-  const rules=`<div class="rules">
-  <p><b>Each round:</b> 3 turns. On your turn you may play one Shift Token, then Draw (1 chip into your pot) or Stand.</p>
-  <p><b>Best hands:</b> Pure Sabacc (Sylop + Sylop), Prime Sabacc (1/1), Sabacc (2’s), (3’s), (4’s), (5’s), then Cheap Sabacc (6/6). The Prime Sabacc token can make another pair Prime. Cook the Books flips this order, so Cheap Sabacc becomes the best hand. If both are played in a round, the one played last wins: Prime played last keeps its pair on top, while Cook played last flips Prime too. Non-Sabacc hands come last: smallest difference first, lower cards breaking ties.</p>
-  <p><b>Sylop</b> copies your other card. <b>Impostor:</b> roll two dice and keep one.</p>
-  <p><b>Scoring:</b> the winner takes back the chips in their pot. Everyone else loses their pot chips, plus a penalty: 1 chip for a losing Sabacc, otherwise the difference between their cards. Tied winners all take theirs back.</p>
-  <p><b>Taxes</b> from Tariffs and Audits go into the taxed player’s pot. Run out of chips and you’re out. Last player with chips wins the credits pot.</p>
-  <p><b>Night winner:</b> most Galactic Credits when you end the night.</p></div>`;
-  const guide=`<div class="guide">${TOKENS.map(t=>{const x=n<=2&&EXCLUDE_2P.has(t.id);return `<div class="${x?'x':''}">${icon(t.id)}<b>${esc(t.name)}</b><span>${esc(t.desc)}${x?' Not used in two-player games.':''}</span></div>`}).join('')}</div>`;
-  return `<div class="ov"><div class="sheet"><div class="tabs"><button class="${u.tab==='rules'?'on':''}" data-a="tab" data-t="rules">Rules</button><button class="${u.tab==='tokens'?'on':''}" data-a="tab" data-t="tokens">Shift Tokens</button></div>
-  ${u.tab==='tokens'?guide:rules}<button class="btn primary" data-a="close">Close</button></div></div>`}
+ if(u.rules)return `<div class="ov"><div class="sheet">${guideV(u.tab,st?st.players.length:2)}<button class="btn primary" data-a="close">Close</button></div></div>`;
  if(u.claim&&st)return claimSheet(seat);
  if(u.menu&&mode==='online')return onlineMenu(seat);
  if(u.menu){const inGame=view==='game'&&st;
   return `<div class="ov"><div class="sheet menu"><h3>Menu</h3>
-  <button class="btn" data-a="rules">Rules and Shift Tokens</button>
+  <button class="btn" data-a="rules">Guide: Rules, Tokens and Cards</button>
   <button class="btn" data-a="undo" ${canUndo()?'':'disabled'}>Undo Last Action</button>
   ${inGame&&st.screen!=='final'?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
   ${inGame?'<button class="btn ghost" data-a="title">Main Menu</button>':''}
@@ -1624,7 +1690,7 @@ function profileV(){
 }
 function hostV(){
  const r=net.hostRole;
- return `<div class="pane scroll page"><header class="who"><span class="nm">Host a game</span></header>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Host a Game</span></header>
  <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
  <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m Playing</b><span>This phone is my seat</span></button>
  <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
@@ -1634,8 +1700,9 @@ function hostV(){
 function joinV(){
  const c=net.code, r=net.role;
  const slots=Array.from({length:6},(x,i)=>`<span class="slot ${i===c.length?'cur':''}">${c[i]?icon('v-'+(CODE_SYM[c[i]]||c[i])):''}</span>`).join('');
- return `<div class="pane scroll page"><header class="who"><span class="nm">Join a game</span></header>
- <p class="muted">Enter the 6 symbols shown on the host’s screen.</p>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Join a Game</span></header>
+ <p class="muted">Enter the 6 symbols shown on the host’s screen, or scan their QR code.</p>
+ <button class="btn scanbtn" data-a="scan">${icon('scan')}Scan QR Code</button>
  <div class="slots">${slots}</div><p class="codet">${c?esc(c):'&nbsp;'}</p>
  <div class="keypad">${KEYPAD.map(k=>`<button data-a="key" data-k="${k}" aria-label="${k==='S'?'Sylop':k==='I'?'Impostor':k}" ${c.length>=6?'disabled':''}>${icon('v-'+(CODE_SYM[k]||k))}</button>`).join('')}</div>
  <div class="row"><button class="btn" data-a="key-del" ${c?'':'disabled'}>Delete</button><button class="btn" data-a="key-clear" ${c?'':'disabled'}>Clear</button></div>
@@ -1966,7 +2033,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
- ${inGame?'<button class="btn" data-a="rules">Rules and Shift Tokens</button>':''}
+ <button class="btn" data-a="rules">Guide: Rules, Tokens and Cards</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
@@ -1976,7 +2043,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
+ const page={title:titleV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -2003,6 +2070,46 @@ function afterRender(app){
  if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
   api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
    if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(()=>{}).finally(()=>{profileV.loading=false})}
+}
+
+/* ---------- Scan QR Code (Join a Game) ----------
+   Safari has no built-in QR reader for web pages, so frames from the camera are read with
+   vendor/jsQR.js, loaded the first time. The scanner sits outside #app, so re-rendering the
+   page never stops the camera. It understands every code link the app makes: join, link,
+   claim and move. */
+const scan={el:null,stream:null,raf:0};
+function closeScanner(){cancelAnimationFrame(scan.raf);if(scan.stream)scan.stream.getTracks().forEach(t=>t.stop());scan.stream=null;if(scan.el)scan.el.remove();scan.el=null}
+async function openScanner(){
+ if(scan.el)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){flash('This browser can’t use the camera here. Type the code instead.');return}
+ const el=document.createElement('div');el.className='scanov';
+ el.innerHTML=`<div class="scanbox"><video playsinline muted autoplay></video><i class="scanframe"></i></div><p>Point the camera at the QR code on the host’s screen.</p><button class="btn primary" data-x="1">Cancel</button>`;
+ el.querySelector('[data-x]').addEventListener('click',closeScanner);
+ document.body.appendChild(el);scan.el=el;
+ try{
+  const [stream]=await Promise.all([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}),window.jsQR?null:loadScript('vendor/jsQR.js')]);
+  if(!scan.el){stream.getTracks().forEach(t=>t.stop());return}
+  scan.stream=stream;const v=el.querySelector('video');v.srcObject=stream;await v.play().catch(()=>{});
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{if(!scan.el)return;
+   if(v.readyState>=2&&v.videoWidth&&window.jsQR){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);
+    cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height);const r=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});
+    if(r&&r.data){closeScanner();scanned(r.data);return}}
+   scan.raf=requestAnimationFrame(tick)};
+  tick();
+ }catch(e){closeScanner();
+  flash(e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, or type the code.':e&&e.name==='NotFoundError'?'No camera was found. Type the code instead.':'The camera couldn’t start. Type the code instead.')}
+}
+function scanned(text){
+ let q=null;try{q=new URL(text).searchParams}catch(e){}
+ const get=k=>((q&&q.get(k))||'').toUpperCase();
+ const raw=String(text).trim().toUpperCase();
+ const j=get('join')||(/^[S1-6I]{6}$/.test(raw)?raw:''), lk=get('link'), cl=get('claim').replace(/[^A-Z0-9]/g,''), mv=get('move');
+ if(/^[S1-6I]{6}$/.test(j)){net.code=j;view='join';flash('Code scanned. Check you’re joining as the right role, then tap Join.');return}
+ if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
+ if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
+ if(mv){net.moveIn=mv;view='profile';render();return}
+ flash('That QR code isn’t a Sabacc game code.');
 }
 
 /* ---------- drag to reorder seats in the lobby ---------- */
@@ -2061,6 +2168,7 @@ function onlineHandle(a,el,seat,u){
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
   busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:clone(draft.settings)},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+ case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
  case 'key-clear':net.code='';break;
@@ -2112,6 +2220,81 @@ function onlineHandle(a,el,seat,u){
 }
 
 
+/* ---------- Night Recap: a picture of the night to share ----------
+   Drawn on a canvas (1080 x 1350, the shape social apps show in full), then shared through the
+   phone's share sheet (WhatsApp, Instagram, Facebook, Messages and the rest) or saved. It sits
+   outside #app, so re-rendering never closes it. */
+const SITE_LINK='ajredfernmedia.github.io/TableTopSabacc';
+function handScore(label){const l=String(label||'');if(/^Pure/.test(l))return 0;if(/^Prime/.test(l))return 1;
+ const m=/^Sabacc \((\d)/.exec(l);if(m)return 1+ +m[1];if(/^Cheap/.test(l))return 8;const d=/off by (\d+)/.exec(l);return 10+(d?+d[1]:9)}
+function recapData(s){
+ const start=s.settings.startCredits, games=s.night.games;
+ const order=s.players.map((p,i)=>i).sort((a,b)=>s.players[b].credits-s.players[a].credits);
+ const top=s.players[order[0]].credits, lead=order.filter(i=>s.players[i].credits===top);
+ let rounds=0,sabaccs=0,best=null,pot=null;
+ games.forEach(g=>{rounds+=g.rounds||0;if(!pot||g.pot>pot.pot)pot={pot:g.pot,who:g.winners};
+  (g.history||[]).forEach(r=>(r.rows||[]).forEach(x=>{if(/Sabacc/.test(x.label||''))sabaccs++;
+   if(x.win){const k=handScore(x.label);if(!best||k<best.k)best={k,label:x.label,i:x.i,sand:x.sand,blood:x.blood}}}))});
+ return {date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+  players:order.map(i=>({name:s.players[i].name,colour:s.players[i].colour,credits:s.players[i].credits,net:s.players[i].credits-start})),
+  lead:lead.map(i=>s.players[i]),games:games.length,rounds,sabaccs,pot,best:best&&best.k<10?Object.assign(best,{name:s.players[best.i].name,colour:s.players[best.i].colour}):null,
+  potName:pot?pot.who.map(i=>s.players[i].name).join(' & '):''};
+}
+async function drawRecap(d){
+ try{await Promise.all(['800 80px Oxanium','700 40px Oxanium','500 36px Barlow','600 36px Barlow'].map(f=>document.fonts.load(f)))}catch(e){}
+ const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const D='Oxanium,"Arial Narrow",sans-serif',B='Barlow,system-ui,sans-serif';
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f363a');g.addColorStop(1,'#04141a');x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle='#21504f';x.lineWidth=4;rr(28,28,W-56,H-56,36);x.stroke();
+ /* the two cards from the home screen */
+ const card=(cx,rot,fill,ink,round)=>{x.save();x.translate(cx,150);x.rotate(rot);x.fillStyle=fill;rr(-48,-72,96,144,14);x.fill();x.strokeStyle=ink;x.lineWidth=3;rr(-38,-62,76,124,9);x.stroke();
+  x.fillStyle=ink;x.strokeStyle=ink;x.lineWidth=7;if(round){x.beginPath();x.arc(0,0,22,0,7);x.stroke()}else{x.beginPath();x.moveTo(0,-30);x.lineTo(20,0);x.lineTo(0,30);x.lineTo(-20,0);x.closePath();x.fill()}x.restore()};
+ card(W/2-44,-.21,'#e8b964','#5a3f12',false);card(W/2+44,.21,'#e0525a','#5c1418',true);
+ x.textAlign='center';x.fillStyle='#eef6f2';x.font=`800 72px ${D}`;x.fillText('KESSEL SABACC',W/2,300);
+ x.fillStyle='#9cb9b2';x.font=`500 34px ${B}`;x.fillText(`Night Recap · ${d.date}`,W/2,350);
+ /* winner, with what follows centred in the space left (a short night leaves room) */
+ const rows=d.players.slice(0,6),rh=Math.min(84,330/rows.length),lines=(d.pot?1:0)+(d.best?1:0);
+ const off=Math.max(0,Math.round((H-150-(590+rows.length*rh+30+130+30+lines*50))/2));
+ x.fillStyle='#e8b964';x.font=`700 30px ${D}`;x.fillText(d.lead.length>1?'A DRAW ON CREDITS':'WINNER OF THE NIGHT',W/2,430+off);
+ const wn=d.lead.map(p=>p.name).join(' & ');let fs=96;x.font=`800 ${fs}px ${D}`;while(x.measureText(wn).width>W-140&&fs>40){fs-=4;x.font=`800 ${fs}px ${D}`}
+ x.fillStyle=d.lead.length>1?'#eef6f2':d.lead[0].colour;x.fillText(wn,W/2,530+off);
+ /* standings */
+ const top=590+off;
+ rows.forEach((p,k)=>{const y=top+k*rh;x.fillStyle=k%2?'#00000030':'#00000055';rr(90,y,W-180,rh-8,16);x.fill();const mid=y+(rh-8)/2+12;
+  x.textAlign='left';x.fillStyle='#9cb9b2';x.font=`700 34px ${D}`;x.fillText(String(k+1),120,mid);
+  x.fillStyle=p.colour;x.beginPath();x.arc(185,mid-11,13,0,7);x.fill();
+  x.fillStyle='#eef6f2';x.font=`700 38px ${D}`;x.fillText(p.name,215,mid);
+  x.textAlign='right';x.font=`600 30px ${B}`;x.fillStyle=p.net<0?'#e0525a':'#9ad77e';x.fillText((p.net<0?'−':'+')+Math.abs(p.net).toLocaleString('en-GB'),W-120,mid);
+  x.fillStyle='#eef6f2';x.font=`700 34px ${D}`;x.fillText(p.credits.toLocaleString('en-GB')+' cr',W-270,mid)});
+ /* the numbers */
+ const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],[d.rounds,d.rounds===1?'Round':'Rounds'],[d.sabaccs,d.sabaccs===1?'Sabacc':'Sabaccs']];
+ tiles.forEach(([v,l],k)=>{const tw=(W-180-40)/3,tx=90+k*(tw+20);x.fillStyle='#00000055';rr(tx,ty,tw,130,18);x.fill();
+  x.textAlign='center';x.fillStyle='#38cbbb';x.font=`800 56px ${D}`;x.fillText(String(v),tx+tw/2,ty+68);x.fillStyle='#9cb9b2';x.font=`500 28px ${B}`;x.fillText(l,tx+tw/2,ty+108)});
+ let ly=ty+180;x.textAlign='center';x.font=`500 32px ${B}`;
+ if(d.pot){x.fillStyle='#9cb9b2';x.fillText(`Biggest pot: ${d.pot.pot.toLocaleString('en-GB')} credits, won by ${d.potName}`,W/2,ly,W-160);ly+=50}
+ if(d.best){x.fillStyle='#9cb9b2';x.fillText(`Best winning hand: ${d.best.label} by ${d.best.name}`,W/2,ly,W-160)}
+ x.fillStyle='#38cbbb';x.font=`600 28px ${B}`;x.fillText(SITE_LINK,W/2,H-70);
+ return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
+}
+const recap={el:null};
+function closeRecap(){if(recap.el)recap.el.remove();recap.el=null}
+async function openRecap(seat){
+ if(!st||recap.el)return;
+ const d=recapData(st), {blob,url}=await drawRecap(d);
+ const file=new File([blob],`sabacc-night-${new Date().toISOString().slice(0,10)}.png`,{type:'image/png'});
+ const text=d.lead.length>1?`A draw at Kessel Sabacc tonight between ${d.lead.map(p=>p.name).join(' and ')}!`:`${d.lead[0].name} won tonight’s Kessel Sabacc night!`;
+ const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+ const el=document.createElement('div');el.className='recapov'+(layout==='duo'&&seat===1?' flip':'');
+ el.innerHTML=`<div class="recapsheet"><img alt="Night recap: ${esc(text)}" src="${url}"><p class="muted">${canShare?'Share sends the picture to WhatsApp, Instagram, Facebook, Messages or any other app on your phone.':'Press and hold the picture to save or share it, or tap Save Image.'}</p>
+ <div class="row">${canShare?'<button class="btn primary" data-x="share">Share</button>':''}<button class="btn" data-x="save">Save Image</button><button class="btn ghost" data-x="close">Close</button></div></div>`;
+ el.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b){if(e.target===el)closeRecap();return}
+  if(b.dataset.x==='close')return closeRecap();
+  if(b.dataset.x==='share'){try{await navigator.share({files:[file],title:'Kessel Sabacc Night',text:text+' https://'+SITE_LINK+'/'})}catch(err){}return}
+  if(b.dataset.x==='save'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}});
+ document.body.appendChild(el);recap.el=el;
+}
+
 /* ---------- events ---------- */
 const LIMITS={startCredits:[100,100000,100],buyIn:[25,10000,25],chips:[1,20,1],tokens:[1,6,1]};
 function ask(seat,title,text,ok,fn){ui[seat].menu=false;ui[seat].confirm={title,text,ok,fn}}
@@ -2121,6 +2304,8 @@ function handle(el,seat){
  case 'play':leaveOnline(false);ttFresh();view='names';break;
  case 'resume':leaveOnline(false);view='game';break;
  case 'title':view='title';ui.forEach(x=>x.menu=false);break;
+ case 'go-guide':view='guide';ui[0].tab='rules';ui[0].menu=false;break;
+ case 'recap':openRecap(seat);return;
  case 'step':{draft.touched=true;const k=el.dataset.k,[lo,hi,stp]=LIMITS[k];draft.settings[k]=Math.min(hi,Math.max(lo,draft.settings[k]+stp*+el.dataset.d));
   if(draft.settings.buyIn>draft.settings.startCredits)draft.settings.buyIn=draft.settings.startCredits;break}
  case 'confirm-names':{if(tt.set.link)return;

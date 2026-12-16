@@ -116,6 +116,27 @@ export const store = {
     if (!isId(pid)) return [];
     return must(await db.from("nights").select("*").contains("pids", JSON.stringify([pid])).order("ended_at", { ascending: false }).limit(n || 100)) as Row[];
   },
+  // wrong-code counts (v0.2.20, table code_attempts)
+  async codeMisses(keys: string[], win: number) {
+    const rows = must(await db.from("code_attempts").select("key,count,since").in("key", keys)) as { key: string; count: number; since: string }[];
+    const out: Record<string, { count: number; since: number }> = {};
+    rows.forEach((r) => { const t = Date.parse(r.since); if (Date.now() - t < win) out[r.key] = { count: r.count, since: t }; });
+    return out;
+  },
+  async codeMiss(k: string, win: number) { must(await db.rpc("code_miss", { k, win_s: Math.round(win / 1000) })); },
+  // the admin portal: a full backup, and the tables a backup holds
+  async dumpTable(table: string) {
+    const out: Row[] = [];
+    for (let from = 0; ; from += 1000) {
+      const rows = must(await db.from(table).select("*").range(from, from + 999)) as Row[];
+      out.push(...rows); if (rows.length < 1000) break;
+    }
+    return out;
+  },
+  async sessionsFor(pid: string) {
+    if (!isId(pid)) return [];
+    return must(await db.from("sessions").select("id,status,host,members").contains("members", JSON.stringify([{ pid }]))) as Row[];
+  },
   async insertLog(e: Row) { must(await db.from("admin_log").insert(e)); },
   async listLog(n: number) { return must(await db.from("admin_log").select("at,admin,action,detail").order("id", { ascending: false }).limit(n || 100)); },
 };

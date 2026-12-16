@@ -50,6 +50,20 @@ function createAdmin(store,E,core){
   if(store.broadcast)try{await store.broadcast(s.id,s.version+1)}catch(e){}
  }
 
+ /* removes a night, and takes what it added off each player's stats (never below zero) */
+ async function dropNight(n){
+   const take=nightStats(n);
+   for(const pid in take){const p=await store.getProfile(pid);if(!p)continue;const patch={};
+    for(const k in take[pid])patch[k]=k.endsWith('credits_net')?Number(p[k]||0)-take[pid][k]:Math.max(0,Number(p[k]||0)-take[pid][k]);
+    await store.updateProfile(pid,patch)}
+   await store.deleteNight(n.id);
+   /* the room or Table Top record it came from goes too, so nothing is left behind */
+   if(n.kind==='online'&&store.deleteSession){const s=await store.getSession(n.ref);if(s&&s.status==='ended')await store.deleteSession(n.ref)}
+   if(n.kind==='tabletop'&&store.deleteTabletop)await store.deleteTabletop(n.ref);
+ }
+ const BACKUP=['profiles','sessions','presence','nights','tabletop','tabletop_claims','site_settings','admin_log'];
+ const ZERO={games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,tt_games:0,tt_games_won:0,tt_rounds:0,tt_rounds_won:0,tt_nights:0,tt_nights_won:0,tt_credits_net:0};
+
  const ops={
   async me(req,admin){return {email:admin.email||null}},
 
@@ -130,19 +144,46 @@ function createAdmin(store,E,core){
   /* removes a night, and takes what it added off each player's stats (never below zero) */
   async 'night.delete'(req,admin){
    const n=await store.getNight(str(req.id,60)); if(!n)fail('Night not found.',404);
-   const take=nightStats(n);
-   for(const pid in take){const p=await store.getProfile(pid);if(!p)continue;const patch={};
-    for(const k in take[pid])patch[k]=k.endsWith('credits_net')?Number(p[k]||0)-take[pid][k]:Math.max(0,Number(p[k]||0)-take[pid][k]);
-    await store.updateProfile(pid,patch)}
-   await store.deleteNight(n.id);
-   /* the room or Table Top record it came from goes too, so nothing is left behind */
-   if(n.kind==='online'&&store.deleteSession){const s=await store.getSession(n.ref);if(s&&s.status==='ended')await store.deleteSession(n.ref)}
-   if(n.kind==='tabletop'&&store.deleteTabletop)await store.deleteTabletop(n.ref);
+   await dropNight(n);
    await logIt(admin,'Deleted a night',{date:n.ended_at,kind:n.kind,players:n.players.map(p=>p.name).join(', ')});
    return {ok:true};
   },
   /* one night from the Nights History, in full */
   async night(req){const n=await store.getNight(str(req.id,60));if(!n)fail('Night not found.',404);return {night:Object.assign({},n,{me:-1})}},
+
+  /* ---------- backup and clearing test data ---------- */
+  /* everything needed to rebuild the game server's data, as one JSON file (the admins list is left out) */
+  async backup(req,admin){
+   if(!store.dumpTable)fail('Backups need the newer server.',409);
+   const tables={};
+   for(const t of BACKUP)tables[t]=await store.dumpTable(t);
+   await logIt(admin,'Downloaded a backup',{rows:Object.fromEntries(BACKUP.map(t=>[t,tables[t].length]))});
+   return {app:'Table Top Sabacc',kind:'backup',version:1,at:new Date().toISOString(),tables};
+  },
+  /* clear: stats back to zero (the profile stays, so the phone and any widget keep working);
+     remove: the profile is deleted; nights: also delete every Nights History night with any of them
+     (taken off everyone's stats, as Delete Night does); rooms: also delete their finished online rooms */
+  async cleanup(req,admin){
+   const ids=x=>Array.isArray(x)?[...new Set(x.map(v=>str(v,60)))].slice(0,500):[];
+   const clear=ids(req.clear), remove=ids(req.remove);
+   if(!clear.length&&!remove.length)fail('Choose at least one player to clear or remove.');
+   if(clear.some(i=>remove.includes(i)))fail('A player can be cleared or removed, not both.');
+   const cp=[],rp=[];
+   for(const i of clear)cp.push(await player(i));
+   for(const i of remove)rp.push(await player(i));
+   const busy=[];for(const p of cp.concat(rp))if(await inLiveGame(p.id))busy.push(p.name);
+   if(busy.length)fail(`${busy.join(', ')} ${busy.length===1?'is':'are'} in a game that is still open. End it first.`,409);
+   const all=cp.concat(rp), done={cleared:0,removed:0,nights:0,rooms:0};
+   if(req.nights&&store.nightsFor){const seen=new Set();
+    for(const p of all)for(const n of await store.nightsFor(p.id,1000)){if(seen.has(n.id))continue;seen.add(n.id);await dropNight(n);done.nights++}}
+   if(req.rooms&&store.sessionsFor&&store.deleteSession){const seen=new Set();
+    for(const p of all)for(const s of await store.sessionsFor(p.id)){if(seen.has(s.id)||s.status!=='ended')continue;seen.add(s.id);await store.deleteSession(s.id);done.rooms++}}
+   for(const p of cp){await store.updateProfile(p.id,ZERO);done.cleared++}
+   for(const p of rp){await store.deleteProfile(p.id);done.removed++}
+   await logIt(admin,'Cleared data',{cleared:cp.map(p=>p.name).join(', ')||null,removed:rp.map(p=>p.name).join(', ')||null,nights:done.nights,rooms:done.rooms});
+   return done;
+  },
+
 
   /* ---------- game control ---------- */
   async games(req){

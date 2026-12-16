@@ -123,6 +123,19 @@ async def main():
         await pg.click(bot+'[data-a=endnight]'); await pg.click(bot+'[data-a=yes]')
         await pg.screenshot(path=SHOTS+'/12-final.png')
         st = await pg.evaluate('window.__ks.state'); print('final', st['screen'], [p['credits'] for p in st['players']], st['ended'])
+        # v0.2.20: the Night Recap picture
+        await pg.click(bot+'[data-a=recap]'); await pg.wait_for_selector('.recapov img'); await pg.wait_for_timeout(300)
+        await pg.screenshot(path=SHOTS+'/12b-recap.png')
+        src = await pg.locator('.recapov img').get_attribute('src')
+        import base64; open(SHOTS+'/12c-recap-image.png','wb').write(base64.b64decode(src.split(',')[1]))
+        if not src.startswith('data:image/png'): errs.append('recap image')
+        await pg.click('.recapov [data-x=close]')
+        if await pg.locator('.recapov').count(): errs.append('recap close')
+        # v0.2.20: the in-game Guide has the card symbols
+        await pg.click(bot+'[data-a=menu]'); await pg.click(bot+'[data-a=rules]'); await pg.click(bot+'[data-a=tab][data-t=cards]')
+        await pg.screenshot(path=SHOTS+'/12d-guide-cards.png')
+        if not await pg.locator(bot+'.cardgrid').count(): errs.append('guide cards')
+        await pg.click(bot+'[data-a=close]')
         # reload persistence
         await pg.reload(); await pg.wait_for_timeout(300)
         print('resume button', await pg.locator('[data-a=resume]').count())

@@ -147,7 +147,7 @@ function deepStats(d){
 const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
  if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400)return Math.round(s/86400)+' days ago';
  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false,clean:{},cleanOpt:{live:true,nights:true,rooms:true}};
+const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false,clean:{},cleanOpt:{live:true,nights:true,rooms:true},rs:null};
 
 function flash(text,err){const m=document.createElement('div');m.className='msg'+(err?' err':'');m.textContent=text;document.body.appendChild(m);setTimeout(()=>m.remove(),err?5000:3000)}
 function ask({title,text,ok,danger,input,value}){
@@ -284,9 +284,11 @@ function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
  const rows=list?list.map(p=>`<tr><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span><div class="muted small">${p.stats.games} games · ${p.stats.nights} nights · last seen ${esc(when(p.lastSeen).toLowerCase())}</div></td><td class="num">${seg(p)}</td></tr>`).join(''):'';
  return `<div class="stack">
  <div class="card stack"><h2>Backup</h2><ul class="keys"><li><b>What it saves:</b> players and their stats, game rooms, Table Top records, the Nights History, site settings and the admin log, as one JSON file.</li>
-  <li><b>When to use it:</b> before clearing data. The free server can’t restore anything by itself.</li>
+  <li><b>When to use it:</b> before clearing data, so you can bring it back with Restore from Backup.</li>
   <li><b>Keep it private:</b> it includes each phone’s sign-in check.</li></ul>
-  <div class="row"><button class="btn primary" data-a="backup">Download Backup</button></div></div>
+  <div class="row"><button class="btn primary" data-a="backup">Download Backup</button><button class="btn" data-a="rs-pick">Restore from Backup…</button>
+  <input type="file" id="rsFile" accept=".json,application/json" hidden></div></div>
+ ${restoreV()}
  <div class="card stack"><h2>Clear Data</h2><p class="muted" style="margin:0">Choose one option for each player:</p>
   <ul class="keys"><li><b>Keep:</b> nothing changes.</li>
   <li><b class="sandt">Clear Data:</b> stats go back to zero. The profile stays, so their phone and stats widget keep working.</li>
@@ -297,6 +299,35 @@ function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
   <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="rooms" ${o.rooms?'checked':''}><span><b>Also delete their closed game rooms.</b><br><span class="muted small">Tidies up finished online rooms. Stats are not affected.</span></span></label>
   <div class="row"><span class="muted small">${nClear} to clear, ${nRemove} to remove</span><button class="btn danger" data-a="cl-go" style="margin-left:auto" ${nClear+nRemove?'':'disabled'}>Clear Data…</button></div></div>
  </div>`}
+function restoreV(){const r=S.rs;if(!r)return '';
+ const sum=x=>{if(!x)return '<p class="muted small" style="margin:0">Checking…</p>';const pl=x.players,li=[];
+  if(pl.add.length)li.push(`<li><b>Players added back:</b> ${esc(pl.add.join(', '))}</li>`);
+  if(pl.stats.length)li.push(`<li><b>Stats put back:</b> ${esc(pl.stats.join(', '))}</li>`);
+  if(pl.update)li.push(`<li><b>Players set back to the backup:</b> ${pl.update}</li>`);
+  if(pl.remove.length)li.push(`<li><b class="bloodt">Players removed (added since the backup):</b> ${esc(pl.remove.join(', '))}</li>`);
+  const n=(o,w)=>o.add||o.remove?`<li><b>${w}:</b> ${o.add} back${o.remove?`, <span class="bloodt">${o.remove} removed</span>`:''}</li>`:'';
+  li.push(n(x.nights,'Nights History'),n(x.rooms,'Closed game rooms'),n(x.tabletop,'Table Top records'));
+  if(x.settings)li.push('<li><b>Site settings:</b> set back to the backup</li>');
+  const sk=x.skipped.length?`<p class="small" style="margin:6px 0 0;color:var(--sand)">Left out: ${esc(x.skipped.join('; '))}.</p>`:'';
+  const body=li.filter(Boolean).join('');
+  return (body?`<ul class="keys">${body}</ul>`:'<p class="muted small" style="margin:0">Nothing to change. Everything in the backup is already here.</p>')+sk};
+ const opt=(k,t,d)=>`<label class="tog"><input type="radio" name="rsmode" data-a="rs-mode" data-v="${k}" ${r.mode===k?'checked':''}><span><b>${t}</b><br><span class="muted small">${d}</span></span></label>`;
+ const cur=r.prev[r.mode], none=cur&&!cur.players.add.length&&!cur.players.stats.length&&!cur.players.update&&!cur.players.remove.length&&!cur.nights.add&&!cur.nights.remove&&!cur.rooms.add&&!cur.rooms.remove&&!cur.tabletop.add&&!cur.tabletop.remove&&!cur.settings;
+ return `<div class="card stack"><h2>Restore from Backup</h2>
+  <p class="muted" style="margin:0">File: <b style="color:var(--ink)">${esc(r.name)}</b>${r.at?`, saved ${esc(when(r.at).toLowerCase())}`:''}. Nothing has changed yet.</p>
+  ${opt('missing','Bring Back Missing (recommended)','Adds back players, nights, rooms and Table Top records that are missing now, and puts back stats for players whose stats were cleared. Anything already here is left as it is.')}
+  ${opt('all','Restore Everything','Sets everything back to exactly how it was in the backup. Players, nights and rooms added since then are removed, and stats go back to the backup’s numbers.')}
+  <div><p style="margin:0 0 4px;font-weight:600">What would change:</p>${sum(cur)}</div>
+  <ul class="keys"><li><b>Safety first:</b> before restoring, a fresh backup of how things are now is downloaded, so you can undo it.</li>
+  <li><b>Phones keep working:</b> players brought back can sign in on their old phone, and the stats widget keeps its code.</li></ul>
+  <div class="row"><button class="btn" data-a="rs-cancel">Cancel</button><button class="btn ${r.mode==='all'?'danger':'primary'}" data-a="rs-go" style="margin-left:auto" ${cur&&!none?'':'disabled'}>Restore…</button></div></div>`}
+async function saveBackup(prefix){const b=await call('backup');const blob=new Blob([JSON.stringify(b,null,1)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+ link.download=`${prefix}-${b.at.slice(0,16).replace(/[T:]/g,'-')}.json`;document.body.appendChild(link);link.click();setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove()},2000)}
+async function pickRestore(file){if(!file)return;let b;
+ try{b=JSON.parse(await file.text())}catch(e){flash('That file can’t be read. Choose a backup .json file.',true);return}
+ if(!b||b.app!=='Table Top Sabacc'||b.kind!=='backup'){flash('That file isn’t a Table Top Sabacc backup.',true);return}
+ S.rs={name:file.name,at:b.at||null,backup:b,mode:'missing',prev:{}};render();
+ try{for(const m of ['missing','all']){S.rs.prev[m]=await call('restore',{backup:b,mode:m,dry:true});render()}}catch(e){S.rs=null;render()}}
 function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>';
  return `<div class="card">${l.length?l.map(e=>`<div class="logrow"><b>${esc(e.action)}</b> <span class="muted small">${esc(when(e.at))} · ${esc(e.admin)}</span>${e.detail?`<div class="small muted">${esc(Object.entries(e.detail).filter(([k,v])=>typeof v!=='object').map(([k,v])=>k+': '+v).join(' · '))}</div>`:''}</div>`).join(''):'<p class="muted" style="margin:0">Nothing has been changed yet.</p>'}</div>`}
 
@@ -358,8 +389,16 @@ app.addEventListener('click',async e=>{
    if(el.dataset.back==='player'&&sel){sel.data=await call('player',{id:sel.id});return render()}return load('games')}
   case 'g-host':await call('game.host',{id:el.dataset.id,to:el.dataset.pid});flash('Host changed.');return load('games');
   case 'g-remove':{if(!await ask({title:`Remove ${el.dataset.n}?`,text:'They can join again with the code.',ok:'Remove',danger:true}))return;await call('game.remove',{id:el.dataset.id,pid:el.dataset.pid});flash('Removed.');return load('games')}
-  case 'backup':{const b=await call('backup');const blob=new Blob([JSON.stringify(b,null,1)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);
-   link.download=`sabacc-backup-${b.at.slice(0,10)}.json`;document.body.appendChild(link);link.click();setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove()},2000);flash('Backup downloaded.');return}
+  case 'backup':await saveBackup('sabacc-backup');flash('Backup downloaded.');return;
+  case 'rs-pick':{const f=document.getElementById('rsFile');f.value='';f.onchange=()=>pickRestore(f.files[0]);f.click();return}
+  case 'rs-mode':S.rs.mode=el.dataset.v;return render();
+  case 'rs-cancel':S.rs=null;return render();
+  case 'rs-go':{const r=S.rs,all=r.mode==='all';
+   const v=await ask({title:all?'Restore everything from this backup?':'Bring back what’s missing?',text:(all?'Everything goes back to how it was in the backup, and anything added since is removed. ':'Missing players, nights, rooms and cleared stats come back. Nothing already here is changed. ')+'A fresh backup of how things are now downloads first. Type RESTORE to confirm.',ok:'Restore',danger:all,input:'Type RESTORE'});
+   if(v==null)return;if(v.trim()!=='RESTORE'){flash('That wasn’t RESTORE in capitals, so nothing was changed.',true);return}
+   await saveBackup('sabacc-before-restore');
+   const x=await call('restore',{backup:r.backup,mode:r.mode,dry:false});
+   S.rs=null;flash(`Restored: ${x.players.add.length} players added back, ${x.players.stats.length} stats put back, ${x.nights.add} nights and ${x.rooms.add} rooms back${x.skipped.length?`, ${x.skipped.length} left out`:''}.`);S.data.players=null;return load('data')}
   case 'cl-set':{const v=el.dataset.v;if(v==='keep')delete S.clean[el.dataset.id];else S.clean[el.dataset.id]=v;return render()}
   case 'cl-all':{const v=el.dataset.v;S.clean={};if(v!=='keep')(S.data.all||[]).forEach(p=>{S.clean[p.id]=v});return render()}
   case 'cl-opt':S.cleanOpt[el.dataset.k]=el.checked;return render();

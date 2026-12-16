@@ -204,6 +204,74 @@ function createAdmin(store,E,core){
    return {ok:true};
   },
   /* ends a night left open and adds it to the Nights History, as the host's End Night would */
+  /* restore from a backup file. mode 'missing' (Bring Back Missing): adds back players, rooms, Table Top records
+     and nights that are gone, and stats that were cleared to zero; nothing already there is changed.
+     mode 'all' (Restore Everything): the server is made to match the backup exactly (newer data is lost).
+     dry: work out what would change and change nothing. Never while a game is open. */
+  async restore(req,admin){
+   if(!store.upsertRows||!store.deleteRows||!store.dumpTable)fail('Restore needs the newer server.',409);
+   const b=req.backup, T=b&&b.tables;
+   if(!b||b.app!=='Table Top Sabacc'||b.kind!=='backup'||!T||typeof T!=='object')fail('That file isn’t a Table Top Sabacc backup.');
+   const rows=t=>(Array.isArray(T[t])?T[t]:[]).filter(r=>r&&typeof r==='object');
+   const okId=r=>typeof r.id==='string'&&/^[0-9a-f-]{36}$/.test(r.id);
+   const B={profiles:rows('profiles').filter(okId),nights:rows('nights').filter(okId),sessions:rows('sessions').filter(okId),tabletop:rows('tabletop').filter(okId),
+    claims:rows('tabletop_claims').filter(r=>typeof r.hash==='string'),settings:rows('site_settings').filter(r=>typeof r.key==='string'&&r.key!=='keepalive')};
+   const mode=req.mode==='all'?'all':'missing', dry=req.dry!==false;
+   if((await store.listSessions({live:true,limit:5})).length)fail('A game or lobby is still open. Close it first (Games, Close Room), then restore.',409);
+   const cur={profiles:await store.dumpTable('profiles'),nights:await store.dumpTable('nights'),sessions:await store.dumpTable('sessions'),tabletop:await store.dumpTable('tabletop')};
+   const ids=a=>new Set(a.map(r=>r.id)), has={profiles:ids(cur.profiles),nights:ids(cur.nights),sessions:ids(cur.sessions),tabletop:ids(cur.tabletop)};
+   const refs=new Set(cur.nights.map(n=>n.ref));
+   const pName=new Map(cur.profiles.filter(p=>p.kind!=='table').map(p=>[String(p.name).toLowerCase(),p.id]));
+   const STATS=Object.keys(ZERO), zero=p=>STATS.every(k=>!Number(p[k]||0)), out={mode,dry,at:b.at||null,players:{add:[],stats:[],update:0,remove:[]},nights:{add:0,remove:0},rooms:{add:0,remove:0},tabletop:{add:0,remove:0},skipped:[],settings:false};
+   const ended=s=>Object.assign({},s,{status:'ended'});
+   if(mode==='missing'){
+    const curById=new Map(cur.profiles.map(p=>[p.id,p]));
+    const addP=[],statsP=[];
+    for(const p of B.profiles){const c=curById.get(p.id);
+     if(!c){const other=p.kind!=='table'&&pName.get(String(p.name).toLowerCase());if(other&&other!==p.id){out.skipped.push(`${p.name}: that name is now used by another player`);continue}
+      addP.push(p);if(p.kind!=='table')out.players.add.push(p.name)}
+     else if(c.kind!=='table'&&zero(c)&&!zero(p)){statsP.push(p);out.players.stats.push(p.name)}}
+    const present=new Set([...has.profiles,...addP.map(p=>p.id)]), fresh=new Set(addP.map(p=>p.id).concat(statsP.map(p=>p.id)));
+    const addN=B.nights.filter(n=>!has.nights.has(n.id)&&!refs.has(n.ref));
+    const addS=B.sessions.filter(s=>!has.sessions.has(s.id)).map(s=>Object.assign(ended(s),{host:s.host&&present.has(s.host)?s.host:null}));
+    const addT=B.tabletop.filter(t=>!has.tabletop.has(t.id)&&present.has(t.owner));
+    out.nights.add=addN.length;out.rooms.add=addS.length;out.tabletop.add=addT.length;
+    if(!dry){
+     for(const p of addP)try{await store.upsertRows('profiles',[p])}catch(e){out.skipped.push(`${p.name}: ${e&&e.message||'could not be added'}`)}
+     for(const p of statsP){const patch={};STATS.forEach(k=>patch[k]=p[k]||0);await store.updateProfile(p.id,patch)}
+     if(addS.length)await store.upsertRows('sessions',addS);
+     if(addT.length)await store.upsertRows('tabletop',addT);
+     /* a night brought back also adds its stats back to players whose stats weren't restored from the file */
+     for(const n of addN){await store.upsertRows('nights',[n]);const give=nightStats(n);
+      for(const pid in give)if(has.profiles.has(pid)&&!fresh.has(pid))await store.addStats(pid,give[pid])}
+    }
+   }else{
+    const keep=t=>new Set(B[t].map(r=>r.id));
+    const gone=(t,k)=>cur[t].filter(r=>!k.has(r.id)).map(r=>r.id);
+    const kp=keep('profiles'),kn=keep('nights'),ks=keep('sessions'),kt=keep('tabletop');
+    const rmS=gone('sessions',ks),rmN=gone('nights',kn),rmT=gone('tabletop',kt),rmP=cur.profiles.filter(p=>!kp.has(p.id));
+    out.players.remove=rmP.filter(p=>p.kind!=='table').map(p=>p.name);
+    out.players.add=B.profiles.filter(p=>!has.profiles.has(p.id)&&p.kind!=='table').map(p=>p.name);
+    out.players.update=B.profiles.filter(p=>has.profiles.has(p.id)).length;
+    out.nights.add=B.nights.filter(n=>!has.nights.has(n.id)).length;out.nights.remove=rmN.length;
+    out.rooms.add=B.sessions.filter(s=>!has.sessions.has(s.id)).length;out.rooms.remove=rmS.length;
+    out.tabletop.add=B.tabletop.filter(t=>!has.tabletop.has(t.id)).length;out.tabletop.remove=rmT.length;out.settings=B.settings.length>0;
+    if(!dry){
+     await store.deleteRows('sessions',rmS);await store.deleteRows('nights',rmN);await store.deleteRows('tabletop',rmT);
+     await store.deleteRows('profiles',rmP.map(p=>p.id));
+     await store.upsertRows('profiles',B.profiles);
+     await store.upsertRows('sessions',B.sessions.map(ended));
+     await store.upsertRows('tabletop',B.tabletop.filter(t=>kp.has(t.owner)));
+     if(store.dumpTable){const cc=(await store.dumpTable('tabletop_claims')).map(c=>c.hash);await store.deleteRows('tabletop_claims',cc,'hash')}
+     if(B.claims.length)await store.upsertRows('tabletop_claims',B.claims,'hash');
+     await store.upsertRows('nights',B.nights);
+     for(const x of B.settings)await store.setSetting(x.key,x.value);
+    }
+   }
+   if(!dry)await logIt(admin,mode==='all'?'Restored everything from a backup':'Brought back missing data from a backup',
+    {backup:b.at||null,players:out.players.add.length,stats:out.players.stats.length,removed:out.players.remove.length,nights:out.nights.add,skipped:out.skipped.length});
+   return out;
+  },
   async 'game.endnight'(req,admin){
    const s=await session(req.id);
    await core.endNight(s.id);

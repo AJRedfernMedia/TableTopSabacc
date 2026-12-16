@@ -661,6 +661,9 @@ function memoryStore(){
   /* the admin portal */
   async dumpTable(t){const m={profiles,sessions,nights,tabletop:tts};return m[t]?[...m[t].values()].map(c):t==='tabletop_claims'?[...claims.values()].map(c):t==='site_settings'?[...settings].map(([key,value])=>({key,value:c(value)})):t==='admin_log'?c(log):[]},
   async sessionsFor(pid){return [...sessions.values()].filter(s=>s.members.some(m=>m.pid===pid)).map(c)},
+  async upsertRows(t,rows,key='id'){const m={profiles,sessions,nights,tabletop:tts}[t];if(t==='tabletop_claims'){rows.forEach(r=>claims.set(r.hash,c(r)));return}
+   if(!m)throw new Error('Not a restorable table.');rows.forEach(r=>{const x=c(r);if(t==='sessions'&&typeof x.updated_at==='string')x.updated_at=Date.parse(x.updated_at)||Date.now();m.set(x.id,Object.assign(m.get(x.id)||{},x))})},
+  async deleteRows(t,keys,key='id'){if(t==='tabletop_claims'){keys.forEach(k=>claims.delete(k));return}const m={profiles,sessions,nights,tabletop:tts}[t];if(!m)throw new Error('Not a restorable table.');keys.forEach(k=>m.delete(k))},
   _notes:notes
  };
 }

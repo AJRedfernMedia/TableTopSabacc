@@ -168,5 +168,28 @@ function playNight(players,games=1){
   const c=await adm('cleanup',{remove:[t3.pid],live:true,rooms:true});
   ok('live option ends the open game, then removes',c.status===200&&c.body.ended===1&&c.body.removed===1,c.body);
   ok('the ended room is gone or ended for the other player',!(await store.getSession(room.sid||room.session.id))||(await store.getSession(room.sid||room.session.id)).status==='ended');}
+ // v0.2.27: restore from a backup
+ {for(const s of (await store.listSessions({live:true,limit:50})))await adm('game.end',{id:s.id});
+  const r1=await mk('Restore One'), r2=await mk('Restore Two');
+  await store.addStats(r1.pid,{games:4,games_won:2}); await store.addStats(r2.pid,{games:3});
+  const ajBefore=await stats(aj);
+  const bk=(await adm('backup')).body;
+  ok('restore refuses a file that is not a backup',(await adm('restore',{backup:{hello:1}})).status===400);
+  await adm('cleanup',{clear:[r1.pid],remove:[r2.pid]});
+  const dry=await adm('restore',{backup:bk,mode:'missing'});
+  ok('preview lists what would come back',dry.status===200&&dry.body.dry&&dry.body.players.add.includes('Restore Two')&&dry.body.players.stats.includes('Restore One'),dry.body);
+  ok('preview changes nothing',(await call('profile.get',{},r2)).status===401&&(await stats(r1)).games===0);
+  const go=await adm('restore',{backup:bk,mode:'missing',dry:false});
+  ok('bring back missing restores the removed player',go.status===200&&(await call('profile.get',{},r2)).status===200&&(await stats(r2)).games===3,go.body);
+  ok('bring back missing restores cleared stats',(await stats(r1)).games===4&&(await stats(r1)).gamesWon===2);
+  ok('bring back missing leaves others alone',JSON.stringify(await stats(aj))===JSON.stringify(ajBefore));
+  const extra=await mk('After Backup');
+  const all=await adm('restore',{backup:bk,mode:'all',dry:false});
+  ok('restore everything removes players added since',all.status===200&&all.body.players.remove.includes('After Backup')&&(await call('profile.get',{},extra)).status===401,all.body);
+  ok('restore everything keeps backed-up players signed in',(await call('profile.get',{},aj)).status===200&&(await call('profile.get',{},r1)).status===200);
+  const room=(await call('session.create',{settings:{},role:'player'},aj)).body;
+  ok('restore waits while a game is open',(await adm('restore',{backup:bk,mode:'missing'})).status===409);
+  await adm('game.end',{id:room.session.id});
+  ok('restore is in the admin log',(await adm('log')).body.entries.some(e=>/backup/.test(e.action)&&/Brought back|Restored/.test(e.action)));}
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

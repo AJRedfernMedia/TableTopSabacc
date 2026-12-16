@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.26. Two ways to play:
+**Current version:** v0.2.27. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -32,6 +32,7 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Share Night Recap** on the final screen draws a picture of the night (winner, standings, games, rounds, Sabaccs, biggest pot and best hand) to share through the phone's share sheet or save.
 - **Wrong codes are limited**: 5 wrong codes from one profile, or 30 from one internet connection, within 10 minutes pause code look-ups until the 10 minutes are up (`code_attempts` table, migration 006).
 - **Admin, Backup and Clear Data**: download everything as one JSON file, and choose for each player Keep, Clear Data (stats to zero, profile kept) or Remove (profile deleted), optionally with their Nights History and closed rooms. Type CLEAR to confirm.
+- **Admin, Restore from Backup** (v0.2.27): choose a backup file, see what would change, then Bring Back Missing (adds back missing players, nights, rooms and cleared stats, leaves the rest) or Restore Everything (sets everything back to the backup). A fresh backup downloads first, then type RESTORE. Waits while any game is open.
 
 ## Online play (v0.2)
 

@@ -9,6 +9,7 @@ export const db = createClient(URL, KEY, { auth: { persistSession: false, autoRe
 const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 const isId = (id: string) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id);
 type Row = Record<string, unknown>;
+const RESTORE = new Set(["profiles", "sessions", "nights", "tabletop", "tabletop_claims"]);
 
 export const store = {
   async getProfile(id: string) { return isId(id) ? must(await db.from("profiles").select("*").eq("id", id).maybeSingle()) : null; },
@@ -132,6 +133,15 @@ export const store = {
       out.push(...rows); if (rows.length < 1000) break;
     }
     return out;
+  },
+  // restore from a backup: only these tables, in chunks
+  async upsertRows(table: string, rows: Row[], key = "id") {
+    if (!RESTORE.has(table)) throw new Error("Not a restorable table.");
+    for (let i = 0; i < rows.length; i += 200) must(await db.from(table).upsert(rows.slice(i, i + 200), { onConflict: key }));
+  },
+  async deleteRows(table: string, keys: string[], key = "id") {
+    if (!RESTORE.has(table)) throw new Error("Not a restorable table.");
+    for (let i = 0; i < keys.length; i += 200) if (keys.length) must(await db.from(table).delete().in(key, keys.slice(i, i + 200)));
   },
   async sessionsFor(pid: string) {
     if (!isId(pid)) return [];

@@ -15,10 +15,17 @@ Deno.serve(async (req: Request) => {
   const cors = {
     "Access-Control-Allow-Origin": ALLOWED.includes(origin) ? origin : ALLOWED[0],
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Vary": "Origin",
   };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // GET ?op=stats.get&pid=... : read-only player stats for the Home Screen widget
+  if (req.method === "GET") {
+    const u = new URL(req.url);
+    if (u.searchParams.get("op") !== "stats.get") return new Response("Not found", { status: 404, headers: cors });
+    const out = await core.handle({ op: "stats.get", pid: u.searchParams.get("pid") || "" });
+    return new Response(JSON.stringify(out.body), { status: out.status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "max-age=300" } });
+  }
   if (req.method !== "POST") return new Response("Not found", { status: 404, headers: cors });
   let body: unknown;
   try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: "Bad request." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } }); }

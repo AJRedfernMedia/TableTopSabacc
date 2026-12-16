@@ -123,5 +123,10 @@ function playNight(players,games=1){
  ok('ended room leaves the rooms list and joins the history',!after.games.some(r=>r.id===sid2)&&!!kept);
  ok('deleting the night removes the room too',(await adm('night.delete',{id:kept.id})).status===200&&!(await store.getSession(sid2))&&(await stats(sam)).nights===nBefore);
  const pg=await core.handle({op:'ping'}); ok('keep-alive ping',pg.status===200&&!!(await store.getSettings()).keepalive);
+ // stats.get: read-only, by profile id, no key, nothing secret
+ {const g=await core.handle({op:'stats.get',pid:aj.pid}), b=g.body;
+  ok('stats.get reads stats without a key',g.status===200&&b.name==='AJ'&&JSON.stringify(b.stats)===JSON.stringify(await stats(aj)),b);
+  ok('stats.get gives no key or hash',!JSON.stringify(b).includes(aj.key)&&!('secret_hash' in b)&&!('pid' in b));
+  ok('stats.get unknown player',(await core.handle({op:'stats.get',pid:'nope'})).status===404);}
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

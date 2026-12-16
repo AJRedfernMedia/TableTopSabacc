@@ -218,6 +218,12 @@ function createCore(store,E,opts={}){
    return {pid:p.id,key,profile:pubProfile(p)};
   },
   async 'profile.get'(req,me){return {profile:pubProfile(me)}},
+  /* read-only stats for a Home Screen widget: by profile id, no key, no secrets; table identities have none */
+  async 'stats.get'(req){
+   const p=typeof req.pid==='string'?await store.getProfile(req.pid):null;
+   if(!p||p.kind==='table')fail('That player was not found.',404,'gone');
+   const x=pubProfile(p); return {name:x.name,colour:x.colour,stats:x.stats};
+  },
   async 'profile.move'(req,me){
    const code=randStr(MOVE_ALPHA,8);
    await store.updateProfile(me.id,{move_hash:await sha(code),move_expires:new Date(now()+MOVE_MS).toISOString()});
@@ -539,7 +545,7 @@ function createCore(store,E,opts={}){
   const t=await store.getTabletop(c.game); if(!t)fail('That game was not found.',404,'gone');
   return {t,c};
  }
- const OPEN=new Set(['profile.save','profile.redeem','site.get','ping']);
+ const OPEN=new Set(['profile.save','profile.redeem','site.get','ping','stats.get']);
 
  /* for the admin portal: end a night left open, exactly as the host's End Night would
     (a game in progress is stopped and its buy-ins returned), count the stats and keep the night */

@@ -171,16 +171,20 @@ function createAdmin(store,E,core){
    const cp=[],rp=[];
    for(const i of clear)cp.push(await player(i));
    for(const i of remove)rp.push(await player(i));
-   const busy=[];for(const p of cp.concat(rp))if(await inLiveGame(p.id))busy.push(p.name);
-   if(busy.length)fail(`${busy.join(', ')} ${busy.length===1?'is':'are'} in a game that is still open. End it first.`,409);
-   const all=cp.concat(rp), done={cleared:0,removed:0,nights:0,rooms:0};
+   const all=cp.concat(rp), done={cleared:0,removed:0,nights:0,rooms:0,ended:0};
+   /* live: first close every game still open that any of them is in (as Close Room does: no night is saved) */
+   if(req.live){const seen=new Set();
+    for(const p of all)for(const s0 of await store.listSessions({live:true,member:p.id,limit:50})){if(seen.has(s0.id))continue;seen.add(s0.id);
+     const s=await store.getSession(s0.id);if(s&&live(s)){await bump(s,{status:'ended'});done.ended++}}}
+   const busy=[];for(const p of all)if(await inLiveGame(p.id))busy.push(p.name);
+   if(busy.length)fail(`${busy.join(', ')} ${busy.length===1?'is':'are'} in a game that is still open. Tick “Also end their open games”, or end it first.`,409);
    if(req.nights&&store.nightsFor){const seen=new Set();
     for(const p of all)for(const n of await store.nightsFor(p.id,1000)){if(seen.has(n.id))continue;seen.add(n.id);await dropNight(n);done.nights++}}
    if(req.rooms&&store.sessionsFor&&store.deleteSession){const seen=new Set();
     for(const p of all)for(const s of await store.sessionsFor(p.id)){if(seen.has(s.id)||s.status!=='ended')continue;seen.add(s.id);await store.deleteSession(s.id);done.rooms++}}
    for(const p of cp){await store.updateProfile(p.id,ZERO);done.cleared++}
    for(const p of rp){await store.deleteProfile(p.id);done.removed++}
-   await logIt(admin,'Cleared data',{cleared:cp.map(p=>p.name).join(', ')||null,removed:rp.map(p=>p.name).join(', ')||null,nights:done.nights,rooms:done.rooms});
+   await logIt(admin,'Cleared data',{cleared:cp.map(p=>p.name).join(', ')||null,removed:rp.map(p=>p.name).join(', ')||null,ended:done.ended,nights:done.nights,rooms:done.rooms});
    return done;
   },
 

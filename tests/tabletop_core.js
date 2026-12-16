@@ -160,5 +160,13 @@ function playNight(players,games=1){
   ok('removed player is gone',(await call('profile.get',{},t2)).status===401);
   ok('players left on Keep are not touched',JSON.stringify(await stats(aj))===JSON.stringify(ajBefore));
   const log=(await adm('log')).body.entries; ok('cleanup is in the admin log',log.some(e=>e.action==='Cleared data'));}
+ {// v0.2.26: ending their open games
+  const t3=await mk('Test Three'), t4=await mk('Test Four');
+  const room=(await call('session.create',{settings:{},role:'player'},t3)).body;
+  await call('session.join',{code:room.session.code,role:'player'},t4);
+  ok('open game blocks cleanup without the option',(await adm('cleanup',{remove:[t3.pid]})).status===409);
+  const c=await adm('cleanup',{remove:[t3.pid],live:true,rooms:true});
+  ok('live option ends the open game, then removes',c.status===200&&c.body.ended===1&&c.body.removed===1,c.body);
+  ok('the ended room is gone or ended for the other player',!(await store.getSession(room.sid||room.session.id))||(await store.getSession(room.sid||room.session.id)).status==='ended');}
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

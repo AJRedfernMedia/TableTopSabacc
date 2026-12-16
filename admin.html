@@ -147,7 +147,7 @@ function deepStats(d){
 const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
  if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400)return Math.round(s/86400)+' days ago';
  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false,clean:{},cleanOpt:{nights:true,rooms:true}};
+const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false,clean:{},cleanOpt:{live:true,nights:true,rooms:true}};
 
 function flash(text,err){const m=document.createElement('div');m.className='msg'+(err?' err':'');m.textContent=text;document.body.appendChild(m);setTimeout(()=>m.remove(),err?5000:3000)}
 function ask({title,text,ok,danger,input,value}){
@@ -292,6 +292,7 @@ function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
   <li><b class="sandt">Clear Data:</b> stats go back to zero. The profile stays, so their phone and stats widget keep working.</li>
   <li><b class="bloodt">Remove:</b> the profile is deleted for good. Their phone will need to set up a new one.</li></ul>
   ${list?(list.length?`<div class="row small"><span class="muted">Set all to:</span><button class="btn sm" data-a="cl-all" data-v="keep">Keep</button><button class="btn sm" data-a="cl-all" data-v="clear">Clear Data</button></div><table>${rows}</table>`:'<p class="muted">No players yet.</p>'):'<p class="muted">Loading…</p>'}
+  <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="live" ${o.live?'checked':''}><span><b>Also end their open games.</b><br><span class="muted small">Closes any lobby or game still running that a chosen player is in, for everyone in it, without saving a night.</span></span></label>
   <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="nights" ${o.nights?'checked':''}><span><b>Also delete their Nights History.</b><br><span class="muted small">Any night a chosen player was in is removed for everyone in it, and taken off everyone’s stats.</span></span></label>
   <label class="tog"><input type="checkbox" data-a="cl-opt" data-k="rooms" ${o.rooms?'checked':''}><span><b>Also delete their closed game rooms.</b><br><span class="muted small">Tidies up finished online rooms. Stats are not affected.</span></span></label>
   <div class="row"><span class="muted small">${nClear} to clear, ${nRemove} to remove</span><button class="btn danger" data-a="cl-go" style="margin-left:auto" ${nClear+nRemove?'':'disabled'}>Clear Data…</button></div></div>
@@ -363,12 +364,12 @@ app.addEventListener('click',async e=>{
   case 'cl-all':{const v=el.dataset.v;S.clean={};if(v!=='keep')(S.data.all||[]).forEach(p=>{S.clean[p.id]=v});return render()}
   case 'cl-opt':S.cleanOpt[el.dataset.k]=el.checked;return render();
   case 'cl-go':{const all=S.data.all||[],nm=k=>all.filter(p=>S.clean[p.id]===k).map(p=>p.name);const cl=nm('clear'),rm=nm('remove');if(!cl.length&&!rm.length)return;
-   const text=[cl.length?`Stats set to zero: ${cl.join(', ')}.`:'',rm.length?`Profiles deleted for good: ${rm.join(', ')}.`:'',S.cleanOpt.nights?'Their nights are deleted from the Nights History for everyone in them.':'',S.cleanOpt.rooms?'Their closed game rooms are deleted.':'','This can’t be undone, so download a backup first if you might want it back. Type CLEAR to confirm.'].filter(Boolean).join(' ');
+   const text=[cl.length?`Stats set to zero: ${cl.join(', ')}.`:'',rm.length?`Profiles deleted for good: ${rm.join(', ')}.`:'',S.cleanOpt.live?'Any open game they are in is closed for everyone in it.':'',S.cleanOpt.nights?'Their nights are deleted from the Nights History for everyone in them.':'',S.cleanOpt.rooms?'Their closed game rooms are deleted.':'','This can’t be undone, so download a backup first if you might want it back. Type CLEAR to confirm.'].filter(Boolean).join(' ');
    const v=await ask({title:'Clear this data?',text,ok:'Clear Data',danger:true,input:'Type CLEAR'});
    if(v==null)return;if(v.trim()!=='CLEAR'){flash('That wasn’t CLEAR in capitals, so nothing was changed.',true);return}
    const ids=k=>Object.keys(S.clean).filter(i=>S.clean[i]===k);
-   const r=await call('cleanup',{clear:ids('clear'),remove:ids('remove'),nights:!!S.cleanOpt.nights,rooms:!!S.cleanOpt.rooms});
-   S.clean={};flash(`Done: ${r.cleared} cleared, ${r.removed} removed, ${r.nights} nights and ${r.rooms} rooms deleted.`);S.data.players=null;return load('data')}
+   const r=await call('cleanup',{clear:ids('clear'),remove:ids('remove'),live:!!S.cleanOpt.live,nights:!!S.cleanOpt.nights,rooms:!!S.cleanOpt.rooms});
+   S.clean={};flash(`Done: ${r.cleared} cleared, ${r.removed} removed, ${r.ended||0} open games ended, ${r.nights} nights and ${r.rooms} rooms deleted.`);S.data.players=null;return load('data')}
   case 'csv':{const {rows}=await call('export');const cols=['name','games','gamesWon','rounds','roundsWon','nights','nightsWon','creditsNet','ttGames','ttGamesWon','ttNights','ttNightsWon','created','lastSeen'];
    const cell=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};   /* stops spreadsheet formulas sneaking in through names */
    const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>cell(r[c])).join(','))).join('\r\n');

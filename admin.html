@@ -24,6 +24,7 @@ a{color:var(--teal)}
 .sect{margin:0 0 14px;font-family:var(--disp);font-size:20px;color:var(--mute)}
 .menuback{position:fixed;inset:0;background:#0007;z-index:20}
 .menu{position:absolute;top:52px;right:0;z-index:21;min-width:240px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);box-shadow:0 10px 30px #0009}
+.kabar{margin-top:12px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;border:1px solid #9ad77e40;background:#9ad77e12;color:var(--mute);font-size:13.5px}.kabar b{color:#9ad77e}.kabar i{flex:none;width:8px;height:8px;border-radius:50%;background:#9ad77e;box-shadow:0 0 8px #9ad77e}
 .menu button.mi{text-align:left;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:transparent;font-weight:600;font-size:16px}
 .menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
@@ -243,12 +244,12 @@ function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Load
   ${go('games','live',`<b>${fmt(o.liveGames)}</b><span>Games Being Played</span>`,'Open the games being played')}
   ${go('games','live',`<b>${fmt(o.lobbies)}</b><span>Lobbies Waiting</span>`,'Open the lobbies waiting')}
   ${go('games','recent',`<b style="font-size:20px">${esc(when(o.lastActivity))}</b><span>Last Activity</span>`,'Open the last month of games')}
-  ${ka?`<div class="card stat"><b style="font-size:20px">Kept Awake</b><span>The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`
-   :`<div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days). ${p.keepAlive?`The automatic check last ran ${esc(when(p.keepAlive))}, so it may have stopped.`:'The automatic check hasn’t run yet.'}</span></div>`}
+  ${ka?'':`<div class="card stat ${pc}"><b>${p.daysLeft==null?'–':p.daysLeft}</b><span>Days before the free server may pause for lack of use (after ${p.days} quiet days). ${p.keepAlive?`The automatic check last ran ${esc(when(p.keepAlive))}, so it may have stopped.`:'The automatic check hasn’t run yet.'}</span></div>`}
  </div>
  <div class="card" style="margin-top:12px"><div class="row"><h2>Last 8 Weeks</h2><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-a="csv">Export Player Stats (CSV)</button><button class="btn sm" data-a="backup">Download Backup</button></span></div>
   <div class="chart">${o.weeks.map(w=>`<div class="bar" title="Week of ${esc(w.week)}: ${w.games} games, ${w.players} players"><div class="bars2"><i style="height:${100*w.games/max}%"></i><i class="p" style="height:${100*w.players/max}%"></i></div><span>${new Date(w.week).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>
-  <div class="legend"><span><i style="background:var(--teal)"></i>Games Started</span><span><i style="background:var(--sand)"></i>Different Players</span></div></div>`}
+  <div class="legend"><span><i style="background:var(--teal)"></i>Games Started</span><span><i style="background:var(--sand)"></i>Different Players</span></div></div>
+ ${ka?`<div class="kabar" role="status"><i></i><span><b>Kept awake.</b> The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`:''}`}
 function playersV(){const list=S.data.players;
  const sel=S.sel&&S.sel.kind==='player'?S.sel:null, d=sel&&sel.data;
  const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span></td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';

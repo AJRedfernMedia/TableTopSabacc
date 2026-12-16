@@ -75,10 +75,10 @@ async def main():
             # mobile admin
             await ad.evaluate("fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'ping'})})")
             await ad.set_viewport_size({"width": 390, "height": 844}); await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector(".stat")
-            try: await ad.wait_for_selector(".stat:has-text('Kept Awake')", timeout=4000); ka = 1
+            try: await ad.wait_for_selector(".kabar:has-text('Kept awake')", timeout=4000); ka = 1
             except Exception: ka = 0
             print(("PASS" if ka == 1 else "FAIL") + " keep-alive shown in admin")
-            if ka != 1: ERRORS.append("keep-alive card")
+            if ka != 1: ERRORS.append("keep-alive banner")
             await ad.screenshot(path=str(SHOTS / "8b-overview-tiles.png"))
             for label, tab, which in [("Registered Players", "Players", None), ("Games Being Played", "Games", "live"), ("Lobbies Waiting", "Games", "live"), ("Last Activity", "Games", "recent")]:
                 await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector("[data-a=go]")

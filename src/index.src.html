@@ -586,7 +586,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.39
+   Kessel Sabacc Table Tracker v0.2.40
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -600,7 +600,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.39', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.40', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -770,7 +770,7 @@ function titleV(){
   <button class="mode" data-a="go-join">${icon('v-imp','mi')}<b>Join a Game</b><span>Enter the code</span></button>
   <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
- <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Guide: How to Play, Tokens and Cards</button>
+ <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Game Guide, Tokens &amp; Cards</button>
  ${st?(st.screen==='final'?`<button class="btn results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}
  </div><p class="ver foot">${adminSeen()?`<a class="admlink" href="${ADMIN_URL}">Admin</a><br>`:''}v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
@@ -954,7 +954,7 @@ function overlays(seat){
  if(u.menu&&mode==='online')return onlineMenu(seat);
  if(u.menu){const inGame=view==='game'&&st;
   return `<div class="ov"><div class="sheet menu"><h3>Menu</h3>
-  <button class="btn" data-a="rules">Guide: How to Play, Tokens and Cards</button>
+  <button class="btn" data-a="rules">Game Guide, Tokens &amp; Cards</button>
   <button class="btn" data-a="undo" ${canUndo()?'':'disabled'}>Undo Last Action</button>
   ${inGame&&st.screen!=='final'?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
   ${inGame?'<button class="btn ghost" data-a="title">Main Menu</button>':''}

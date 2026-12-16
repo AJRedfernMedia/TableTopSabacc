@@ -12,7 +12,7 @@
 "use strict";
 const ALPHA='S123456I';                  /* Sylop, 1 to 6, Impostor */
 const MOVE_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const ONLINE_MS=30000, HOST_MS=45000, MOVE_MS=15*60000, STALE_MS=12*3600000, HISTORY=40, MAX_PLAYERS=6;
+const ONLINE_MS=30000, HOST_MS=45000, MOVE_MS=15*60000, SHARE_MS=10*60000, STALE_MS=12*3600000, HISTORY=40, MAX_PLAYERS=6;
 const LIMITS={startCredits:[100,100000],buyIn:[25,10000],chips:[1,20],tokens:[1,6]};
 const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW','STAND','HAND','ROLL','DIE','LOCK','UNLOCK']);
 const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','ROLL','DIE','LOCK','UNLOCK']);
@@ -35,6 +35,14 @@ function createCore(store,E,opts={}){
  const randStr=(alpha,n)=>Array.from({length:n},()=>alpha[randInt(alpha.length)]).join('');
  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
  const newKey=()=>{const a=new Uint8Array(32);crypto.getRandomValues(a);return hex(a)};
+ /* a device code (profile.share) carries this profile's own key, sealed with the code itself (AES-GCM),
+    so the other device becomes the same profile and the stats widget's check code stays the same */
+ const unhex=h=>new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16)));
+ async function boxKey(code){return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('share:'+code)),'AES-GCM',false,['encrypt','decrypt'])}
+ async function seal(text,code){const iv=new Uint8Array(12);crypto.getRandomValues(iv);
+  return hex(iv)+'.'+hex(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await boxKey(code),new TextEncoder().encode(text))))}
+ async function unseal(box,code){try{const [iv,ct]=String(box).split('.');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unhex(iv)},await boxKey(code),unhex(ct)))}catch(e){return null}}
  async function sha(text){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(text)))))}
 
  /* ---------- cleaning what phones send ---------- */
@@ -231,11 +239,25 @@ function createCore(store,E,opts={}){
    await store.updateProfile(me.id,{move_hash:await sha(code),move_expires:new Date(now()+MOVE_MS).toISOString()});
    return {code,expiresInMinutes:MOVE_MS/60000};
   },
+  /* "Use on Another Device": a one-time code (10 minutes) that signs another device, or Safari and the Home Screen app,
+     in as this same profile. This device stays signed in. */
+  async 'profile.share'(req,me){
+   if(me.kind==='table')fail('A Table Screen has no profile to share.');
+   const code=randStr(MOVE_ALPHA,8);
+   await store.updateProfile(me.id,{move_hash:await sha(code),move_expires:new Date(now()+SHARE_MS).toISOString(),move_box:await seal(String(req.key),code)});
+   return {code,expiresInMinutes:SHARE_MS/60000};
+  },
   async 'profile.redeem'(req){
    const code=String(req.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
    if(code.length!==8)fail('That code should be 8 letters and numbers.');
    const p=await store.findProfileByMove(await sha(code));
    if(!p||!p.move_expires||Date.parse(p.move_expires)<now())fail('That code has expired or was not recognised.',404,'gone');
+   const shared=p.move_box?await unseal(p.move_box,code):null;   /* null: an admin move code, which gives this profile a new key */
+   if(shared){
+    await store.updateProfile(p.id,{move_hash:null,move_expires:null,move_box:null});
+    if(await sha(shared)!==p.secret_hash)fail('That code is out of date. Get a new one on the other device.',404,'gone');
+    return {pid:p.id,key:shared,profile:pubProfile(p),shared:true};
+   }
    const key=newKey(); await store.updateProfile(p.id,{secret_hash:await sha(key),move_hash:null,move_expires:null});
    return {pid:p.id,key,profile:pubProfile(p)};
   },
@@ -610,7 +632,7 @@ function memoryStore(){
  return {
   subs,
   async getProfile(i){return profiles.has(i)?c(profiles.get(i)):null},
-  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null},d);profiles.set(p.id,p);return c(p)},
+  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null},d);profiles.set(p.id,p);return c(p)},
   async updateProfile(i,d){Object.assign(profiles.get(i),d)},
   async findProfileByMove(h){for(const p of profiles.values())if(p.move_hash===h)return c(p);return null},
   async findProfileByName(n){const l=String(n).toLowerCase();for(const p of profiles.values())if(p.kind!=='table'&&p.name.toLowerCase()===l)return c(p);return null},

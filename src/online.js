@@ -102,7 +102,7 @@ function startOnline(){
  if(!ONLINE_OK)return;
  api('site.get',{},'none').then(x=>{net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
  const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase(), lk=(QS.get('link')||'').toUpperCase(), cl=(QS.get('claim')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- if(mv){net.moveIn=mv;view='profile';render();return}
+ if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';render();flash('Code scanned. Tap Use Code to be that player here.');return}
  if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
  if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
  if(/^[S1-6I]{6}$/.test(j)){net.code=j;if(!net.profile){net.next='join';view='profile'}else view='join';render();return}
@@ -249,7 +249,10 @@ function profileV(){
   <div><b>${s.games}</b><span>Games</span></div><div><b>${s.gamesWon}</b><span>Games Won</span></div><div><b>${s.games?Math.round(100*s.gamesWon/s.games):0}%</b><span>Win Rate</span></div>
   <div><b>${s.roundsWon}/${s.rounds}</b><span>Rounds Won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights Won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits Overall</span></div></div>
   ${splitV(s)}`:'';
- const move=net.move?`<div class="movebox"><p class="muted">On your new phone, open the website and enter this code under Profile. It works once, for ${net.move.mins} minutes.</p><p class="mcode">${esc(net.move.code)}</p></div>`:'';
+ const move=net.move?`<div class="movebox"><div class="qr" data-qr="${esc(linkUrl('move',net.move.raw))}" aria-label="QR code for your other device"></div>
+  <p class="mcode">${esc(net.move.code)}</p><p class="muted small">Scan it with Scan QR Code on the other device, or enter the code under Profile there. It works once, for ${net.move.mins} minutes.</p></div>`:'';
+ const useCode=`<div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div>
+  <button class="btn scanbtn" data-a="scan">${icon('scan')}Scan QR Code</button>`;
  return `<div class="pane scroll page">
  <header class="who"><span class="nm">${first?'Set Up Your Profile':'Your Profile'}</span></header>
  <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
@@ -257,13 +260,14 @@ function profileV(){
  <div class="field"><span>Badge</span><div class="avs"><button class="avb ${!d.avatar?'on':''}" data-a="pf-avatar" data-v="" aria-label="Initial">${avatarIc({name:d.name||'?'},'av')}</button>${AVATARS.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(T[id].name)}">${icon(id)}</button>`).join('')}</div></div>
  <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and buzz when it’s my turn</span></label>
  <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
- ${first?`<div class="sub"><h3>Played Before on Another Phone?</h3><p class="muted">Get a move code from Profile on your old phone, then enter it here to bring your stats across.</p>
-  <div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div></div>`
+ ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
+  ${useCode}</div>`
  :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<button class="btn primary" data-a="nh-open">${icon('back','bi')}Nights History</button></div>
   <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
   <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
-  <div class="sub"><h3>Moving to a New Phone?</h3><p class="muted">Your stats are kept online. Get a one-time code to move your profile to another phone. This phone then signs out of it.</p>${move}
-  <button class="btn" data-a="pf-move">${net.move?'Get a New Code':'Get a Move Code'}</button></div>`}
+  <div class="sub"><h3>Use on Another Device</h3><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. You stay signed in here too.</p>${move}
+  <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
+  <div class="sub"><h3>Got a Code from Another Device?</h3><p class="muted">Enter or scan it to switch this device to that player.</p>${useCode}</div>`}
  </div>`;
 }
 function hostV(){
@@ -686,7 +690,7 @@ function scanned(text){
  if(/^[S1-6I]{6}$/.test(j)){net.code=j;view='join';flash('Code scanned. Check you’re joining as the right role, then tap Join.');return}
  if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
  if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
- if(mv){net.moveIn=mv;view='profile';render();return}
+ if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';render();flash('Code scanned. Tap Use Code to be that player here.');return}
  flash('That QR code isn’t a Sabacc game code.');
 }
 
@@ -736,12 +740,14 @@ function onlineHandle(a,el,seat,u){
    const nx=net.next;net.next=null;view=nx||'title';if(!nx)flash('Profile saved.');watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
- case 'pf-redeem':busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{
+ case 'pf-redeem':{const mc=String(net.moveIn||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(net.move&&mc===net.move.raw){flash('That code is for another device. Enter it there.');return false}}
+  busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{net.move=null;
    net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);
    net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
- case 'pf-move':busy(true);api('profile.move').then(r=>{net.move={code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
+ case 'pf-share':busy(true);api('profile.share').then(r=>{net.move={raw:r.code,code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;

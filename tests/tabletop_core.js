@@ -191,5 +191,22 @@ function playNight(players,games=1){
   ok('restore waits while a game is open',(await adm('restore',{backup:bk,mode:'missing'})).status===409);
   await adm('game.end',{id:room.session.id});
   ok('restore is in the admin log',(await adm('log')).body.entries.some(e=>/backup/.test(e.action)&&/Brought back|Restored/.test(e.action)));}
+ // v0.2.32: Use on Another Device. The code signs another device in as the same profile, with the same key
+ {const ks=await call('profile.save',{name:'Quinn Share',colour:E.COLOURS[1]}); if(ks.status!==200)console.log('save',ks.body); const kim={pid:ks.body.pid,key:ks.body.key}; const before=(await call('profile.get',{},kim)).body.profile;
+  const sh=await call('profile.share',{},kim); ok('share gives a code',sh.status===200&&/^[A-Z0-9]{8}$/.test(sh.body.code)&&sh.body.expiresInMinutes===10,sh.body);
+  const rd=await core.handle({op:'profile.redeem',code:sh.body.code.slice(0,4)+'-'+sh.body.code.slice(4)},{ip:'9.9.9.1'});
+  ok('redeem gives the same profile and key',rd.status===200&&rd.body.pid===kim.pid&&rd.body.key===kim.key&&rd.body.shared===true,rd.body.pid);
+  ok('the first device is still signed in',(await call('profile.get',{},kim)).status===200);
+  const again=await core.handle({op:'profile.redeem',code:sh.body.code},{ip:'9.9.9.2'});
+  ok('a device code works once',again.status===404,again.body);
+  const chk=(await core.sha('stats:'+(await store.getProfile(kim.pid)).secret_hash)).slice(0,16);
+  const w=await core.handle({op:'stats.get',pid:kim.pid,check:chk},{ip:'9.9.9.3'}); ok('the widget check code still works',w.status===200,w.body);
+  const sh2=await call('profile.share',{},kim); const m=await adm('player.code',{id:kim.pid});
+  const code2=String(m.body.code||'').replace(/[^A-Z0-9]/g,'');
+  const rd2=await core.handle({op:'profile.redeem',code:code2},{ip:'9.9.9.4'});
+  ok('an admin move code still gives a new key',rd2.status===200&&rd2.body.key!==kim.key&&!rd2.body.shared,{status:rd2.status,m:m.body});
+  const old=await call('profile.share',{},kim); ok('the old key is signed out after an admin move',old.status===401);
+  const t=await call('profile.share',{},{pid:rd2.body.pid,key:rd2.body.key}); ok('share works with the new key',t.status===200);
+  ok('share needs a signed-in profile',(await call('profile.share',{})).status===401);}
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

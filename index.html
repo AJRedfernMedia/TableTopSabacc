@@ -94,7 +94,7 @@ button:disabled{cursor:default;opacity:.38}
 .cardgrid>.wide>b{font-size:17px}
 .ranks{display:flex;flex-direction:column;gap:4px}.ranks>div{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;background:#0005}
 .ranks span b{margin-right:6px}
-.guidebtn{width:100%;margin-top:2px;gap:8px}.guidebtn svg{width:20px;height:20px;flex:none;color:var(--teal)}
+.guidebtn{width:100%;margin-top:2px;gap:8px}.btn.guidebtn{min-height:58px}.guidebtn svg{width:22px;height:22px;flex:none;color:var(--teal)}
 .btn.results{width:100%;background:var(--teal);border-color:transparent;color:#06262b;font-family:var(--disp);font-weight:800;letter-spacing:.02em}.btn.resume{width:100%;background:var(--sand);border-color:transparent;color:#151208;font-family:var(--disp);font-weight:800;letter-spacing:.02em;box-shadow:0 0 0 3px color-mix(in srgb,var(--sand) 30%,transparent)}
 .cardgrid .gpair svg{width:44px;height:44px}
 .pane.guidepage{gap:10px}
@@ -661,7 +661,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.40
+   Kessel Sabacc Table Tracker v0.2.41
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -675,7 +675,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.40', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.41', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

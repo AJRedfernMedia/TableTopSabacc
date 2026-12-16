@@ -1,4 +1,4 @@
-"""Hidden admin entry: hold the home cards for 2 s, Admin link after sign-in, gone after Sign Out. Run: python3 tests/admin_entry.py"""
+"""Hidden admin entry: hold the home cards for 5 s, Admin link after sign-in, gone after Sign Out. Run: python3 tests/admin_entry.py"""
 import asyncio, subprocess
 from playwright.async_api import async_playwright
 import pathlib
@@ -12,14 +12,14 @@ async def main():
             await pg.goto("http://localhost:8797/?api=/api"); await pg.wait_for_selector(".home .logo")
             print("admin link before:", await pg.query_selector(".admlink") is not None)
             box=await pg.locator(".home .logo").bounding_box(); x,y=box["x"]+box["width"]/2,box["y"]+box["height"]/2
-            await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(800); await pg.mouse.up(); await pg.wait_for_timeout(1700)
+            await pg.mouse.move(x,y); await pg.mouse.down(); await pg.wait_for_timeout(3000); await pg.mouse.up(); await pg.wait_for_timeout(2500)
             print("short press stays:", pg.url)
-            await pg.mouse.down(); await pg.wait_for_timeout(2300); await pg.mouse.up(); await pg.wait_for_timeout(800)
+            await pg.mouse.down(); await pg.wait_for_timeout(5400); await pg.mouse.up(); await pg.wait_for_timeout(800)
             print("long press goes to:", pg.url)
-            await pg.wait_for_selector(".stat"); await pg.click("[data-a=menu]"); await pg.screenshot(path="'+R+'/tests/shots/admin/9-admin-menu.png")
+            await pg.wait_for_selector(".stat"); await pg.click("[data-a=menu]"); await pg.screenshot(path=R+"/tests/shots/admin/9-admin-menu.png")
             await pg.click("a.mi[href='./']"); await pg.wait_for_selector(".home .logo"); print("back to tracker:", pg.url)
             await pg.goto("http://localhost:8797/?api=/api"); await pg.wait_for_selector(".home .logo"); print("admin link after sign-in:", await pg.query_selector(".admlink") is not None)
-            await pg.screenshot(path="'+R+'/tests/shots/admin/9-home-admin-link.png")
+            await pg.screenshot(path=R+"/tests/shots/admin/9-home-admin-link.png")
             await pg.click(".admlink"); await pg.wait_for_selector(".stat"); await pg.click("[data-a=menu]"); await pg.click("[data-a=signout-x]"); await pg.wait_for_timeout(500)
             await pg.goto("http://localhost:8797/?api=/api"); await pg.wait_for_selector(".home .logo")
             print("admin link after sign out:", await pg.query_selector(".admlink") is not None)

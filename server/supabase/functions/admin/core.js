@@ -73,10 +73,14 @@ function createCore(store,E,opts={}){
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
    tableTop:{games:p.tt_games||0,gamesWon:p.tt_games_won||0,rounds:p.tt_rounds||0,roundsWon:p.tt_rounds_won||0,nights:p.tt_nights||0,nightsWon:p.tt_nights_won||0,creditsNet:Number(p.tt_credits_net||0)}}});
 
+ /* a profile's main key (secret_hash, also behind the stats widget's check code) or one of the extra device keys
+    an admin device code adds (extra_hashes, newest last, at most MAX_KEYS) */
+ const MAX_KEYS=8;
+ const keyOk=(p,h)=>p.secret_hash===h||(Array.isArray(p.extra_hashes)&&p.extra_hashes.includes(h));
  async function auth(req){
   if(typeof req.pid!=='string'||typeof req.key!=='string')fail('Set up your profile first.',401,'auth');
   const p=await store.getProfile(req.pid);
-  if(!p||p.secret_hash!==await sha(req.key))fail('This phone’s profile was not recognised. Set it up again.',401,'auth');
+  if(!p||!keyOk(p,await sha(req.key)))fail('This phone’s profile was not recognised. Set it up again.',401,'auth');
   return p;
  }
  async function loadSession(sid,me){
@@ -252,13 +256,18 @@ function createCore(store,E,opts={}){
    if(code.length!==8)fail('That code should be 8 letters and numbers.');
    const p=await store.findProfileByMove(await sha(code));
    if(!p||!p.move_expires||Date.parse(p.move_expires)<now())fail('That code has expired or was not recognised.',404,'gone');
+   if(p.move_box==='add'){   /* an admin device code: this device gets a key of its own, and the player's other devices stay signed in */
+    const key=newKey(), extra=(Array.isArray(p.extra_hashes)?p.extra_hashes:[]).concat(await sha(key)).slice(-MAX_KEYS);
+    await store.updateProfile(p.id,{extra_hashes:extra,move_hash:null,move_expires:null,move_box:null});
+    return {pid:p.id,key,profile:pubProfile(p),shared:true};
+   }
    const shared=p.move_box?await unseal(p.move_box,code):null;   /* null: an admin move code, which gives this profile a new key */
    if(shared){
     await store.updateProfile(p.id,{move_hash:null,move_expires:null,move_box:null});
-    if(await sha(shared)!==p.secret_hash)fail('That code is out of date. Get a new one on the other device.',404,'gone');
+    if(!keyOk(p,await sha(shared)))fail('That code is out of date. Get a new one on the other device.',404,'gone');
     return {pid:p.id,key:shared,profile:pubProfile(p),shared:true};
    }
-   const key=newKey(); await store.updateProfile(p.id,{secret_hash:await sha(key),move_hash:null,move_expires:null});
+   const key=newKey(); await store.updateProfile(p.id,{secret_hash:await sha(key),move_hash:null,move_expires:null,extra_hashes:[]});   /* every other device is signed out */
    return {pid:p.id,key,profile:pubProfile(p)};
   },
   async 'site.get'(){return site()},
@@ -632,7 +641,7 @@ function memoryStore(){
  return {
   subs,
   async getProfile(i){return profiles.has(i)?c(profiles.get(i)):null},
-  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null},d);profiles.set(p.id,p);return c(p)},
+  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null,extra_hashes:[]},d);profiles.set(p.id,p);return c(p)},
   async updateProfile(i,d){Object.assign(profiles.get(i),d)},
   async findProfileByMove(h){for(const p of profiles.values())if(p.move_hash===h)return c(p);return null},
   async findProfileByName(n){const l=String(n).toLowerCase();for(const p of profiles.values())if(p.kind!=='table'&&p.name.toLowerCase()===l)return c(p);return null},

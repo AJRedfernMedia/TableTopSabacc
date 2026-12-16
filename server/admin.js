@@ -104,9 +104,16 @@ function createAdmin(store,E,core){
   },
   async 'player.code'(req,admin){
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8);
-   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:new Date(Date.now()+60*60000).toISOString()});
+   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:new Date(Date.now()+60*60000).toISOString(),move_box:null});
    await logIt(admin,'Issued a move code',{player:p.name});
-   return {code:code.slice(0,4)+'-'+code.slice(4),minutes:60};
+   return {code:code.slice(0,4)+'-'+code.slice(4),minutes:60,kind:'move'};
+  },
+  /* a device code: adds another device for this player; their other devices stay signed in (see profile.redeem) */
+  async 'player.devicecode'(req,admin){
+   const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8);
+   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:new Date(Date.now()+60*60000).toISOString(),move_box:'add'});
+   await logIt(admin,'Issued a device code',{player:p.name});
+   return {code:code.slice(0,4)+'-'+code.slice(4),minutes:60,kind:'device'};
   },
   async 'player.rename'(req,admin){
    const p=await player(req.id), name=core.cleanName(req.name); if(!name)fail('Enter a name.');

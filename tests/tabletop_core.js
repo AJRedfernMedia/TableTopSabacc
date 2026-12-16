@@ -208,5 +208,23 @@ function playNight(players,games=1){
   const old=await call('profile.share',{},kim); ok('the old key is signed out after an admin move',old.status===401);
   const t=await call('profile.share',{},{pid:rd2.body.pid,key:rd2.body.key}); ok('share works with the new key',t.status===200);
   ok('share needs a signed-in profile',(await call('profile.share',{})).status===401);}
+ // v0.2.36: admin device code adds a device; the player's other devices and the widget check stay valid
+ {const ns=await call('profile.save',{name:'Rory Device',colour:E.COLOURS[2]}); const rory={pid:ns.body.pid,key:ns.body.key};
+  const chk0=(await core.sha('stats:'+(await store.getProfile(rory.pid)).secret_hash)).slice(0,16);
+  const dc=await adm('player.devicecode',{id:rory.pid}); ok('admin device code issued',dc.status===200&&dc.body.kind==='device',dc.body);
+  const rd=await core.handle({op:'profile.redeem',code:dc.body.code},{ip:'9.9.8.1'});
+  ok('device code signs in as the same player',rd.status===200&&rd.body.pid===rory.pid&&rd.body.key!==rory.key,rd.body.pid);
+  const dev2={pid:rory.pid,key:rd.body.key};
+  ok('the first device stays signed in',(await call('profile.get',{},rory)).status===200);
+  ok('the new device is signed in',(await call('profile.get',{},dev2)).status===200);
+  const chk1=(await core.sha('stats:'+(await store.getProfile(rory.pid)).secret_hash)).slice(0,16);
+  ok('widget check code unchanged',chk0===chk1);
+  const sh=await call('profile.share',{},dev2); const rd3=await core.handle({op:'profile.redeem',code:sh.body.code},{ip:'9.9.8.2'});
+  ok('a device code from the added device works too',rd3.status===200&&rd3.body.key===dev2.key,rd3.body);
+  ok('device code works once',(await core.handle({op:'profile.redeem',code:dc.body.code},{ip:'9.9.8.3'})).status===404);
+  const mv=await adm('player.code',{id:rory.pid}); const rd4=await core.handle({op:'profile.redeem',code:mv.body.code},{ip:'9.9.8.4'});
+  ok('move code signs every other device out',rd4.status===200&&(await call('profile.get',{},rory)).status===401&&(await call('profile.get',{},dev2)).status===401);
+  ok('the moved device works',(await call('profile.get',{},{pid:rory.pid,key:rd4.body.key})).status===200);
+  const log=await adm('log'); ok('device code in admin log',JSON.stringify(log.body).includes('Issued a device code'));}
  console.log('ERRORS',JSON.stringify(ERRORS));
 })();

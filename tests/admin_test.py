@@ -43,7 +43,7 @@ async def main():
             await ad.goto(BASE + "/admin.html?api=1"); await ad.wait_for_selector(".stat"); await ad.screenshot(path=str(SHOTS / "2-overview.png"), full_page=True)
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=players]"); await ad.wait_for_selector("[data-a=pick-player]")
             await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_selector("[data-a=p-code]")
-            await ad.click("[data-a=p-code]"); await ad.wait_for_selector(".mcode")
+            await ad.click("[data-a=p-code]"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_selector(".mcode")
             mcode = await ad.inner_text(".mcode"); await ad.screenshot(path=str(SHOTS / "3-player.png"), full_page=True)
             print("move code issued:", mcode)
             # a fresh phone redeems it

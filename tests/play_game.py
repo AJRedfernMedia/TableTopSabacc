@@ -139,6 +139,13 @@ async def main():
         # reload persistence
         await pg.reload(); await pg.wait_for_timeout(300)
         print('resume button', await pg.locator('[data-a=resume]').count())
+        # v0.2.23: a finished night offers its results, not "Resume"
+        await pg.click('[data-a=title]') if await pg.locator('[data-a=title]').count() else None
+        await pg.wait_for_timeout(200)
+        rt = await pg.locator('[data-a=resume]').first.inner_text() if await pg.locator('[data-a=resume]').count() else ''
+        print('resume label', rt)
+        if 'Results' not in rt: errs.append('finished night label')
+        await pg.screenshot(path=SHOTS+'/13-home-finished.png')
         print('ERRORS', errs)
         await b.close()
 asyncio.run(main())

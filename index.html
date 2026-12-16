@@ -82,6 +82,7 @@ button:disabled{cursor:default;opacity:.38}
 .guide svg{width:36px;height:36px;color:var(--teal);grid-row:span 2}
 .guide b{font-size:15px}.guide span{font-size:13.5px;color:var(--mute);line-height:1.3}
 .guide .x{opacity:.45}
+.rulecards>div{align-items:start;padding:10px}.rulecards svg{grid-row:span 2;align-self:start}.rulecards ol{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .gtabs{flex-wrap:wrap}.gtabs button{flex:1 1 22%;min-height:40px;padding:2px 4px;font-size:13.5px;line-height:1.1}
 .rules .sand{color:var(--sand)}.rules .blood{color:var(--blood)}
 .rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
@@ -660,7 +661,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.37
+   Kessel Sabacc Table Tracker v0.2.38
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -674,7 +675,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.37', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.38', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1116,13 +1117,16 @@ function guideV(tab,n){
    <li><b>End of the night.</b> Play as many games as you like. Whoever has the most Galactic Credits when you end the night wins.</li>
   </ol>
   <p>Tap any active effect or token during play to see what it does. Undo is in the menu if someone taps the wrong thing.</p></div>`;
- else body=`<div class="rules">
-  <p><b>Each round:</b> 3 turns. On your turn you may play one Shift Token, then Draw (1 chip into your pot) or Stand.</p>
-  <p><b>Best hands:</b> Pure Sabacc (Sylop + Sylop), Prime Sabacc (1/1), Sabacc (2’s), (3’s), (4’s), (5’s), then Cheap Sabacc (6/6). The Prime Sabacc token can make another pair Prime. Cook the Books flips this order, so Cheap Sabacc becomes the best hand. If both are played in a round, the one played last wins: Prime played last keeps its pair on top, while Cook played last flips Prime too. Non-Sabacc hands come last: smallest difference first, lower cards breaking ties.</p>
-  <p><b>Sylop</b> copies your other card. <b>Impostor:</b> roll two dice and keep one.</p>
-  <p><b>Scoring:</b> the winner takes back the chips in their pot. Everyone else loses their pot chips, plus a penalty: 1 chip for a losing Sabacc, otherwise the difference between their cards. Tied winners all take theirs back.</p>
-  <p><b>Taxes</b> from Tariffs and Audits go into the taxed player’s pot. Run out of chips and you’re out. Last player with chips wins the credits pot.</p>
-  <p><b>Night winner:</b> most Galactic Credits when you end the night.</p></div>`;
+ else body=`<div class="guide rulecards">
+  <div>${icon('back')}<b>Each Round</b><span>Three turns each. On your turn you may play one Shift Token, then Draw (1 chip into your pot) or Stand.</span></div>
+  <div>${icon('prime-sabacc')}<b>Best Hands, Strongest First</b><span><ol>
+   <li>Pure Sabacc: Sylop and Sylop</li><li>Prime Sabacc: 1 and 1</li><li>Sabacc: 2’s, then 3’s, 4’s and 5’s</li><li>Cheap Sabacc: 6 and 6</li>
+   <li>No Sabacc: smallest difference first, lower cards break ties</li></ol></span></div>
+  <div>${icon('cook-the-books')}<b>Prime Sabacc and Cook the Books</b><span>The Prime Sabacc token can make another pair Prime. Cook the Books flips the order, so Cheap Sabacc becomes the best hand. If both are played in a round, the one played last wins: Prime played last keeps its pair on top, while Cook played last flips Prime too.</span></div>
+  <div>${icon('v-sylop')}<b>Sylop and Impostor</b><span>A Sylop copies your other card. For an Impostor, roll two dice and keep one as its value.</span></div>
+  <div>${icon('refund')}<b>Scoring</b><span>The winner takes back the chips in their pot. Everyone else loses their pot chips, plus a penalty: 1 chip for a losing Sabacc, otherwise the difference between their cards. Tied winners all take theirs back.</span></div>
+  <div>${icon('general-tariff')}<b>Taxes and Going Out</b><span>Taxes from Tariffs and Audits go into the taxed player’s pot. Run out of chips and you’re out. The last player with chips wins the credits pot.</span></div>
+  <div>${icon('v-imp')}<b>Night Winner</b><span>Whoever has the most Galactic Credits when you end the night.</span></div></div>`;
  return tabs+body;
 }
 function guidePageV(){return `<div class="pane scroll page guidepage"><header class="who"><span class="nm">Guide</span></header>${guideV(ui[0].tab,null)}<div class="row"><button class="btn primary" data-a="title">Back</button></div></div>`}

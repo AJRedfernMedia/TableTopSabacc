@@ -92,7 +92,7 @@ button:disabled{cursor:default;opacity:.38}
 .ranks{display:flex;flex-direction:column;gap:4px}.ranks>div{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;background:#0005}
 .ranks span b{margin-right:6px}
 .guidebtn{width:100%;margin-top:2px;gap:8px}.guidebtn svg{width:20px;height:20px;flex:none;color:var(--teal)}
-.btn.wide{width:100%}.btn.resume{width:100%;background:var(--sand);border-color:transparent;color:#151208;font-family:var(--disp);font-weight:800;letter-spacing:.02em;box-shadow:0 0 0 3px color-mix(in srgb,var(--sand) 30%,transparent)}
+.btn.results{width:100%;background:var(--teal);border-color:transparent;color:#06262b;font-family:var(--disp);font-weight:800;letter-spacing:.02em}.btn.resume{width:100%;background:var(--sand);border-color:transparent;color:#151208;font-family:var(--disp);font-weight:800;letter-spacing:.02em;box-shadow:0 0 0 3px color-mix(in srgb,var(--sand) 30%,transparent)}
 .cardgrid .gpair svg{width:44px;height:44px}
 .pane.guidepage{gap:10px}
 .hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.1fr) 40px;gap:7px;align-items:stretch;padding-right:0!important}
@@ -580,7 +580,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.23
+   Kessel Sabacc Table Tracker v0.2.24
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -594,7 +594,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.23', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.24', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -760,7 +760,7 @@ function titleV(){
   <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
  <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Guide: Rules, Tokens and Cards</button>
- ${st?(st.screen==='final'?`<button class="btn ghost wide" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}
+ ${st?(st.screen==='final'?`<button class="btn results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}
  </div><p class="ver foot">v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
 function namesV(seat){

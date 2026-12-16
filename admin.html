@@ -78,6 +78,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
 @media(max-width:760px){.split{grid-template-columns:1fr}.hide-s{display:none}}
 .mcode{font-family:var(--disp);font-size:30px;letter-spacing:.12em;color:var(--sand)}
+.movecard{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.qrbox{width:180px;height:180px;flex:none;background:#fff;border-radius:10px;padding:6px;box-sizing:border-box}.qrbox svg{display:block;width:100%;height:100%}.movecard>div:last-child{flex:1;min-width:200px}
 .msg{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:92vw;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:#0b2a2ef5;box-shadow:0 10px 30px #000a}
 .msg.err{border-color:var(--blood);background:#2a0e12f5;color:#ffe3e5}
 .ov{position:fixed;inset:0;background:#020c10d9;display:grid;place-items:center;z-index:20;padding:16px}
@@ -255,7 +256,8 @@ function playersV(){const list=S.data.players;
  const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span></td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';
 const detail=sel&&sel.night?nightCard(sel.night):d?`<div class="card stack"><div class="row"><h2 style="color:${esc(d.player.colour)}">${esc(d.player.name)}</h2><span class="muted small" style="margin-left:auto">Joined ${esc(when(d.player.created).toLowerCase())} · last seen ${esc(when(d.player.lastSeen).toLowerCase())}</span></div>
   <div class="grid mini">${[['Games',d.player.stats.games],['Games Won',d.player.stats.gamesWon],['Rounds Won',d.player.stats.roundsWon+'/'+d.player.stats.rounds],['Nights Won',d.player.stats.nightsWon+'/'+d.player.stats.nights],['Credits Overall',(d.player.stats.creditsNet>=0?'+':'−')+fmt(Math.abs(d.player.stats.creditsNet))],['Table Top Games Won',(d.player.stats.ttGamesWon||0)+'/'+(d.player.stats.ttGames||0)]].map(([k,v])=>`<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${k}</span></div>`).join('')}</div>
-  ${sel.code?`<div class="card"><p class="small muted" style="margin:0 0 4px">Move code for ${esc(d.player.name)}. On their phone: Profile, “Played Before on Another Phone?”, enter the code. Works once, for ${sel.code.minutes} minutes.</p><p class="mcode" style="margin:0">${esc(sel.code.code)}</p></div>`:''}
+  ${sel.code?`<div class="card movecard"><div class="qrbox" data-qr="${esc(moveLink(sel.code.code))}" aria-label="QR code with ${esc(d.player.name)}’s move code"></div>
+   <div><p class="mcode" style="margin:0">${esc(sel.code.code)}</p><p class="small muted" style="margin:4px 0 0">Move code for ${esc(d.player.name)}. On their device they scan this with the camera or with Scan QR Code under Profile, or open Profile and enter the code, then tap Use Code. Works once, for ${sel.code.minutes} minutes. Any other device they use is then signed out, and a stats widget would need a new code.</p></div></div>`:''}
   <div class="acts"><button class="btn primary wide" data-a="p-code">Issue a Move Code</button><button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge Into…</button><button class="btn" data-a="p-reset">Reset Stats</button><button class="btn danger" data-a="p-delete">Delete Player</button></div>
   ${deepStats(d)}
   <h3>Online Game Rooms</h3><p class="muted small" style="margin:0">Rooms still open, or closed before the night was ended. Finished nights are in the Nights History above.</p>
@@ -337,6 +339,12 @@ async function pickRestore(file){if(!file)return;let b;
 function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>';
  return `<div class="card">${l.length?l.map(e=>`<div class="logrow"><b>${esc(e.action)}</b> <span class="muted small">${esc(when(e.at))} · ${esc(e.admin)}</span>${e.detail?`<div class="small muted">${esc(Object.entries(e.detail).filter(([k,v])=>typeof v!=='object').map(([k,v])=>k+': '+v).join(' · '))}</div>`:''}</div>`).join(''):'<p class="muted" style="margin:0">Nothing has been changed yet.</p>'}</div>`}
 
+/* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
+function moveLink(code){const u=new URL('./',location.href);u.search='';u.hash='';u.searchParams.set('move',String(code).replace(/[^A-Z0-9]/gi,''));if(DEV)u.searchParams.set('api','/api');return u.toString()}
+let qrLib=null;
+function drawQrs(){const els=[...app.querySelectorAll('[data-qr]')];if(!els.length)return;
+ qrLib=qrLib||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/qrcode.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+ qrLib.then(()=>els.forEach(el=>{try{const q=window.qrcode(0,'M');q.addData(el.dataset.qr);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}})).catch(()=>{})}
 function render(){
  if(S.stage!=='app'){app.innerHTML=authV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
  const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['settings','Site Settings'],['log','Admin Log']];
@@ -345,7 +353,7 @@ function render(){
   <a class="mi" href="./">Back to Tracker</a>
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span></h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
- <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;
+ <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;drawQrs();
 }
 
 /* ---------- forms and buttons ---------- */

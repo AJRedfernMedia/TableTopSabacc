@@ -48,6 +48,25 @@ JS = r"""
  out.push(['reveal step after turn 3', s.game.phase==='preveal']);
  out.push(['no hand entry before Reveal', reduce(s,{type:'HAND',seat:0,fam:'sand',card:2})===s]);
  s=reduce(s,{type:'REVEAL'}); out.push(['hands after Reveal', s.game.phase==='reveal'&&!!s.game.ps[0].hand]);
+ { // two Impostors: rolled one at a time (v0.2.48), and the older single roll still works
+  let t=reduce(s,{type:'HAND',seat:0,fam:'sand',card:'imp'}); t=reduce(t,{type:'HAND',seat:0,fam:'blood',card:'imp'});
+  out.push(['2 imps: blood roll waits for sand', reduce(t,{type:'ROLL',seat:0,fam:'blood',dice:[1,2]})===t]);
+  t=reduce(t,{type:'ROLL',seat:0,fam:'sand',dice:[3,5]}); let hh=t.game.ps[0].hand;
+  out.push(['2 imps: sand roll sets no values', hh.iv.sand==null&&hh.iv.blood==null&&!hh.dice2]);
+  out.push(['2 imps: no blood roll before a sand die is kept', reduce(t,{type:'ROLL',seat:0,fam:'blood',dice:[1,2]})===t]);
+  out.push(['2 imps: sand cannot be rerolled', reduce(t,{type:'ROLL',seat:0,fam:'sand',dice:[6,6]})===t]);
+  t=reduce(t,{type:'DIE',seat:0,fam:'sand',i:1}); t=reduce(t,{type:'ROLL',seat:0,fam:'blood',dice:[2,6]});
+  out.push(['2 imps: sand keeps 5', t.game.ps[0].hand.iv.sand===5]);
+  out.push(['2 imps: sand locked after blood roll', reduce(t,{type:'DIE',seat:0,fam:'sand',i:0})===t]);
+  out.push(['2 imps: not ready before blood die', !t.game.ps[0].hand.iv.blood]);
+  t=reduce(t,{type:'DIE',seat:0,fam:'blood',i:1}); hh=t.game.ps[0].hand;
+  out.push(['2 imps: blood keeps 6', hh.iv.blood===6&&evalHand(hh,t.game.fx).label==='5/6, off by 1']);
+  out.push(['2 imps: can lock', reduce(t,{type:'LOCK',seat:0})!==t]);
+  let o=reduce(s,{type:'HAND',seat:1,fam:'sand',card:'imp'}); o=reduce(o,{type:'HAND',seat:1,fam:'blood',card:'imp'}); o=reduce(o,{type:'ROLL',seat:1,dice:[4,2]});
+  out.push(['old single roll still assigns both', o.game.ps[1].hand.iv.sand===4&&o.game.ps[1].hand.iv.blood===2]);
+  let one=reduce(s,{type:'HAND',seat:1,fam:'blood',card:'imp'}); one=reduce(one,{type:'ROLL',seat:1,fam:'blood',dice:[1,4]}); one=reduce(one,{type:'DIE',seat:1,fam:'blood',i:1});
+  out.push(['one imp with fam still works', one.game.ps[1].hand.iv.blood===4]);
+ }
  for(const q of [0,1]){s=reduce(s,{type:'HAND',seat:q,fam:'sand',card:2});s=reduce(s,{type:'HAND',seat:q,fam:'blood',card:q?4:2});s=reduce(s,{type:'LOCK',seat:q})}
  s=reduce(s,{type:'NEXT'}); out.push(['round 2 dealer swaps', s.game.phase==='deal'&&s.game.dealer===0&&s.game.lead===1]);
  // v0.2: 3 to 6 players, sitting out, Prime Sabacc dice, privacy

@@ -9,7 +9,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.9';   /* the rules engine's own version: 0.2.9 keeps each game's rounds in the night record */
+const VERSION='0.2.10';   /* the rules engine's own version: 0.2.10 rolls for two Impostors one at a time */
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -212,18 +212,30 @@ function reduce(s0,a){
  case 'HAND':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
   if(!['sand','blood'].includes(a.fam)||!['sylop','imp',1,2,3,4,5,6].includes(a.card))return s0;
-  h[a.fam]=a.card; h.iv={sand:null,blood:null}; h.pk=null;
+  h[a.fam]=a.card; h.iv={sand:null,blood:null}; h.pk=null; h.pk2=null;
   if(h.sand!=='imp'&&h.blood!=='imp')h.dice=null;
-  else if(h.dice&&h.sand==='imp'&&h.blood==='imp'){h.iv.sand=h.dice[0];h.iv.blood=h.dice[1]}
+  if(h.sand!=='imp'||h.blood!=='imp')h.dice2=null;
+  else if(h.dice&&!h.split){h.iv.sand=h.dice[0];h.iv.blood=h.dice[1]}
   return s;}
  case 'ROLL':{
-  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||h.dice)return s0;
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
   const imps=['sand','blood'].filter(f=>h[f]==='imp'); if(!imps.length||g.fx.fraud)return s0;
   if(!Array.isArray(a.dice)||a.dice.length!==2||!a.dice.every(d=>d>=1&&d<=6))return s0;
-  h.dice=a.dice.slice(); if(imps.length===2){h.iv.sand=a.dice[0];h.iv.blood=a.dice[1]} return s;}
+  /* two Impostors, one at a time: roll for Sand and keep a die, then roll for Blood and keep a die.
+     A ROLL without fam is the older single roll (Sand takes the first die, Blood the second),
+     kept so pages from before v0.2.48 still work against this engine. */
+  if(a.fam&&imps.length===2){
+   if(a.fam==='sand'){if(h.dice)return s0;h.dice=a.dice.slice();h.split=true;return s}
+   if(h.dice2||!h.split||h.iv.sand==null)return s0; h.dice2=a.dice.slice(); return s}
+  if(h.dice)return s0;
+  h.dice=a.dice.slice(); if(imps.length===2){h.split=false;h.iv.sand=a.dice[0];h.iv.blood=a.dice[1]} return s;}
  case 'DIE':{
-  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!h.dice)return s0;
-  const imps=['sand','blood'].filter(f=>h[f]==='imp'); if(imps.length!==1||(a.i!==0&&a.i!==1))return s0;
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!h.dice||(a.i!==0&&a.i!==1))return s0;
+  const imps=['sand','blood'].filter(f=>h[f]==='imp');
+  if(a.fam&&imps.length===2&&h.split){
+   if(a.fam==='sand'){if(h.dice2)return s0;h.iv.sand=h.dice[a.i];h.pk=a.i;return s}
+   if(!h.dice2)return s0; h.iv.blood=h.dice2[a.i]; h.pk2=a.i; return s}
+  if(imps.length!==1)return s0;
   h.iv[imps[0]]=h.dice[a.i]; h.pk=a.i; return s;}
  case 'LOCK':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!handReady(h,g.fx))return s0;

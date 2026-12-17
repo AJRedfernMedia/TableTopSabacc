@@ -66,8 +66,16 @@ async def main():
         await pg.click(bot+'[data-a=card][data-f=blood][data-v=imp]'); await pg.screenshot(path=SHOTS+'/8a-imp.png')
         await pg.screenshot(path=SHOTS+'/8b-preroll.png'); await pg.click(bot+'[data-a=roll]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOTS+'/8c-rolling.png'); await pg.wait_for_timeout(600); await pg.screenshot(path=SHOTS+'/8d-rolled.png')
         await pg.click(bot+'[data-a=die] >> nth=0')
-        await pg.click(top+'[data-a=card][data-f=sand][data-v=sylop]')
-        await pg.click(top+'[data-a=card][data-f=blood][data-v="5"]')
+        # two Impostors: Sand roll and pick, then Blood roll and pick
+        await pg.click(top+'[data-a=card][data-f=sand][data-v=imp]')
+        await pg.click(top+'[data-a=card][data-f=blood][data-v=imp]'); await pg.screenshot(path=SHOTS+'/8e-two-imps.png')
+        await pg.click(top+'[data-a=roll][data-f=sand]'); await pg.wait_for_timeout(900)
+        await pg.click(top+'[data-a=die][data-f=sand] >> nth=0'); await pg.screenshot(path=SHOTS+'/8f-sand-kept.png')
+        if not await pg.is_disabled(top+'[data-a=lock]'): errs.append('lock enabled before blood roll')
+        await pg.click(top+'[data-a=roll][data-f=blood]'); await pg.wait_for_timeout(900)
+        await pg.click(top+'[data-a=die][data-f=blood] >> nth=1'); await pg.screenshot(path=SHOTS+'/8g-both-kept.png')
+        h2=(await pg.evaluate('window.__ks.state'))['game']['ps'][1]['hand']
+        if not (h2['iv']['sand']==h2['dice'][0] and h2['iv']['blood']==h2['dice2'][1]): errs.append('two imps values '+str(h2))
         await pg.screenshot(path=SHOTS+'/8-reveal.png')
         await pg.click(bot+'[data-a=lock]'); await pg.click(top+'[data-a=lock]')
         await pg.wait_for_timeout(500); await pg.screenshot(path=SHOTS+'/9a-splash.png')

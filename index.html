@@ -176,11 +176,11 @@ button:disabled{cursor:default;opacity:.38}
 .rhp em.gain b{color:var(--good)}.rhp em.loss b{color:#ff8a90}
 .dicebar{display:flex;align-items:center;gap:8px;padding:6px;border-radius:16px;border:1.5px solid var(--edge);background:#0006}
 .dicebar.ready{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 22%,transparent)}
-.dicebar.choose{border-color:var(--teal)}
+.dicebar.choose{border-color:var(--pc)}
 .rollbtn{flex:1;align-self:stretch;min-height:60px;border-radius:12px;border:0;background:var(--pc);color:#151208;font-family:var(--disp);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;white-space:nowrap}
 .rollbtn svg{width:32px;height:32px;flex:none}
 .rollbtn:disabled{opacity:1;background:#06262b;color:var(--mute);font-size:16px;font-weight:700}
-.dicebar.choose .rollbtn:disabled{color:var(--teal)}
+.dicebar.choose .rollbtn:disabled{color:var(--pc)}
 .dicebar.ready .rollbtn{animation:glow 1.6s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 20px color-mix(in srgb,var(--pc) 75%,transparent)}}
 .die.q{font-family:var(--disp);font-weight:800;font-size:28px;color:#e9dfc6;background:#f3ead626;border:2px dashed #f3ead680}
@@ -661,7 +661,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.48
+   Kessel Sabacc Table Tracker v0.2.49
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -675,7 +675,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.48', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.49', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1293,7 +1293,7 @@ function revealV(seat){
   const canRoll=one?!h.dice:!h.dice||(!blood&&h.pk!=null);
   const rf=one?f:h.dice?'blood':'sand';
   const txt=roll?'Rolling…':canRoll?(one?'Roll Dice':rf==='sand'?'Roll for Sand':'Roll for Blood'):pk==null?'Tap a Die':one?'Die Chosen':blood?'Both Chosen':'Die Chosen';
-  impUI=`<div class="dicebar ${canRoll&&!roll?'ready':''} ${d&&!roll&&pk==null?'choose':''}"><button class="rollbtn" data-a="roll" data-f="${rf}" ${canRoll?'':'disabled'}>${icon('v-imp')}<span>${txt}</span></button>${face(0)}${face(1)}</div>
+  impUI=`<div class="dicebar ${canRoll&&!roll?'ready':''} ${d&&!roll&&pk==null?'choose':''}" style="--pc:var(--${canRoll?rf:f})"><button class="rollbtn" data-a="roll" data-f="${rf}" ${canRoll?'':'disabled'}>${icon('v-imp')}<span>${txt}</span></button>${face(0)}${face(1)}</div>
   ${one?'':`<p class="muted">${h.pk==null?'Two Impostors: Roll for Sand and keep a die, then roll for Blood.':`Sand Impostor: ${h.iv.sand}.${h.pk2!=null?` Blood Impostor: ${h.iv.blood}.`:blood?' Now keep a die for Blood.':' Tap Roll for Blood when ready.'}`}</p>`}`;
  }
  const ready=handReady(h,fx);

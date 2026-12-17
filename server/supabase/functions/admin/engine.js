@@ -9,7 +9,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.10';   /* the rules engine's own version: 0.2.10 rolls for two Impostors one at a time */
+const VERSION='0.2.11';   /* the rules engine's own version: 0.2.11 locks the cards in before an Impostor roll */
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -211,7 +211,7 @@ function reduce(s0,a){
   g.ps[a.seat].last='stand'; advance(g); return s;}
  case 'HAND':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
-  if(!['sand','blood'].includes(a.fam)||!['sylop','imp',1,2,3,4,5,6].includes(a.card))return s0;
+  if(h.cards||!['sand','blood'].includes(a.fam)||!['sylop','imp',1,2,3,4,5,6].includes(a.card))return s0;
   h[a.fam]=a.card; h.iv={sand:null,blood:null}; h.pk=null; h.pk2=null;
   if(h.sand!=='imp'&&h.blood!=='imp')h.dice=null;
   if(h.sand!=='imp'||h.blood!=='imp')h.dice2=null;
@@ -221,6 +221,9 @@ function reduce(s0,a){
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
   const imps=['sand','blood'].filter(f=>h[f]==='imp'); if(!imps.length||g.fx.fraud)return s0;
   if(!Array.isArray(a.dice)||a.dice.length!==2||!a.dice.every(d=>d>=1&&d<=6))return s0;
+  /* v0.2.50: a ROLL with fam (from pages since v0.2.48) needs the cards locked in first (CARDS),
+     so the cards can't be changed to roll again */
+  if(a.fam&&!h.cards)return s0;
   /* two Impostors, one at a time: roll for Sand and keep a die, then roll for Blood and keep a die.
      A ROLL without fam is the older single roll (Sand takes the first die, Blood the second),
      kept so pages from before v0.2.48 still work against this engine. */
@@ -237,11 +240,17 @@ function reduce(s0,a){
    if(!h.dice2)return s0; h.iv.blood=h.dice2[a.i]; h.pk2=a.i; return s}
   if(imps.length!==1)return s0;
   h.iv[imps[0]]=h.dice[a.i]; h.pk=a.i; return s;}
+ case 'CARDS':{ /* lock in the two cards before any Impostor is rolled */
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand;
+  if(!h||h.locked||h.cards||h.sand==null||h.blood==null)return s0; h.cards=true; return s;}
+ case 'UNCARDS':{ /* change the cards again, only while nothing has been rolled */
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand;
+  if(!h||h.locked||!h.cards||h.dice)return s0; h.cards=false; return s;}
  case 'LOCK':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!handReady(h,g.fx))return s0;
   h.locked=true; if(g.order.every(i=>g.ps[i].hand.locked))score(s); return s;}
  case 'UNLOCK':{
-  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat]||!g.ps[a.seat].hand||!g.ps[a.seat].hand.locked)return s0; g.ps[a.seat].hand.locked=false; return s;}
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat]||!g.ps[a.seat].hand||!g.ps[a.seat].hand.locked||g.ps[a.seat].hand.cards)return s0; g.ps[a.seat].hand.locked=false; return s;}
  case 'NEXT':{
   if(!g||g.phase!=='reveal'||!g.results)return s0;
   if(g.over){g.phase='over';return s}
@@ -271,7 +280,8 @@ function publicView(s){
   p.pickedN=p.picked.length; p.picked=[];
   p.tokens=p.tokens.map(t=>t.used?t:{id:null,used:false});
   delete p.primeDice;
-  if(p.hand&&!g.results)p.hand={locked:!!p.hand.locked,hidden:true};
+  /* a hand whose cards are locked in (it holds an Impostor) is shown face up, rolls and all */
+  if(p.hand&&!g.results&&!p.hand.cards)p.hand={locked:!!p.hand.locked,hidden:true};
  });
  return v;
 }
@@ -284,6 +294,14 @@ function mergeView(pub,priv){
  if(priv&&v&&v.game&&v.game.ps[priv.seat]){const p=v.game.ps[priv.seat];p.picked=priv.picked;p.pickedN=priv.picked.length;p.tokens=priv.tokens;p.hand=priv.hand;if(priv.primeDice)p.primeDice=priv.primeDice}
  return v;
 }
+/* true when going back from cur to prev would take back a dice roll (an Impostor or the Prime Sabacc
+   token), which would let the player roll again; undo refuses those steps */
+function undoesRoll(prev,cur){
+ const a=cur&&cur.game,b=prev&&prev.game; if(!a||!a.ps)return false;
+ return a.ps.some((p,i)=>{const o=b&&b.ps&&b.ps[i],h=p.hand,oh=o&&o.hand;
+  if(p.primeDice&&!(o&&o.primeDice))return true;
+  return !!h&&(!!(h.dice&&!(oh&&oh.dice))||!!(h.dice2&&!(oh&&oh.dice2)))});
+}
 /* fills in the random parts of an action (used by the server, and by Table Top on one device) */
 function withRandom(s,a){
  const g=s&&s.game,b=Object.assign({},a);
@@ -294,7 +312,7 @@ function withRandom(s,a){
 }
 const api={VERSION,TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,shuffled,
  fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,
- reduce,publicView,privateView,mergeView,withRandom};
+ reduce,publicView,privateView,mergeView,withRandom,undoesRoll};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

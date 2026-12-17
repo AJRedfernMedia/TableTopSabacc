@@ -14,8 +14,8 @@ const ALPHA='S123456I';                  /* Sylop, 1 to 6, Impostor */
 const MOVE_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ONLINE_MS=30000, HOST_MS=45000, MOVE_MS=15*60000, SHARE_MS=10*60000, STALE_MS=12*3600000, HISTORY=40, MAX_PLAYERS=6;
 const LIMITS={startCredits:[100,100000],buyIn:[25,10000],chips:[1,20],tokens:[1,6]};
-const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW','STAND','HAND','ROLL','DIE','LOCK','UNLOCK']);
-const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','ROLL','DIE','LOCK','UNLOCK']);
+const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW','STAND','HAND','CARDS','UNCARDS','ROLL','DIE','LOCK','UNLOCK']);
+const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','CARDS','UNCARDS','ROLL','DIE','LOCK','UNLOCK']);
 const TABLE_WIDE=new Set(['FLIP','COIN_OK','DEALT','REVEAL','NEXT']);
 const HOST_ONLY=new Set(['NEW_GAME','END_NIGHT']);
 const SITE_DEFAULTS={announcement:{on:false,text:''},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false}};
@@ -126,7 +126,7 @@ function createCore(store,E,opts={}){
   return {session:{id:row.id,code:row.code,status:row.status,host:row.host,hostOnline:online(row.host),settings:row.settings,version:row.version},
    me:{pid:me.id,role:mem?mem.role:null,seat:mySeat,host},
    members:row.members.map(m=>({pid:m.pid,name:m.name,colour:m.colour,avatar:m.avatar,role:m.role,seat:seatOf(row,m.pid),online:online(m.pid),host:m.pid===row.host})),
-   state,absent,canUndo:host&&row.history.length>0};
+   state,absent,canUndo:host&&row.history.length>0&&!(E.undoesRoll&&E.undoesRoll(row.history[row.history.length-1],row.state))};
  }
 
  /* stats: each round, game and night is counted once, even after an undo */
@@ -407,6 +407,7 @@ function createCore(store,E,opts={}){
    const row=await mutate(req.sid,me,(next,row)=>{
     if(!isHost(row,me.id))fail('Only the host can undo.',403);
     if(!row.history.length)fail('Nothing to undo.');
+    if(E.undoesRoll&&E.undoesRoll(row.history[row.history.length-1],row.state))fail('A dice roll can’t be undone, so it can’t be rolled again.');
     next.state=row.history[row.history.length-1];next.history=row.history.slice(0,-1);
     next.status=next.state&&next.state.screen==='final'?'ended':'playing';
    });

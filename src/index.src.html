@@ -586,7 +586,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.49
+   Kessel Sabacc Table Tracker v0.2.50
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -600,7 +600,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.49', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.50', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -622,7 +622,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 
 /* ---------- 1. RULES and 2. ENGINE: src/engine.js, shared with the online server ---------- */
 /*ENGINE*/
-const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom}=SabaccEngine;
+const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom,undoesRoll}=SabaccEngine;
 const LAYOUTS={duo:[{seat:1,cls:'top'},{seat:0,cls:'bot'}]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-GB');
@@ -658,8 +658,8 @@ function dispatch(a){
  past.push(st); if(past.length>60)past.shift();
  st=n; ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
 }
-function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; st=past.pop(); ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
-const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0;
+function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(undoesRoll(past[past.length-1],st)){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
+const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0&&!undoesRoll(past[past.length-1],st);
 const TOAST_MS=3000,FX_MS=5000,fxTimers=[];
 function showToast(e){ui.forEach((u,i)=>{u.toast=e;clearTimeout(toastTimers[i]);toastTimers[i]=setTimeout(()=>{u.toast=null;render()},TOAST_MS)})}
 
@@ -761,7 +761,7 @@ function guideV(tab,n){
    <i class="rx"><b>Example:</b> You hold Sand 2 and Blood 5. You draw a Blood 2, throw away the Blood 5, and now have a Sabacc.</i></span></div>
   <div>${icon('v-imp')}<b>5. The Reveal</b><span>After everyone’s third turn, all players show their cards and enter them in the tracker.
    <i class="rx"><b>Sylop:</b> Copies your other card. Sylop with a 4 counts as a pair of 4’s.</i>
-   <i class="rx"><b>Impostor:</b> Roll two dice and keep the one you want as the card’s value. With two Impostors, roll for each one separately: Sand first, then Blood.</i>
+   <i class="rx"><b>Impostor:</b> Roll two dice and keep the one you want as the card’s value. With two Impostors, roll for each one separately: Sand first, then Blood. Lock in your cards before rolling, and a roll can’t be undone.</i>
    <i class="rx"><b>The winner:</b> The best hand wins the round (see Best Hands).</i></span></div>
   <div>${icon('prime-sabacc')}<b>6. Best Hands, Strongest First</b><span><ol>
    <li>Pure Sabacc: Sylop and Sylop</li><li>Prime Sabacc: 1 and 1</li><li>Sabacc: 2’s, then 3’s, 4’s and 5’s</li><li>Cheap Sabacc: 6 and 6</li>
@@ -896,18 +896,19 @@ function revealV(seat){
  const g=st.game,me=g.ps[seat];
  if(g.results)return resultsV(seat);
  const h=me.hand,fx=g.fx;
- const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked in':'Choosing')).join(''));
+ const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked in':g.ps[i].hand&&g.ps[i].hand.cards?'Rolling':'Choosing')).join(''));
  const fxi=fxIcons(fx);
  const top=fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked in':'Choosing',h.locked?'var(--good)':'var(--ink)');
  const head=stageHeader(seat,`Game ${g.no} · Round ${g.round}`,'Reveal',obJoin(top,side));
  if(!h)return `<div class="pane">${head}<div class="grow ctr"><p class="muted">You sat this round out.</p></div></div>`;
  if(h.locked){const wait=g.order.filter(i=>!(g.ps[i].hand&&g.ps[i].hand.locked));
-  return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(evalHand(h,fx).label)}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}.</p></div><button class="btn ghost" data-a="unlock">Edit My Hand</button></div>`}
+  return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(evalHand(h,fx).label)}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}.</p></div>${h.cards?'':'<button class="btn ghost" data-a="unlock">Edit My Hand</button>'}</div>`}
  const opts=['sylop',1,2,3,4,5,6,'imp'];
- const fam=f=>`<div class="fam ${f}"><span>${f==='sand'?'Sand':'Blood'}</span><div class="seg">${opts.map(o=>`<button data-a="card" data-f="${f}" data-v="${o}" class="${h[f]===o?'on':''}" aria-label="${o==='imp'?'Impostor':o==='sylop'?'Sylop':o}">${icon('v-'+o)}</button>`).join('')}</div></div>`;
+ const fam=f=>`<div class="fam ${f}"><span>${f==='sand'?'Sand':'Blood'}</span><div class="seg">${opts.map(o=>`<button data-a="card" data-f="${f}" data-v="${o}" class="${h[f]===o?'on':''}" ${h.cards?'disabled':''} aria-label="${o==='imp'?'Impostor':o==='sylop'?'Sylop':o}">${icon('v-'+o)}</button>`).join('')}</div></div>`;
  const imps=['sand','blood'].filter(f=>h[f]==='imp');
  let impUI='';
  if(imps.length&&fx.fraud)impUI='<p class="muted">Major Fraud is active, so every Impostor is worth 6.</p>';
+ else if(imps.length&&!h.cards)impUI=`<p class="muted">${imps.length===2?'Two Impostors':'An Impostor'}: Lock in your cards first, then roll. Rolls can’t be undone.</p>`;
  else if(imps.length){
   const roll=tumbling(seat), one=imps.length===1;
   /* two Impostors are rolled one at a time: Sand first, then Blood */
@@ -919,12 +920,12 @@ function revealV(seat){
   const rf=one?f:h.dice?'blood':'sand';
   const txt=roll?'Rolling…':canRoll?(one?'Roll Dice':rf==='sand'?'Roll for Sand':'Roll for Blood'):pk==null?'Tap a Die':one?'Die Chosen':blood?'Both Chosen':'Die Chosen';
   impUI=`<div class="dicebar ${canRoll&&!roll?'ready':''} ${d&&!roll&&pk==null?'choose':''}" style="--pc:var(--${canRoll?rf:f})"><button class="rollbtn" data-a="roll" data-f="${rf}" ${canRoll?'':'disabled'}>${icon('v-imp')}<span>${txt}</span></button>${face(0)}${face(1)}</div>
-  ${one?'':`<p class="muted">${h.pk==null?'Two Impostors: Roll for Sand and keep a die, then roll for Blood.':`Sand Impostor: ${h.iv.sand}.${h.pk2!=null?` Blood Impostor: ${h.iv.blood}.`:blood?' Now keep a die for Blood.':' Tap Roll for Blood when ready.'}`}</p>`}`;
+  ${!h.dice?`<p class="muted">Cards locked in. <button class="lnk" data-a="uncards">Change Cards</button></p>`:one?'':`<p class="muted">${h.pk==null?'Two Impostors: Roll for Sand and keep a die, then roll for Blood.':`Sand Impostor: ${h.iv.sand}.${h.pk2!=null?` Blood Impostor: ${h.iv.blood}.`:blood?' Now keep a die for Blood.':' Tap Roll for Blood when ready.'}`}</p>`}`;
  }
- const ready=handReady(h,fx);
+ const ready=handReady(h,fx), needCards=imps.length&&!fx.fraud&&!h.cards;
  return `<div class="pane rv">${head}<div class="grow">${fam('sand')}${fam('blood')}${impUI}</div>
- <div class="lockrow"><p class="hand">${ready&&!tumbling(seat)?handIcons(h)+esc(evalHand(h,fx).label):h.sand!=null&&h.blood!=null?(imps.length===2&&!fx.fraud?(!h.dice?'Roll for Sand':h.pk==null?'Choose a Sand die':!h.dice2?'Roll for Blood':'Choose a Blood die'):h.dice?'Choose a die':'Roll for your Impostor'):'Pick both cards'}</p>
- <button class="btn primary" data-a="lock" ${ready&&!tumbling(seat)?'':'disabled'}>Lock In Hand</button></div></div>`;
+ <div class="lockrow"><p class="hand">${needCards?(h.sand!=null&&h.blood!=null?'Lock in to roll':'Pick both cards'):ready&&!tumbling(seat)?handIcons(h)+esc(evalHand(h,fx).label):h.sand!=null&&h.blood!=null?(imps.length===2&&!fx.fraud?(!h.dice?'Roll for Sand':h.pk==null?'Choose a Sand die':!h.dice2?'Roll for Blood':'Choose a Blood die'):h.dice?'Choose a die':'Roll for your Impostor'):'Pick both cards'}</p>
+ ${needCards?`<button class="btn primary" data-a="cards" ${h.sand!=null&&h.blood!=null?'':'disabled'}>Lock In Cards</button>`:`<button class="btn primary" data-a="lock" ${ready&&!tumbling(seat)?'':'disabled'}>Lock In Hand</button>`}</div></div>`;
 }
 function resultsV(seat){
  const g=st.game,R=g.results;
@@ -1226,6 +1227,8 @@ function handle(el,seat){
  case 'draw':dispatch({type:'DRAW',seat});return;
  case 'stand':dispatch({type:'STAND',seat});return;
  case 'card':{const v=el.dataset.v;dispatch({type:'HAND',seat,fam:el.dataset.f,card:/^\d$/.test(v)?+v:v});return}
+ case 'cards':dispatch({type:'CARDS',seat});return;
+ case 'uncards':dispatch({type:'UNCARDS',seat});return;
  case 'roll':if(dispatch({type:'ROLL',seat,fam:el.dataset.f}))tumble(seat);return;
  case 'die':dispatch({type:'DIE',seat,fam:el.dataset.f,i:+el.dataset.i});return;
  case 'lock':dispatch({type:'LOCK',seat});return;
@@ -1256,7 +1259,7 @@ app.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.nam
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)},60));
 let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
-window.__ks={reduce,evalHand,rankKey,dispatch,get state(){return st},get net(){return net},get tt(){return tt}};
+window.__ks={reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt}};
 render();
 startOnline();
 }

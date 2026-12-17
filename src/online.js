@@ -508,13 +508,18 @@ function statusOf(i){
   case 'play':return activeOf(g)===i?'Playing now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
   case 'preveal':return q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Done';
   case 'reveal':if(g.results){const r=g.results.rows.find(x=>x.i===i);return r?(r.win?'Won the round':'Lost the round'):''}
-   return q.hand&&q.hand.locked?'Locked in':'Choosing hand';
+   return q.hand&&q.hand.locked?'Locked in':q.hand&&q.hand.cards?'Rolling for Impostor':'Choosing hand';
   default:return '';
  }
 }
 /* an offline player who is holding the table up: their pick, their turn, or their hand */
 function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;
  return (g.phase==='pick'&&!q.ready)||(g.phase==='play'&&activeOf(g)===i)||(g.phase==='reveal'&&!g.results&&!!q.hand&&!q.hand.locked)}
+/* a hand locked in for an Impostor roll is face up: its cards, then each Impostor's value as it is chosen */
+function impLine(q){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
+ const fam=f=>f==='sand'?'Sand':'Blood';
+ const txt=handReady(h,g.fx)?evalHand(h,g.fx).label:['sand','blood'].filter(f=>h[f]==='imp').map(f=>`${fam(f)} Impostor: ${h.iv&&h.iv[f]!=null?h.iv[f]:'rolling'}`).join(' · ');
+ return `<span class="h">${handIcons(h)}${esc(txt)}</span>`}
 function seatCard(i,big){
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, me=net.view.me.seat===i;
@@ -528,7 +533,7 @@ function seatCard(i,big){
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
- ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>`:''}
+ ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:impLine(q)}</div>`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
  ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
@@ -585,7 +590,7 @@ function tableSeat(i){
   <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
   <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
  </div>
- <div class="tcb"><span class="sctk">${toks}</span></div>
+ <div class="tcb">${impLine(q)||`<span class="sctk">${toks}</span>`}</div>
  ${dealt?'<button class="btn sdealt" data-a="dealt">Dealt</button>':''}${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
 </div>`;
 }

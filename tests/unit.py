@@ -50,8 +50,14 @@ JS = r"""
  s=reduce(s,{type:'REVEAL'}); out.push(['hands after Reveal', s.game.phase==='reveal'&&!!s.game.ps[0].hand]);
  { // two Impostors: rolled one at a time (v0.2.48), and the older single roll still works
   let t=reduce(s,{type:'HAND',seat:0,fam:'sand',card:'imp'}); t=reduce(t,{type:'HAND',seat:0,fam:'blood',card:'imp'});
+  out.push(['no roll before the cards are locked in', reduce(t,{type:'ROLL',seat:0,fam:'sand',dice:[1,2]})===t]);
+  t=reduce(t,{type:'CARDS',seat:0});
+  out.push(['cards locked: no card changes', reduce(t,{type:'HAND',seat:0,fam:'sand',card:3})===t]);
+  const un=reduce(t,{type:'UNCARDS',seat:0}); out.push(['cards can be changed before rolling', un!==t&&!un.game.ps[0].hand.cards]);
   out.push(['2 imps: blood roll waits for sand', reduce(t,{type:'ROLL',seat:0,fam:'blood',dice:[1,2]})===t]);
-  t=reduce(t,{type:'ROLL',seat:0,fam:'sand',dice:[3,5]}); let hh=t.game.ps[0].hand;
+  const before=t; t=reduce(t,{type:'ROLL',seat:0,fam:'sand',dice:[3,5]}); let hh=t.game.ps[0].hand;
+  out.push(['undo refuses a roll', window.__ks.undoesRoll(before,t)&&!window.__ks.undoesRoll(t,reduce(t,{type:'DIE',seat:0,fam:'sand',i:0}))]);
+  out.push(['no change of cards after a roll', reduce(t,{type:'UNCARDS',seat:0})===t]);
   out.push(['2 imps: sand roll sets no values', hh.iv.sand==null&&hh.iv.blood==null&&!hh.dice2]);
   out.push(['2 imps: no blood roll before a sand die is kept', reduce(t,{type:'ROLL',seat:0,fam:'blood',dice:[1,2]})===t]);
   out.push(['2 imps: sand cannot be rerolled', reduce(t,{type:'ROLL',seat:0,fam:'sand',dice:[6,6]})===t]);
@@ -61,10 +67,12 @@ JS = r"""
   out.push(['2 imps: not ready before blood die', !t.game.ps[0].hand.iv.blood]);
   t=reduce(t,{type:'DIE',seat:0,fam:'blood',i:1}); hh=t.game.ps[0].hand;
   out.push(['2 imps: blood keeps 6', hh.iv.blood===6&&evalHand(hh,t.game.fx).label==='5/6, off by 1']);
-  out.push(['2 imps: can lock', reduce(t,{type:'LOCK',seat:0})!==t]);
+  const lk=reduce(t,{type:'LOCK',seat:0}); out.push(['2 imps: can lock', lk!==t]);
+  out.push(['no Edit My Hand after a roll', reduce(lk,{type:'UNLOCK',seat:0})===lk]);
+  const pv=window.__ks.publicView(t); out.push(['cards-locked hand is face up', pv.game.ps[0].hand.sand==='imp'&&pv.game.ps[0].hand.iv.sand===5&&pv.game.ps[1].hand.hidden]);
   let o=reduce(s,{type:'HAND',seat:1,fam:'sand',card:'imp'}); o=reduce(o,{type:'HAND',seat:1,fam:'blood',card:'imp'}); o=reduce(o,{type:'ROLL',seat:1,dice:[4,2]});
   out.push(['old single roll still assigns both', o.game.ps[1].hand.iv.sand===4&&o.game.ps[1].hand.iv.blood===2]);
-  let one=reduce(s,{type:'HAND',seat:1,fam:'blood',card:'imp'}); one=reduce(one,{type:'ROLL',seat:1,fam:'blood',dice:[1,4]}); one=reduce(one,{type:'DIE',seat:1,fam:'blood',i:1});
+  let one=reduce(s,{type:'HAND',seat:1,fam:'blood',card:'imp'}); one=reduce(one,{type:'HAND',seat:1,fam:'sand',card:4}); one=reduce(one,{type:'CARDS',seat:1}); one=reduce(one,{type:'ROLL',seat:1,fam:'blood',dice:[1,4]}); one=reduce(one,{type:'DIE',seat:1,fam:'blood',i:1});
   out.push(['one imp with fam still works', one.game.ps[1].hand.iv.blood===4]);
  }
  for(const q of [0,1]){s=reduce(s,{type:'HAND',seat:q,fam:'sand',card:2});s=reduce(s,{type:'HAND',seat:q,fam:'blood',card:q?4:2});s=reduce(s,{type:'LOCK',seat:q})}

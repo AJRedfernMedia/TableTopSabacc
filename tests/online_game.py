@@ -139,7 +139,10 @@ async def main():
                 pg = seat_page[s]; h = hands[s]
                 for fam, c in zip(("sand", "blood"), h): await pg.click(f"[data-a=card][data-f={fam}][data-v='{c}']")
                 if "imp" in h and not (await state(pg))["game"]["fx"]["fraud"]:
+                    await pg.click("[data-a=cards]"); await settle(pages); await shot(table, "12b-table-imp-cards")
+                    if not await table.locator(".seatc .h").count(): ERRORS.append("table view does not show the Impostor hand")
                     await pg.click("[data-a=roll]"); await pg.wait_for_timeout(1000); await pg.click("[data-a=die] >> nth=0")
+                    await settle(pages); await shot(table, "12c-table-imp-chosen")
                 if s == min(x for x in range(N) if x != away): await shot(pg, "12-reveal")
                 try: await pg.click("[data-a=lock]", timeout=6000)
                 except Exception:
@@ -154,6 +157,7 @@ async def main():
             h = hands[away]
             for fam, c in zip(("sand", "blood"), h): await host.click(f"[data-a=card][data-f={fam}][data-v='{c}']"); await host.wait_for_timeout(400)
             if "imp" in h and not (await state(host))["game"]["fx"]["fraud"]:
+                await host.click("[data-a=cards]"); await host.wait_for_timeout(400)
                 await host.click("[data-a=roll]"); await host.wait_for_timeout(1000); await host.click("[data-a=die] >> nth=1")
             await host.click("[data-a=lock]"); await asyncio.sleep(0.9)
             for s in range(N):

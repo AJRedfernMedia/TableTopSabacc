@@ -83,7 +83,9 @@ async def main():
             leak = [q["picked"] for i, q in enumerate(v1["game"]["ps"]) if i != 1 and q["picked"]]
             print("picks leaked to seat 1:", leak)
             await shot(seat_page[0], "5-pick")
-            for s, pg in seat_page.items(): await pg.click("[data-a=ready]"); await pg.wait_for_timeout(200)
+            await seat_page[0].click("[data-a=ready]"); await seat_page[0].wait_for_timeout(400); await shot(seat_page[0], "5b-locked-in")
+            for s, pg in seat_page.items():
+                if s != 0: await pg.click("[data-a=ready]"); await pg.wait_for_timeout(200)
             await settle(pages)
             await shot(table, "6-table-coin")
             await seat_page[1].click("[data-a=flip]"); await settle(pages, 2200)
@@ -140,9 +142,12 @@ async def main():
                 for fam, c in zip(("sand", "blood"), h): await pg.click(f"[data-a=card][data-f={fam}][data-v='{c}']")
                 if "imp" in h and not (await state(pg))["game"]["fx"]["fraud"]:
                     await pg.click("[data-a=cards]"); await settle(pages); await shot(table, "12b-table-imp-cards")
-                    if not await table.locator(".seatc .h").count(): ERRORS.append("table view does not show the Impostor hand")
+                    if not await table.locator(".seatc .rvc").count(): ERRORS.append("table view does not show the Impostor hand")
                     await pg.click("[data-a=roll]"); await pg.wait_for_timeout(1000); await pg.click("[data-a=die] >> nth=0")
                     await settle(pages); await shot(table, "12c-table-imp-chosen")
+                    o = seat_page[0]
+                    await o.click("[data-a=view-tab][data-t=table]"); await o.wait_for_timeout(400); await shot(o, "12d-phone-table-tab")
+                    await o.click("[data-a=view-tab][data-t=me]"); await o.wait_for_timeout(300)
                 if s == min(x for x in range(N) if x != away): await shot(pg, "12-reveal")
                 try: await pg.click("[data-a=lock]", timeout=6000)
                 except Exception:

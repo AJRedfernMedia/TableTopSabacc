@@ -459,6 +459,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .scp i{flex:none;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6 0 18%,transparent 20%),var(--oc)}.scp em{font-style:normal;font-family:var(--disp);color:var(--oc);font-size:12px}
 .sctk{display:inline-flex;gap:2px;margin-left:auto}.sctk .mb{width:11px;height:14px;color:var(--oc)}.sctk .mu{width:14px;height:14px;color:var(--teal);opacity:.55}
 .scx{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--mute)}.scx .h{font-family:var(--disp);font-weight:700;color:var(--ink)}.scx .hi svg{width:18px;height:18px}
+.rvc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;width:100%}.rvc>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;background:#0005;border:1px solid color-mix(in srgb,var(--fc) 45%,transparent)}.rvc .fl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fc);font-weight:700}.rvc svg{width:40px;height:40px;color:var(--fc)}.rvc .fv{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--ink);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}.rvc .fv svg{width:22px;height:22px}.rvc .fv.wait{color:var(--mute);font-weight:600}.rvc.sm{margin-top:0;max-width:26em}.rvc.sm>div{flex-direction:row;justify-content:center;padding:3px 8px;gap:6px}.rvc.sm svg{width:28px;height:28px}.rvc.sm .fv svg{width:18px;height:18px}.rvl{grid-column:1/-1;text-align:center;font-family:var(--disp);font-weight:700;color:var(--ink);font-size:14px}
 .seatc .btn{margin-top:4px}
 .tview{gap:10px}
 .tvh{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t tools" "m m";gap:8px;align-items:center;padding-right:0!important}
@@ -661,7 +662,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.50
+   Kessel Sabacc Table Tracker v0.2.51
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -675,7 +676,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.50', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.51', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1045,8 +1046,12 @@ function afterChange(prev,next){
  closeStale();
  if(mode==='online')alerts(prev,next);
 }
+/* online taps that need no dice or deal: shown at once, then the server's answer replaces them */
+const INSTANT=new Set(['PICK','UNREADY','HAND','CARDS','UNCARDS','DIE','UNLOCK']);
 function dispatch(a){
- if(mode==='online'){sendAct(a);return true}
+ if(mode==='online'){
+  if(INSTANT.has(a.type)&&st){let n=st;try{n=reduce(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
+  sendAct(a);return true}
  const prev=st,ra=withRandom(st,a),n=reduce(st,ra); if(n===st)return false;
  past.push(st); if(past.length>60)past.shift();
  st=n; ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
@@ -1238,8 +1243,8 @@ function coinV(seat){
 function pickV(seat){
  const g=st.game,p=g.ps[seat],n=st.settings.tokens,u=ui[seat];
  if(p.ready){const wait=others(seat).filter(i=>!g.ps[i].ready&&!g.ps[i].out);
-  return `<div class="pane">${header(seat)}<h2>Tokens Locked In</h2><div class="tray">${Array.from({length:p.pickedN??p.picked.length},()=>icon('back','back')).join('')}</div>
-  <p class="muted">${wait.length?`Waiting for ${wait.map(name).join(', ')} to choose.`:''} The spin to see who starts comes next. Your tokens stay hidden until your turn.</p>
+  return `<div class="pane">${header(seat)}<div class="grow ctr"><h2>Tokens Locked In</h2><div class="tray">${Array.from({length:p.pickedN??p.picked.length},()=>icon('back','back')).join('')}</div>
+  <p class="muted">${wait.length?`Waiting for ${wait.map(name).join(', ')} to choose.`:''} The spin to see who starts comes next. Your tokens stay hidden until your turn.</p></div>
   <button class="btn ghost" data-a="unready">Change My Tokens</button></div>`}
  const info=u.info?`<b>${esc(T[u.info].name)}:</b> ${esc(T[u.info].desc)}`:'Tap a token to pick it. Tap again to put it back.';
  return `<div class="pane pkp"><header class="who"><span class="nm">${name(seat)}</span><h2 class="pickh">Choose ${plural(n,'Shift Token')}</h2></header><p class="info pk">${info}</p>
@@ -1515,7 +1520,7 @@ const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, TKEY
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const net={profile:loadJSON(PKEY),table:loadJSON(TKEY),site:null,saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
+const net={pend:[],profile:loadJSON(PKEY),table:loadJSON(TKEY),site:null,saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
  as:null,tab:'me',msg:null,alert:null,next:null,code:'',role:'player',hostRole:'player',move:null,moveIn:'',stats:null,pf:null,order:null,drag:null,
  link:null,linkCode:null,claim:null,claimIn:'',seen:new Set(),uchan:null,ulive:false};
 
@@ -1544,7 +1549,7 @@ function useView(v){
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
- if(v.state){st=v.state;if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ if(v.state){st=v.state;net.pend.forEach(a=>{try{st=reduce(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
 }
@@ -1586,8 +1591,9 @@ let actQ=Promise.resolve();
 function sendAct(a){
  const sid=net.sid;
  const run=async()=>{if(net.sid!==sid)return false;busy(true);
-  try{useView(await api('game.act',{sid,action:a}));return true}
-  catch(e){flash(e.message);if(e.code==='rejected')refresh();return false}
+  const done=()=>{const k=net.pend.indexOf(a);if(k>=0)net.pend.splice(k,1)};
+  try{const r=await api('game.act',{sid,action:a});done();useView(r);return true}
+  catch(e){done();flash(e.message);setTimeout(refresh,0);return false}
   finally{busy(false)}};
  const p=actQ.then(run,run); actQ=p.catch(()=>{}); return p;
 }
@@ -2019,11 +2025,11 @@ function statusOf(i){
 /* an offline player who is holding the table up: their pick, their turn, or their hand */
 function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;
  return (g.phase==='pick'&&!q.ready)||(g.phase==='play'&&activeOf(g)===i)||(g.phase==='reveal'&&!g.results&&!!q.hand&&!q.hand.locked)}
-/* a hand locked in for an Impostor roll is face up: its cards, then each Impostor's value as it is chosen */
-function impLine(q){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
- const fam=f=>f==='sand'?'Sand':'Blood';
- const txt=handReady(h,g.fx)?evalHand(h,g.fx).label:['sand','blood'].filter(f=>h[f]==='imp').map(f=>`${fam(f)} Impostor: ${h.iv&&h.iv[f]!=null?h.iv[f]:'rolling'}`).join(' · ');
- return `<span class="h">${handIcons(h)}${esc(txt)}</span>`}
+/* a hand locked in for an Impostor roll is face up: Sand and Blood side by side, each Impostor's value as it is chosen */
+function impLine(q,sm){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
+ const side=f=>{const imp=h[f]==='imp',v=h.iv&&h.iv[f];
+  return `<div style="--fc:var(--${f})"><span class="fl">${f==='sand'?'Sand':'Blood'}</span>${icon('v-'+h[f])}${imp?(v!=null?`<span class="fv">= ${icon("v-"+v)} ${v}</span>`:'<span class="fv wait">Rolling…</span>'):''}</div>`};
+ return `<div class="rvc${sm?' sm':''}">${side('sand')}${side('blood')}${handReady(h,g.fx)?`<div class="rvl">${esc(evalHand(h,g.fx).label)}</div>`:''}</div>`}
 function seatCard(i,big){
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, me=net.view.me.seat===i;
@@ -2037,7 +2043,7 @@ function seatCard(i,big){
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
- ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:impLine(q)}</div>`:''}
+ ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>${r?'':impLine(q)}`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
  ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
@@ -2094,7 +2100,7 @@ function tableSeat(i){
   <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
   <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
  </div>
- <div class="tcb">${impLine(q)||`<span class="sctk">${toks}</span>`}</div>
+ <div class="tcb">${impLine(q,true)||`<span class="sctk">${toks}</span>`}</div>
  ${dealt?'<button class="btn sdealt" data-a="dealt">Dealt</button>':''}${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
 </div>`;
 }

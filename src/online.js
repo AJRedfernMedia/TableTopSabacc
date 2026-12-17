@@ -11,7 +11,7 @@ const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, TKEY
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const net={profile:loadJSON(PKEY),table:loadJSON(TKEY),site:null,saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
+const net={pend:[],profile:loadJSON(PKEY),table:loadJSON(TKEY),site:null,saved:loadJSON(SKEY),sid:null,view:null,busy:false,timer:0,sb:null,chan:null,live:false,
  as:null,tab:'me',msg:null,alert:null,next:null,code:'',role:'player',hostRole:'player',move:null,moveIn:'',stats:null,pf:null,order:null,drag:null,
  link:null,linkCode:null,claim:null,claimIn:'',seen:new Set(),uchan:null,ulive:false};
 
@@ -40,7 +40,7 @@ function useView(v){
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
- if(v.state){st=v.state;if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ if(v.state){st=v.state;net.pend.forEach(a=>{try{st=reduce(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
 }
@@ -82,8 +82,9 @@ let actQ=Promise.resolve();
 function sendAct(a){
  const sid=net.sid;
  const run=async()=>{if(net.sid!==sid)return false;busy(true);
-  try{useView(await api('game.act',{sid,action:a}));return true}
-  catch(e){flash(e.message);if(e.code==='rejected')refresh();return false}
+  const done=()=>{const k=net.pend.indexOf(a);if(k>=0)net.pend.splice(k,1)};
+  try{const r=await api('game.act',{sid,action:a});done();useView(r);return true}
+  catch(e){done();flash(e.message);setTimeout(refresh,0);return false}
   finally{busy(false)}};
  const p=actQ.then(run,run); actQ=p.catch(()=>{}); return p;
 }
@@ -515,11 +516,11 @@ function statusOf(i){
 /* an offline player who is holding the table up: their pick, their turn, or their hand */
 function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;
  return (g.phase==='pick'&&!q.ready)||(g.phase==='play'&&activeOf(g)===i)||(g.phase==='reveal'&&!g.results&&!!q.hand&&!q.hand.locked)}
-/* a hand locked in for an Impostor roll is face up: its cards, then each Impostor's value as it is chosen */
-function impLine(q){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
- const fam=f=>f==='sand'?'Sand':'Blood';
- const txt=handReady(h,g.fx)?evalHand(h,g.fx).label:['sand','blood'].filter(f=>h[f]==='imp').map(f=>`${fam(f)} Impostor: ${h.iv&&h.iv[f]!=null?h.iv[f]:'rolling'}`).join(' · ');
- return `<span class="h">${handIcons(h)}${esc(txt)}</span>`}
+/* a hand locked in for an Impostor roll is face up: Sand and Blood side by side, each Impostor's value as it is chosen */
+function impLine(q,sm){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
+ const side=f=>{const imp=h[f]==='imp',v=h.iv&&h.iv[f];
+  return `<div style="--fc:var(--${f})"><span class="fl">${f==='sand'?'Sand':'Blood'}</span>${icon('v-'+h[f])}${imp?(v!=null?`<span class="fv">= ${icon("v-"+v)} ${v}</span>`:'<span class="fv wait">Rolling…</span>'):''}</div>`};
+ return `<div class="rvc${sm?' sm':''}">${side('sand')}${side('blood')}${handReady(h,g.fx)?`<div class="rvl">${esc(evalHand(h,g.fx).label)}</div>`:''}</div>`}
 function seatCard(i,big){
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, me=net.view.me.seat===i;
@@ -533,7 +534,7 @@ function seatCard(i,big){
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
- ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:impLine(q)}</div>`:''}
+ ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>${r?'':impLine(q)}`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
  ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
@@ -590,7 +591,7 @@ function tableSeat(i){
   <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
   <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
  </div>
- <div class="tcb">${impLine(q)||`<span class="sctk">${toks}</span>`}</div>
+ <div class="tcb">${impLine(q,true)||`<span class="sctk">${toks}</span>`}</div>
  ${dealt?'<button class="btn sdealt" data-a="dealt">Dealt</button>':''}${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
 </div>`;
 }

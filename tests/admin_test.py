@@ -104,6 +104,20 @@ async def main():
             await ad.screenshot(path=str(SHOTS / "12-finished-night-open-phone.png"))
             await ad.click("[data-a=g-night-x]"); await ad.wait_for_selector("[data-a=g-night]")
             print("PASS finished nights")
+            # v0.2.56: In More Depth, grouped, with Shift Card icons
+            import importlib.util as _iu
+            _sp = _iu.spec_from_file_location("ss", str(ROOT / "tests" / "stats_screen.py")); _src = open(_sp.origin).read().split("async def main")[0]
+            _ns = {"__file__": _sp.origin}; exec(_src, _ns)
+            pl = _j.loads(_u.urlopen(_u.Request(BASE + "/admin-api", data=_j.dumps({"op": "players", "q": ""}).encode(), method="POST", headers={"content-type": "application/json"})).read())["players"][0]
+            for k, day in enumerate([10, 12], 1):
+                nn = _ns["night"](pl["id"], k + 5, day); _u.urlopen(_u.Request(BASE + "/__night", data=_j.dumps(nn).encode(), method="POST")).read()
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=players]"); await ad.wait_for_selector("[data-a=pick-player]")
+            await ad.click(f"[data-a=pick-player][data-id='{pl['id']}']"); await ad.wait_for_selector(".dgrp")
+            n_ic = await ad.evaluate("[...document.querySelectorAll('.dgrp .scl svg use')].filter(u=>document.querySelector(u.getAttribute('href'))).length")
+            if n_ic < 1: ERRORS.append("admin Shift Card icons missing")
+            await ad.eval_on_selector(".dgrp", "e=>e.previousElementSibling.scrollIntoView()"); await ad.screenshot(path=str(SHOTS / "13-in-more-depth-phone.png"))
+            await ad.eval_on_selector(".dgrp .dbox:nth-child(4)", "e=>e.scrollIntoView()"); await ad.screenshot(path=str(SHOTS / "13b-in-more-depth-cards-phone.png"))
+            print("PASS in more depth", n_ic)
             await ad.screenshot(path=str(SHOTS / "8-overview-phone.png"), full_page=True)
             await b.close()
     finally:

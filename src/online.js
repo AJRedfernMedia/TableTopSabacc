@@ -225,8 +225,11 @@ function statsV(){
    ${(ins.bestByNight||[]).length?`<div class="stcard"><h4>Best Hand Each Night</h4>${ins.bestByNight.map(x=>`<button class="bnrow" data-a="nh-night" data-id="${esc(x.id)}"><span>${esc(dayOf(x.date))}</span><b>${esc(x.hand)}</b></button>`).join('')}</div>`:''}`
    :none('No hands revealed yet.')}
  else if(tab==='cards'){const cs=(ins.cards||[]).filter(c=>T[c.id]);
-  body=cs.length?`<div class="stcard"><h4>Your Shift Cards</h4><p class="muted small">Most played first. "Won" counts rounds you went on to win.</p>
-   ${cs.map(c=>`<div class="scrow">${icon(c.id)}<span><b>${esc(T[c.id].name)}</b><small>${c.played?`Played ${plural(c.played,'time')} · Won ${c.won}`:'Not played by you'}${c.onMe?` · Played on you ${plural(c.onMe,'time')}`:''}</small></span></div>`).join('')}</div>`
+  const by=cs.filter(c=>c.played).sort((a,b)=>b.played-a.played||b.won-a.won), on=cs.filter(c=>c.onMe).sort((a,b)=>b.onMe-a.onMe);
+  const line=(c,n,w)=>`<div class="scrow">${icon(c.id)}<span><b>${esc(T[c.id].name)}</b><small>${plural(n,'time')}</small></span><span class="scwl"><i class="pos"><b>${w}</b>Won</i><i class="neg"><b>${n-w}</b>Lost</i></span></div>`;
+  const sect=(h,sub,list,f)=>`<div class="stcard"><h4>${h}</h4><p class="muted small">${sub}</p>${list.length?list.map(f).join(''):'<p class="muted small">None yet.</p>'}</div>`;
+  body=cs.length?sect('Played By You','Most played first. Won and Lost count the rounds that followed.',by,c=>line(c,c.played,c.won))
+   +sect('Played On You','Shift Cards other players aimed at you. Won and Lost count your rounds.',on,c=>line(c,c.onMe,c.onMeWon||0))
    :none('No Shift Cards played yet.')}
  else {const rv=ins.rivals||[];
   body=rv.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${rv.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}">

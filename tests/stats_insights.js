@@ -22,7 +22,7 @@ ok('best hand',ins.bestHand.hand==='Pure Sabacc'&&ins.bestHand.id==='a',ins.best
 ok('best by night newest first',ins.bestByNight[0].id==='b'&&ins.bestByNight[0].hand==='Sabacc (2’s)'&&ins.bestByNight[1].hand==='Pure Sabacc',ins.bestByNight);
 const refund=ins.cards.find(c=>c.id==='refund'),tt=ins.cards.find(c=>c.id==='target-tariff');
 ok('cards played',refund.played===2&&refund.won===2&&ins.cards[0].id==='refund',ins.cards);
-ok('cards on me',tt.onMe===1&&tt.played===0,tt);
+ok('cards on me',tt.onMe===1&&tt.played===0&&tt.onMeWon===1,tt);
 const b=ins.rivals.find(r=>r.name==='Bobby'),c=ins.rivals.find(r=>r.name==='Cat');
 ok('rival merged by profile, latest name',b&&b.met===2&&ins.rivals[0]===b,ins.rivals);
 ok('rival rounds',b.rounds.w===2&&b.rounds.l===2,b);

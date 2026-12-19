@@ -39,6 +39,12 @@ def main():
         assert page.count(mark) == 1, mark
         page = page.replace(mark, text)
     (ROOT / "index.html").write_text(page)
+    # the admin portal shows the Shift Card icons too: refresh its hidden sprite between the markers
+    adm = (ROOT / "admin.html").read_text()
+    sprite = '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' + "".join(x for x in symbols if 'id="i-v-' not in x) + "</svg>"
+    adm2 = re.sub(r"<!--ICONS-->.*?<!--/ICONS-->", lambda m: "<!--ICONS-->" + sprite + "<!--/ICONS-->", adm, count=1, flags=re.S)
+    assert "<!--ICONS-->" in adm2
+    (ROOT / "admin.html").write_text(adm2)
     srv = ROOT / "server"
     # both functions use the same engine, server core and Nights History code (since v0.2.11 the
     # admin function can end a night, which needs the real rules and stats)

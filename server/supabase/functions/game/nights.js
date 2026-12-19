@@ -72,7 +72,7 @@ const runs=()=>({best:0,current:0});
 const step=(x,won)=>{x.current=won?x.current+1:0;x.best=Math.max(x.best,x.current)};
 function more(mine){
  const streaks={rounds:runs(),games:runs(),nights:runs()};
- const counts={}, played={}, onMe={}, wonWith={}, rivals={}; let best=null; const byNight=[];
+ const counts={}, played={}, onMe={}, wonWith={}, wonOn={}, rivals={}; let best=null; const byNight=[];
  const rival=(n,j)=>{const p=n.players[j],k=p.pid||('name:'+(p.name||'').toLowerCase());
   const r=rivals[k]||(rivals[k]={name:p.name,colour:p.colour,avatar:p.avatar||null,linked:!!p.pid,met:0,last:0,rounds:{w:0,l:0},games:{w:0,l:0},nights:{w:0,l:0}});
   const t=Date.parse(n.ended_at)||0; if(t>=r.last){r.last=t;r.name=p.name;r.colour=p.colour;r.avatar=p.avatar||null} return r};
@@ -95,14 +95,14 @@ function more(mine){
     const h=handType(me.label); if(h){counts[h.t]=counts[h.t]||{n:0,r:h.r};counts[h.t].n++;
      if(!nightBest||h.r<nightBest.r)nightBest=h; if(!best||h.r<best.r)best={t:h.t,r:h.r,date:n.ended_at,id:n.id}}
     (r.tokens||[]).forEach(t=>{if(t.by===i){played[t.token]=(played[t.token]||0)+1;if(me.win)wonWith[t.token]=(wonWith[t.token]||0)+1}
-     if(t.target===i&&t.by!==i)onMe[t.token]=(onMe[t.token]||0)+1});
+     if(t.target===i&&t.by!==i){onMe[t.token]=(onMe[t.token]||0)+1;if(me.win)wonOn[t.token]=(wonOn[t.token]||0)+1}});
    });
   });
   if(nightBest)byNight.push({id:n.id,date:n.ended_at,hand:nightBest.t,r:nightBest.r});
  });
  const hands=Object.entries(counts).sort((a,b)=>a[1].r-b[1].r).map(([t,v])=>({hand:t,count:v.n,sabacc:v.r<10}));
  const cards=Object.keys(played).concat(Object.keys(onMe)).filter((k,x,a)=>a.indexOf(k)===x)
-  .map(id=>({id,played:played[id]||0,won:wonWith[id]||0,onMe:onMe[id]||0})).sort((a,b)=>b.played-a.played||b.onMe-a.onMe);
+  .map(id=>({id,played:played[id]||0,won:wonWith[id]||0,onMe:onMe[id]||0,onMeWon:wonOn[id]||0})).sort((a,b)=>b.played-a.played||b.onMe-a.onMe);
  const rv=Object.values(rivals).sort((a,b)=>b.met-a.met||b.last-a.last).slice(0,30).map(({last,...r})=>r);
  return {streaks,hands,bestHand:best&&{hand:best.t,date:best.date,id:best.id},bestByNight:byNight.reverse().slice(0,12).map(({r,...x})=>x),cards,rivals:rv};
 }

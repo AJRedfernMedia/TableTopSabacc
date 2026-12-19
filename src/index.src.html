@@ -373,6 +373,13 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute)}.tog input{width:22px;height:22px;accent-color:var(--teal)}
 .sub{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:#0004;border:1px solid var(--edge)}
 .sub h3{font-size:18px}
+/* Your Profile menu (v0.2.58) */
+.pfcard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#0004;border:1px solid var(--edge);border-left:4px solid var(--oc)}
+.pfcard .av{width:40px;height:40px;flex:none;color:var(--oc)}.pfcard>b{flex:1;min-width:0;font:700 22px var(--disp);color:var(--oc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfcard .btn{flex:none;width:auto;min-height:38px;padding:0 14px}
+.pfmenu{display:flex;flex-direction:column;border-radius:12px;border:1px solid var(--edge);overflow:hidden;background:#0004}
+.pfi{display:flex;align-items:center;gap:12px;padding:12px;border:0;border-top:1px solid var(--edge);background:none;color:var(--ink);font:inherit;text-align:left}.pfi:first-child{border-top:0}
+.pfi .pmi{width:26px;height:30px;flex:none;color:var(--teal)}.pfi>span{display:flex;flex-direction:column;flex:1;min-width:0}.pfi b{font-size:16px}.pfi small{font-size:12.5px;color:var(--mute)}
+.pfi .chev{font-style:normal;font-size:24px;color:var(--mute)}.pfi.dng b,.pfi.dng .pmi{color:var(--blood)}
 .devs .part{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding:12px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff14}.devs h4{margin:0;font-size:15px;color:var(--teal)}.devs .part p{margin:0}
 .minput{font:700 18px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:8px 10px;min-height:46px;user-select:text;-webkit-user-select:text}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -610,7 +617,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.57
+   Kessel Sabacc Table Tracker v0.2.58
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -624,7 +631,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.57', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.58', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

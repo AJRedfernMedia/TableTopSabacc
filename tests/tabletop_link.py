@@ -143,7 +143,7 @@ async def main():
             await jo.click("[data-a=cl-yes]"); await jo.wait_for_timeout(500)
             s_jo = api("profile.get", JO)["profile"]["stats"]
             check("Jo has the guest night", s_jo["nights"] == 1 and s_jo["tableTop"]["nights"] == 1, s_jo)
-            await jo.wait_for_selector(".fsplit")
+            await jo.wait_for_selector(".pfmenu")
             await shot(jo, "11-jo-profile")
             check("AJ has three nights", api("profile.get", AJ)["profile"]["stats"]["nights"] == 3)
             # Nights History on Sam's phone

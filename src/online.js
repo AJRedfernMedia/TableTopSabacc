@@ -103,7 +103,7 @@ function startOnline(){
  if(!ONLINE_OK)return;
  api('site.get',{},'none').then(x=>{net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
  const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase(), lk=(QS.get('link')||'').toUpperCase(), cl=(QS.get('claim')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';render();flash('Code scanned. Tap Use Code to be that player here.');return}
+ if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';if(net.profile)net.pfPage='devices';render();flash('Code scanned. Tap Use Code to be that player here.');return}
  if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
  if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
  if(/^[S1-6I]{6}$/.test(j)){net.code=j;if(!net.profile){net.next='join';view='profile'}else view='join';render();return}
@@ -218,6 +218,7 @@ function statsV(){
   <div><b>${ins.pureSabaccs||0}</b><span>Pure Sabaccs</span></div>
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
   <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${run('rounds','Rounds in a row')}${run('games','Games in a row')}${run('nights','Nights in a row')}</div>
+  ${net.stats?`<div class="stcard"><h4>Table Top and Online</h4>${splitV(net.stats)}</div>`:''}
   ${ins.bestHand?`<div class="stcard besth"><h4>Best Hand Ever</h4><b>${esc(ins.bestHand.hand)}</b><small>${esc(dayOf(ins.bestHand.date))}</small></div>`:''}`}
  else if(tab==='hands'){const hs=ins.hands||[],top=Math.max(1,...hs.map(h=>h.count)),tot=hs.reduce((a,h)=>a+h.count,0);
   body=hs.length?`<div class="stcard"><h4>Hands Reached</h4><p class="muted small">From ${plural(tot,'hand')} revealed. Best hands first.</p>
@@ -236,7 +237,7 @@ function statsV(){
    <div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div>
    <div class="rvg">${wl(r.rounds,'Rounds')}${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`
    :none('No other players yet.')}
- return `<div class="pane scroll page"><header class="who"><span class="nm">My Stats</span></header>${tabs}<div class="stbody">${body}</div>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${tabs}<div class="stbody">${body}</div>
  <div class="row"><button class="btn ghost" data-a="nh-back">Back</button><button class="btn" data-a="nh-open">Nights History</button></div></div>`;
 }
 async function openNight(id){
@@ -298,23 +299,43 @@ function profileV(){
   <p class="mcode">${esc(net.move.code)}</p><p class="muted small">Scan it with Scan QR Code on the other device, or enter the code under Profile there. It works once, for ${net.move.mins} minutes.</p></div>`:'';
  const useCode=`<div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div>
   <button class="btn scanbtn" data-a="scan">${icon('scan')}Scan QR Code</button>`;
+ const page=first?'edit':net.pfPage||'hub';
+ const back=`<div class="row"><button class="btn ghost" data-a="pf-page" data-p="">Back</button></div>`;
+ if(page==='hub'){const p=net.profile;
+  const tiles=s?`<div class="stats">
+   <div><b>${s.gamesWon}/${s.games}</b><span>Games Won</span></div><div><b>${s.nightsWon}/${s.nights}</b><span>Nights Won</span></div><div><b class="${s.creditsNet<0?'neg':''}">${s.creditsNet<0?'−':'+'}${fmt(Math.abs(s.creditsNet))}</b><span>Credits Overall</span></div></div>`:'<p class="muted">Loading…</p>';
+  const item=(a,ic,l,sub,extra='')=>`<button class="pfi ${extra}" ${a}>${ic}<span><b>${l}</b><small>${sub}</small></span><i class="chev">›</i></button>`;
+  return `<div class="pane scroll page">
+  <header class="who"><span class="nm">Your Profile</span></header>
+  <div class="pfcard" style="--oc:${esc(p.colour)}">${avatarIc(p,'av')}<b>${esc(p.name)}</b><button class="btn sm" data-a="pf-page" data-p="edit">Edit Profile</button></div>
+  <div class="sub"><h3>Your Stats</h3>${tiles}</div>
+  <div class="pfmenu">
+   ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats','Hands, streaks, Shift Cards and rivals')}
+   ${item('data-a="nh-open"',icon('back','pmi'),'Nights History','Every night you’ve finished')}
+   ${item('data-a="pf-page" data-p="claim"',icon('scan','pmi'),'Claim a Table Top Game','Add a night you played on someone else’s phone')}
+   ${item('data-a="pf-page" data-p="devices"',icon('refresh','pmi'),'Use on Another Device','Device codes and Scan QR Code')}
+   ${item('data-a="so-open"',icon('undo','pmi'),'Sign Out Of This Device','Move to a new device or sign out','dng')}
+  </div>
+  <div class="row"><button class="btn ghost" data-a="pf-back">Back</button></div>
+  </div>${net.so?signOutV():''}`}
+ if(page==='claim')return `<div class="pane scroll page"><header class="who"><span class="nm">Claim a Table Top Game</span></header>
+  <div class="sub"><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
+  <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>${back}</div>`;
+ if(page==='devices')return `<div class="pane scroll page"><header class="who"><span class="nm">Use on Another Device</span></header>
+  <div class="sub devs"><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
+   <div class="part"><h4>Add Another Device</h4><p class="muted small">Get a code here, then scan it or enter it on the other device.</p>${move}
+   <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
+   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>${back}</div>`;
  return `<div class="pane scroll page">
- <header class="who"><span class="nm">${first?'Set Up Your Profile':'Your Profile'}</span></header>
+ <header class="who"><span class="nm">${first?'Set Up Your Profile':'Edit Profile'}</span></header>
  <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
  <div class="field"><span>Colour</span><div class="swatches">${COLOURS.map(c=>`<button class="sw ${d.colour===c?'on':''}" style="--oc:${c}" data-a="pf-colour" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
  <div class="field"><span>Badge</span><div class="avs"><button class="avb ${!d.avatar?'on':''}" data-a="pf-avatar" data-v="" aria-label="Initial">${avatarIc({name:d.name||'?'},'av')}</button>${AVATARS.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(T[id].name)}">${icon(id)}</button>`).join('')}</div></div>
  <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and buzz when it’s my turn</span></label>
- <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
+ <div class="row"><button class="btn ghost" data-a="${first?'pf-back':'pf-page'}" data-p="">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
   ${useCode}</div>`
- :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<div class="row"><button class="btn primary" data-a="st-open">My Stats</button><button class="btn" data-a="nh-open">${icon('back','bi')}Nights History</button></div></div>
-  <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
-  <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
-  <div class="sub devs"><h3>Use on Another Device</h3><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
-   <div class="part"><h4>Add Another Device</h4><p class="muted small">Get a code here, then scan it or enter it on the other device.</p>${move}
-   <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
-   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>
-  <button class="btn danger" data-a="so-open">Sign Out Of This Device</button>`}
+ :''}
  </div>${net.so?signOutV():''}`;
 }
 /* Sign Out Of This Device: move to a new device (a move code: this device is signed out once it's used),
@@ -758,7 +779,7 @@ function scanned(text){
  if(/^[S1-6I]{6}$/.test(j)){net.code=j;view='join';flash('Code scanned. Check you’re joining as the right role, then tap Join.');return}
  if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
  if(cl.length===8){if(net.profile)openClaim(cl);else{net.claimIn=cl;net.next='claimc';view='profile';render()}return}
- if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';render();flash('Code scanned. Tap Use Code to be that player here.');return}
+ if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';if(net.profile)net.pfPage='devices';render();flash('Code scanned. Tap Use Code to be that player here.');return}
  flash('That QR code isn’t a Sabacc game code.');
 }
 
@@ -791,7 +812,7 @@ function onlineHandle(a,el,seat,u){
  switch(a){
  case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='host';break;
  case 'go-join':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='join';break;
- case 'go-profile':if(!ONLINE_OK){view='offline';break}net.pf=null;net.stats=null;net.move=null;view='profile';break;
+ case 'go-profile':if(!ONLINE_OK){view='offline';break}net.pf=null;net.pfPage=null;net.stats=null;net.move=null;view='profile';break;
  case 'rejoin':if(!ONLINE_OK){view='offline';break}rejoin(false);break;
  case 'copy':{const t=el.dataset.t;try{navigator.clipboard.writeText(t).then(()=>flash('Link copied.'),()=>flash(t))}catch(e){flash(t)}return false}
  case 'share':{const link=joinLink(net.view.session.code);
@@ -801,12 +822,13 @@ function onlineHandle(a,el,seat,u){
  case 'alert-x':net.alert=null;break;
  case 'pf-colour':net.pf.colour=el.dataset.c;break;
  case 'pf-avatar':net.pf.avatar=el.dataset.v||null;break;
+ case 'pf-page':net.pfPage=el.dataset.p||null;if(!net.pfPage){net.pf=null}break;
  case 'pf-back':net.next=null;view=net.sid?(st?'game':'lobby'):'title';break;
  case 'pf-save':{const d=net.pf,name=(d.name||'').trim();if(!name){flash('Enter your name first.');return false}
   busy(true);api('profile.save',{name,colour:d.colour,avatar:d.avatar}).then(r=>{
    net.profile=Object.assign({},net.profile||{},{pid:r.pid||net.profile.pid,key:r.key||net.profile.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:d.sound!==false});
    saveJSON(PKEY,net.profile);net.stats=r.profile.stats;
-   const nx=net.next;net.next=null;view=nx||'title';if(!nx)flash('Profile saved.');watchLinks();
+   const nx=net.next,ed=net.pfPage==='edit';net.next=null;net.pfPage=null;net.pf=null;view=nx||(ed?'profile':'title');if(!nx)flash('Profile saved.');watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'pf-redeem':{const mc=String(net.moveIn||'').toUpperCase().replace(/[^A-Z0-9]/g,'');

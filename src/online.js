@@ -308,14 +308,17 @@ function profileV(){
   return `<div class="pane scroll page">
   <header class="who"><span class="nm">Your Profile</span></header>
   <div class="pfcard" style="--oc:${esc(p.colour)}">${avatarIc(p,'av')}<b>${esc(p.name)}</b><button class="btn sm" data-a="pf-page" data-p="edit">Edit Profile</button></div>
-  <div class="sub"><h3>Your Stats</h3>${tiles}</div>
+  <div class="sub"><h3>Your Stats</h3>${tiles}
   <div class="pfmenu">
    ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats','Hands, streaks, Shift Cards and rivals')}
    ${item('data-a="nh-open"',icon('back','pmi'),'Nights History','Every night you’ve finished')}
+  </div></div>
+  <div class="sub"><h3>Account</h3>
+  <div class="pfmenu">
    ${item('data-a="pf-page" data-p="claim"',icon('scan','pmi'),'Claim a Table Top Game','Add a night you played on someone else’s phone')}
    ${item('data-a="pf-page" data-p="devices"',icon('refresh','pmi'),'Use on Another Device','Device codes and Scan QR Code')}
    ${item('data-a="so-open"',icon('undo','pmi'),'Sign Out Of This Device','Move to a new device or sign out','dng')}
-  </div>
+  </div></div>
   <div class="row"><button class="btn ghost" data-a="pf-back">Back</button></div>
   </div>${net.so?signOutV():''}`}
  if(page==='claim')return `<div class="pane scroll page"><header class="who"><span class="nm">Claim a Table Top Game</span></header>

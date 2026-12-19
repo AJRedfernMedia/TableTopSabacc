@@ -313,7 +313,7 @@ function profileV(){
    ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats','Hands, streaks, Shift Cards and rivals')}
    ${item('data-a="nh-open"',icon('back','pmi'),'Nights History','Every night you’ve finished')}
   </div></div>
-  <div class="sub"><h3>Account</h3>
+  <div class="sub"><h3>Manage Profile</h3>
   <div class="pfmenu">
    ${item('data-a="pf-page" data-p="claim"',icon('scan','pmi'),'Claim a Table Top Game','Add a night you played on someone else’s phone')}
    ${item('data-a="pf-page" data-p="devices"',icon('refresh','pmi'),'Use on Another Device','Device codes and Scan QR Code')}

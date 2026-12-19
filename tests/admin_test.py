@@ -57,7 +57,12 @@ async def main():
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.screenshot(path=str(SHOTS / "4-games.png"), full_page=True)
             # settings: announcement, defaults, then switch online off
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
-            await ad.check("input[name=annOn]"); await ad.fill("input[name=annTitle]", "Next Pub Night"); await ad.fill("input[name=annDate]", "2027-01-05"); await ad.fill("textarea[name=annNotes]", "8pm at The Red Lion"); await ad.fill("input[name=annLoc]", "The Red Lion, Doncaster"); await ad.fill("input[name=annMap]", "https://maps.apple.com/?q=The+Red+Lion")
+            await ad.check("input[name=annOn]"); await ad.fill("input[name=annTitle]", "Next Pub Night"); await ad.fill("input[name=annDate]", "2027-01-05")
+            u1 = await ad.input_value("input[name=annUntil]"); await ad.fill("input[name=annDate]", "2027-01-06"); u2 = await ad.input_value("input[name=annUntil]")
+            await ad.fill("input[name=annUntil]", "2027-01-10"); await ad.fill("input[name=annDate]", "2027-01-05"); u3 = await ad.input_value("input[name=annUntil]")
+            print("show until follows date:", u1, u2, "manual kept:", u3)
+            if (u1, u2, u3) != ("2027-01-05", "2027-01-06", "2027-01-10"): ERRORS.append(f"show until {u1} {u2} {u3}")
+            await ad.fill("input[name=annUntil]", ""); await ad.fill("textarea[name=annNotes]", "8pm at The Red Lion"); await ad.fill("input[name=annLoc]", "The Red Lion, Doncaster"); await ad.fill("input[name=annMap]", "https://maps.apple.com/?q=The+Red+Lion")
             await ad.fill("input[name=chips]", "6"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(500)
             await ad.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
             await np_.goto(BASE + "/?api=/api"); await np_.wait_for_selector(".banner"); await np_.screenshot(path=str(SHOTS / "6-app-banner.png"))

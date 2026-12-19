@@ -335,8 +335,8 @@ function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Load
   <label>Location (optional)<input name="annLoc" value="${esc(a.location||'')}" maxlength="80" placeholder="For example: The Red Lion, Doncaster"></label>
   <label>Map Link (optional)<input type="url" name="annMap" value="${esc(a.map||'')}" maxlength="500" inputmode="url" autocapitalize="off" placeholder="Paste an Apple Maps or Google Maps link"></label>
   <label>Notes (optional)<textarea name="annNotes" maxlength="300" rows="3" placeholder="For example: 8pm at The Red Lion. Bring your own cards.">${esc(a.notes||'')}</textarea></label>
-  <div class="set4 dates"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}"></label></div>
-  <p class="small muted" style="margin:0">Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p></div>
+  <div class="set4 dates"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}" data-auto="${esc(a.until&&a.until===a.date?a.until:'')}"></label></div>
+  <p class="small muted" style="margin:0">Show Until follows the event Date unless you change it. Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p></div>
  <div class="card stack"><h2>Online Play</h2><p class="muted" style="margin:0">Switching it off stops new games and new joins. Games already running carry on, and Table Top always works.</p>
   <label class="tog"><input type="checkbox" name="onlineOn" ${s.online.on!==false?'checked':''}>Online play is on</label>
   <label>Message When It’s Off<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
@@ -400,7 +400,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.2.80';   /* tools/build.py writes the app version here */
+const VERSION='0.2.81';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -421,6 +421,12 @@ function render(){
 }
 
 /* ---------- forms and buttons ---------- */
+/* Show Until follows the event date (set or changed) until the admin picks a different Show Until by hand */
+app.addEventListener('input',e=>{const el=e.target,f=el.form;if(!f||f.dataset.f!=='settings')return;
+ const u=f.elements.annUntil;if(!u)return;
+ if(el.name==='annDate'){if(!u.value||u.value===u.dataset.auto){u.value=el.value;u.dataset.auto=el.value}else if(!u.dataset.auto&&u.value===el.dataset.was)u.value=el.value;el.dataset.was=el.value}
+ if(el.name==='annUntil')u.dataset.auto=u.value&&u.value===f.elements.annDate.value?u.value:'';
+});
 app.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
  try{

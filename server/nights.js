@@ -50,12 +50,64 @@ function insights(nights,pid){
   });
  });
  out.averageNet=Math.round(total/mine.length);
+ Object.assign(out,more(mine));
  const fav=Object.entries(tokens).sort((a,b)=>b[1]-a[1])[0];
  if(fav){out.favouriteToken=fav[0];out.favouriteCount=fav[1]}
  return out;
 }
 
-const api={nightRecord,summary,insights,placeOf};
+
+/* v0.2.54: the My Stats screen. A hand's type, best first, ignoring the
+   effects of that round (Cook the Books flips the ladder only for one round) */
+function handType(label){
+ label=label||'';
+ if(label==='Pure Sabacc')return{t:'Pure Sabacc',r:0};
+ if(label==='Prime Sabacc')return{t:'Prime Sabacc',r:1};
+ if(label==='Cheap Sabacc')return{t:'Cheap Sabacc',r:7};
+ let m=/^Sabacc \((\d)/.exec(label); if(m)return{t:`Sabacc (${m[1]}\u2019s)`,r:1+(+m[1])};
+ m=/off by (\d+)/.exec(label); if(m)return{t:`Off by ${m[1]}`,r:10+(+m[1])};
+ return null;
+}
+const runs=()=>({best:0,current:0});
+const step=(x,won)=>{x.current=won?x.current+1:0;x.best=Math.max(x.best,x.current)};
+function more(mine){
+ const streaks={rounds:runs(),games:runs(),nights:runs()};
+ const counts={}, played={}, onMe={}, wonWith={}, rivals={}; let best=null; const byNight=[];
+ const rival=(n,j)=>{const p=n.players[j],k=p.pid||('name:'+(p.name||'').toLowerCase());
+  const r=rivals[k]||(rivals[k]={name:p.name,colour:p.colour,avatar:p.avatar||null,linked:!!p.pid,met:0,last:0,rounds:{w:0,l:0},games:{w:0,l:0},nights:{w:0,l:0}});
+  const t=Date.parse(n.ended_at)||0; if(t>=r.last){r.last=t;r.name=p.name;r.colour=p.colour;r.avatar=p.avatar||null} return r};
+ mine.slice().sort((a,b)=>Date.parse(a.n.ended_at)-Date.parse(b.n.ended_at)).forEach(({n,i})=>{
+  const others=n.players.map((p,j)=>j).filter(j=>j!==i);
+  others.forEach(j=>{const r=rival(n,j);r.met++;
+   if(n.players[i].credits>n.players[j].credits)r.nights.w++;else if(n.players[i].credits<n.players[j].credits)r.nights.l++});
+  step(streaks.nights,n.winner===i);
+  let nightBest=null;
+  (n.games||[]).forEach(g=>{
+   const inGame=(g.history||[]).some(r=>(r.rows||[]).some(x=>x.i===i));
+   if(!inGame)return;
+   const w=g.winners||[]; step(streaks.games,w.includes(i));
+   others.forEach(j=>{const sat=(g.sat||[])[j]||!(g.history||[]).some(r=>(r.rows||[]).some(x=>x.i===j));if(sat)return;
+    const r=rival(n,j);if(w.includes(i)&&!w.includes(j))r.games.w++;else if(w.includes(j)&&!w.includes(i))r.games.l++});
+   (g.history||[]).forEach(r=>{
+    const rows=r.rows||[], me=rows.find(x=>x.i===i); if(!me)return;
+    step(streaks.rounds,!!me.win);
+    rows.forEach(x=>{if(x.i===i)return;const o=rival(n,x.i);if(me.win&&!x.win)o.rounds.w++;else if(x.win&&!me.win)o.rounds.l++});
+    const h=handType(me.label); if(h){counts[h.t]=counts[h.t]||{n:0,r:h.r};counts[h.t].n++;
+     if(!nightBest||h.r<nightBest.r)nightBest=h; if(!best||h.r<best.r)best={t:h.t,r:h.r,date:n.ended_at,id:n.id}}
+    (r.tokens||[]).forEach(t=>{if(t.by===i){played[t.token]=(played[t.token]||0)+1;if(me.win)wonWith[t.token]=(wonWith[t.token]||0)+1}
+     if(t.target===i&&t.by!==i)onMe[t.token]=(onMe[t.token]||0)+1});
+   });
+  });
+  if(nightBest)byNight.push({id:n.id,date:n.ended_at,hand:nightBest.t,r:nightBest.r});
+ });
+ const hands=Object.entries(counts).sort((a,b)=>a[1].r-b[1].r).map(([t,v])=>({hand:t,count:v.n,sabacc:v.r<10}));
+ const cards=Object.keys(played).concat(Object.keys(onMe)).filter((k,x,a)=>a.indexOf(k)===x)
+  .map(id=>({id,played:played[id]||0,won:wonWith[id]||0,onMe:onMe[id]||0})).sort((a,b)=>b.played-a.played||b.onMe-a.onMe);
+ const rv=Object.values(rivals).sort((a,b)=>b.met-a.met||b.last-a.last).slice(0,30).map(({last,...r})=>r);
+ return {streaks,hands,bestHand:best&&{hand:best.t,date:best.date,id:best.id},bestByNight:byNight.reverse().slice(0,12).map(({r,...x})=>x),cards,rivals:rv};
+}
+
+const api={nightRecord,summary,insights,placeOf,handType};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccNights=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

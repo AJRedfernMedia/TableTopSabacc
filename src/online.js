@@ -195,6 +195,47 @@ async function openNights(){
  try{net.nights=await api('nights.list',{},'player');view='nights'}catch(e){flash(e.message)}
  finally{busy(false);render()}
 }
+/* ---------- My Stats (v0.2.54): four tabs worked out by the server from the Nights History ---------- */
+const STAT_TABS=[['over','Overview'],['hands','Hands'],['cards','Shift Cards'],['rivals','Rivals']];
+async function openStats(){
+ busy(true);
+ try{net.nights=await api('nights.list',{},'player');net.stTab=net.stTab||'over';view='stats'}catch(e){flash(e.message)}
+ finally{busy(false);render()}
+}
+const wl=(x,l)=>`<div class="wl"><span>${l}</span><b class="pos">${x.w}</b><i>–</i><b class="neg">${x.l}</b></div>`;
+function statsV(){
+ const ins=(net.nights&&net.nights.insights)||{}, tab=STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over';
+ const tabs=`<div class="tabs gtabs sttabs">${STAT_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
+ const none=t=>`<p class="muted stnone">${t}</p>`;
+ let body;
+ if(!ins.nights)body=none('No finished nights yet. Your stats fill in once you’ve ended a night, online or on a Table Top phone you’re linked to.');
+ else if(tab==='over'){const sk=ins.streaks||{},run=(k,l)=>{const x=sk[k]||{best:0,current:0};return `<div class="skrow"><span>${l}</span><b>${x.best}</b><b class="cur">${x.current}</b></div>`};
+  body=`<div class="stats">
+  <div><b>${ins.nightsWon}/${ins.nights}</b><span>Nights Won</span></div>
+  <div>${signed(ins.averageNet)}<span>Average per Night</span></div>
+  <div>${ins.best?signed(ins.best.net):'–'}<span>Best Night</span></div>
+  <div><b>${ins.sabaccs}</b><span>Sabaccs Made</span></div>
+  <div><b>${ins.pureSabaccs||0}</b><span>Pure Sabaccs</span></div>
+  <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
+  <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${run('rounds','Rounds in a row')}${run('games','Games in a row')}${run('nights','Nights in a row')}</div>
+  ${ins.bestHand?`<div class="stcard besth"><h4>Best Hand Ever</h4><b>${esc(ins.bestHand.hand)}</b><small>${esc(dayOf(ins.bestHand.date))}</small></div>`:''}`}
+ else if(tab==='hands'){const hs=ins.hands||[],top=Math.max(1,...hs.map(h=>h.count)),tot=hs.reduce((a,h)=>a+h.count,0);
+  body=hs.length?`<div class="stcard"><h4>Hands Reached</h4><p class="muted small">From ${plural(tot,'hand')} revealed. Best hands first.</p>
+   ${hs.map(h=>`<div class="hbar ${h.sabacc?'sab':''}"><span>${esc(h.hand)}</span><i style="--w:${Math.max(4,Math.round(100*h.count/top))}%"></i><b>${h.count}</b></div>`).join('')}</div>
+   ${(ins.bestByNight||[]).length?`<div class="stcard"><h4>Best Hand Each Night</h4>${ins.bestByNight.map(x=>`<button class="bnrow" data-a="nh-night" data-id="${esc(x.id)}"><span>${esc(dayOf(x.date))}</span><b>${esc(x.hand)}</b></button>`).join('')}</div>`:''}`
+   :none('No hands revealed yet.')}
+ else if(tab==='cards'){const cs=(ins.cards||[]).filter(c=>T[c.id]);
+  body=cs.length?`<div class="stcard"><h4>Your Shift Cards</h4><p class="muted small">Most played first. "Won" counts rounds you went on to win.</p>
+   ${cs.map(c=>`<div class="scrow">${icon(c.id)}<span><b>${esc(T[c.id].name)}</b><small>${c.played?`Played ${plural(c.played,'time')} · Won ${c.won}`:'Not played by you'}${c.onMe?` · Played on you ${plural(c.onMe,'time')}`:''}</small></span></div>`).join('')}</div>`
+   :none('No Shift Cards played yet.')}
+ else {const rv=ins.rivals||[];
+  body=rv.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${rv.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}">
+   <div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div>
+   <div class="rvg">${wl(r.rounds,'Rounds')}${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`
+   :none('No other players yet.')}
+ return `<div class="pane scroll page"><header class="who"><span class="nm">My Stats</span></header>${tabs}<div class="stbody">${body}</div>
+ <div class="row"><button class="btn ghost" data-a="nh-back">Back</button><button class="btn" data-a="nh-open">Nights History</button></div></div>`;
+}
 async function openNight(id){
  busy(true);
  try{net.night=(await api('nights.get',{id},'player')).night;view='night'}catch(e){flash(e.message)}
@@ -263,7 +304,7 @@ function profileV(){
  <div class="row"><button class="btn ghost" data-a="pf-back">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
   ${useCode}</div>`
- :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<button class="btn primary" data-a="nh-open">${icon('back','bi')}Nights History</button></div>
+ :`<div class="sub"><h3>Your Stats</h3>${st2||'<p class="muted">Loading…</p>'}<div class="row"><button class="btn primary" data-a="st-open">My Stats</button><button class="btn" data-a="nh-open">${icon('back','bi')}Nights History</button></div></div>
   <div class="sub"><h3>Claim a Table Top Game</h3><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
   <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>
   <div class="sub devs"><h3>Use on Another Device</h3><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
@@ -649,7 +690,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV}[view];
+ const page={title:titleV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV,stats:statsV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -814,6 +855,8 @@ function onlineHandle(a,el,seat,u){
  case 'tshape':tshape=el.dataset.s==='round'?'round':'rect';try{localStorage.setItem(SHAPE_KEY,tshape)}catch(e){}u.menu=false;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
  case 'nh-open':openNights();return false;
+ case 'st-open':openStats();return false;
+ case 'st-tab':net.stTab=el.dataset.t;break;
  case 'nh-night':openNight(el.dataset.id);return false;
  case 'nh-list':view='nights';break;
  case 'nh-back':view='profile';break;

@@ -24,6 +24,9 @@ http.createServer((req,res)=>{
    res.writeHead(out.status,{'content-type':'application/json'});res.end(JSON.stringify(out.body))});
   return;
  }
+ if(req.method==='POST'&&req.url==='/__night'){ /* tests: add a made-up finished night */
+  let body='';req.on('data',c=>body+=c);req.on('end',async()=>{await store.saveNight(JSON.parse(body));res.end('ok')});return;
+ }
  if(req.method==='POST'&&req.url==='/__seen'){ /* tests: mark a player as away */
   let body='';req.on('data',c=>body+=c);req.on('end',()=>{const b=JSON.parse(body);store._setSeen(b.sid,b.pid,Date.now()-b.ago);res.end('ok')});return;
  }

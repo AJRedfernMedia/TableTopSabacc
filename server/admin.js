@@ -9,7 +9,9 @@
    ============================================================ */
 (function(root){
 "use strict";
-const DAY=86400000, WEEK=7*DAY, PAUSE_DAYS=7;
+const DAY=86400000, WEEK=7*DAY, PAUSE_DAYS=7, SETUP_DAYS=7;
+/* a player made by an admin has no device yet: its secret_hash is this marker plus random letters, which no key can match, until a hand-over code is used */
+const UNSET='unset:';
 
 function createAdmin(store,E,core){
  const N=root.SabaccNights||(typeof require==='function'?require('./nights.js'):null);   /* the Nights History */
@@ -20,6 +22,8 @@ function createAdmin(store,E,core){
   ttGames:p.tt_games||0,ttGamesWon:p.tt_games_won||0,ttRounds:p.tt_rounds||0,ttRoundsWon:p.tt_rounds_won||0,ttNights:p.tt_nights||0,ttNightsWon:p.tt_nights_won||0,ttCreditsNet:Number(p.tt_credits_net||0)});
  const live=s=>s.status!=='ended';
  const logIt=(admin,action,detail)=>store.insertLog({admin:admin.email||'admin',action,detail:detail||null});
+ const isSetUp=p=>!String(p.secret_hash||'').startsWith(UNSET);
+ const codeOut=p=>p.move_expires&&Date.parse(p.move_expires)>Date.now()?{until:p.move_expires,kind:p.move_box==='add'?'device':'move'}:null;
  async function player(id){const p=await store.getProfile(str(id,60));if(!p||p.kind==='table')fail('Player not found.',404);return p}
  async function session(id){const s=await store.getSession(str(id,60));if(!s)fail('Game not found.',404);return s}
  async function inLiveGame(pid){return (await store.listSessions({live:true,member:pid,limit:5})).length>0}
@@ -92,21 +96,36 @@ function createAdmin(store,E,core){
   /* ---------- player support ---------- */
   async players(req){
    const ps=await store.listProfiles({q:str(req.q,40),limit:200}), seen=await store.lastSeenFor(ps.map(p=>p.id));
-   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p)}))};
+   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p)}))};
   },
   async player(req){
    const p=await player(req.id), seen=await store.lastSeenFor([p.id]);
    const ss=await store.listSessions({member:p.id,limit:20});
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
-    moveCodeOut:!!(p.move_expires&&Date.parse(p.move_expires)>Date.now())},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
+    moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p)},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
     nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id)};
   },
-  async 'player.code'(req,admin){
-   const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8);
-   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:new Date(Date.now()+60*60000).toISOString(),move_box:null});
-   await logIt(admin,'Issued a move code',{player:p.name});
-   return {code:code.slice(0,4)+'-'+code.slice(4),minutes:60,kind:'move'};
+  async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the hand-over code and lasts SETUP_DAYS */
+   const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8), setUp=isSetUp(p), minutes=setUp?60:SETUP_DAYS*24*60;
+   const until=new Date(Date.now()+minutes*60000).toISOString();
+   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:until,move_box:null});
+   await logIt(admin,setUp?'Issued a move code':'Issued a hand-over code',{player:p.name});
+   return {code:code.slice(0,4)+'-'+code.slice(4),minutes,until,kind:setUp?'move':'handover'};
+  },
+  async 'player.codecancel'(req,admin){   /* the code stops working at once */
+   const p=await player(req.id);
+   await store.updateProfile(p.id,{move_hash:null,move_expires:null,move_box:null});
+   await logIt(admin,'Cancelled a code',{player:p.name});
+   return {ok:true};
+  },
+  async 'player.create'(req,admin){   /* a player for someone else, handed over later with a hand-over code */
+   const name=core.cleanName(req.name); if(!name)fail('Enter a name.');
+   const same=await store.findProfileByName(name); if(same)fail('That name is already taken. Try adding an initial, like “Sam R”.',409);
+   const colour=E.COLOURS.includes(req.colour)?req.colour:E.COLOURS[0], avatar=E.AVATARS.includes(req.avatar)?req.avatar:null;
+   const p=await store.insertProfile({name,colour,avatar,kind:'player',secret_hash:UNSET+core.newKey()}).catch(e=>{if(e&&e.code==='23505')fail('That name is already taken. Try adding an initial, like “Sam R”.',409);throw e});
+   await logIt(admin,'Created a player',{player:name});
+   return {id:p.id};
   },
   /* a device code: adds another device for this player; their other devices stay signed in (see profile.redeem) */
   async 'player.devicecode'(req,admin){

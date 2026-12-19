@@ -320,7 +320,7 @@ function profileV(){
    ${item('data-a="so-open"',icon('undo','pmi'),'Sign Out Of This Device','Move to a new device or sign out','dng')}
   </div></div>
   <div class="row"><button class="btn ghost" data-a="pf-back">Back</button></div>
-  </div>${net.so?signOutV():''}`}
+  </div>${net.so?signOutV():''}${net.swap?swapV():''}`}
  if(page==='claim')return `<div class="pane scroll page"><header class="who"><span class="nm">Claim a Table Top Game</span></header>
   <div class="sub"><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
   <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>${back}</div>`;
@@ -328,7 +328,7 @@ function profileV(){
   <div class="sub devs"><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
    <div class="part"><h4>Add Another Device</h4><p class="muted small">Get a code here, then scan it or enter it on the other device.</p>${move}
    <button class="btn" data-a="pf-share">${net.move?'Get a New Code':'Get a Device Code'}</button></div>
-   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>${back}</div>`;
+   <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>${back}</div>${net.swap?swapV():''}`;
  return `<div class="pane scroll page">
  <header class="who"><span class="nm">${first?'Set Up Your Profile':'Edit Profile'}</span></header>
  <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
@@ -340,8 +340,14 @@ function profileV(){
  ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
   ${useCode}</div>`
  :''}
- </div>${net.so?signOutV():''}`;
+ </div>${net.so?signOutV():''}${net.swap?swapV():''}`;
 }
+/* a code used on a device that already has a profile: say plainly that this device will become another player */
+function swapV(){const p=net.profile;
+ return `<div class="ov"><div class="sheet"><h3>Switch This Device?</h3>
+  <p class="muted" style="margin:0">This device is signed in as <b style="color:${esc(p.colour)}">${esc(p.name)}</b>. Using this code signs it in as the player the code is for.</p>
+  <p class="warn small" style="margin:0">${esc(p.name)}’s profile and stats are kept, but to be ${esc(p.name)} on this device again you’d need a new code. If this code isn’t meant for you, tap Cancel.</p>
+  <div class="row"><button class="btn ghost" data-a="swap-x">Cancel</button><button class="btn primary" data-a="pf-redeem" data-ok="1">Switch Player</button></div></div></div>`}
 /* Sign Out Of This Device: move to a new device (a move code: this device is signed out once it's used),
    or sign out now after typing SIGN OUT. The key lives only on devices, so warn before the last one goes. */
 function signOutV(){const so=net.so;
@@ -844,7 +850,9 @@ function onlineHandle(a,el,seat,u){
    const nx=net.next,ed=net.pfPage==='edit';net.next=null;net.pfPage=null;net.pf=null;view=nx||(ed?'profile':'title');if(!nx)flash('Profile saved.');watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+ case 'swap-x':net.swap=false;net.moveIn='';break;
  case 'pf-redeem':{const mc=String(net.moveIn||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(net.profile&&!el.dataset.ok&&mc.length===8){net.swap=true;break}net.swap=false;
   if(net.move&&mc===net.move.raw){flash('That code is for another device. Enter it there.');return false}}
   busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{net.move=null;
    net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);

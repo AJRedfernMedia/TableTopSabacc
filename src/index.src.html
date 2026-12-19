@@ -75,6 +75,7 @@ button:disabled{cursor:default;opacity:.38}
 .duo-in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .set2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:14px;color:var(--mute)}
 .set2>div{display:flex;flex-direction:column;gap:3px}
+.set2.boxed{gap:8px}.set2.boxed>div{gap:8px;padding:10px 12px 12px;border-radius:12px;background:#0004;border:1px solid var(--edge)}.set2.boxed>div>span:first-child{color:var(--ink);font-weight:600}.set2.boxed .step{justify-content:space-between}.set2.boxed .step b{min-width:0;flex:1}
 .tabs{display:flex;gap:6px}.tabs button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--edge);background:transparent;font-weight:600}
 .tabs button.on{background:var(--pc);color:#151208;border-color:transparent}
 .guide{display:flex;flex-direction:column;gap:8px}
@@ -620,7 +621,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.68
+   Kessel Sabacc Table Tracker v0.2.69
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -634,7 +635,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.68', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.69', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

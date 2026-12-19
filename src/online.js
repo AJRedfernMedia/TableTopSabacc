@@ -133,7 +133,7 @@ const helperFor=i=>helper()&&isAbsent(i);
 const canProxy=()=>mode==='online'&&net.view&&net.view.me.host;
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
-function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Cards Each',s.tokens,act)}</div>`}
+function settingsV(s,act){return `<div class="set2 boxed">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Cards Each',s.tokens,act)}</div>`}
 function stepSettings(s,k,d){const [lo,hi,stp]=LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;return s}
 
 /* ---------- sound and vibration for "your turn" ---------- */

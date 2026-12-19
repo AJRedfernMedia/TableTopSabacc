@@ -333,7 +333,8 @@ function profileV(){
  <header class="who"><span class="nm">${first?'Set Up Your Profile':'Edit Profile'}</span></header>
  <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
  <div class="field"><span>Colour</span><div class="swatches">${COLOURS.map(c=>`<button class="sw ${d.colour===c?'on':''}" style="--oc:${c}" data-a="pf-colour" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
- <div class="field"><span>Badge</span><div class="avs"><button class="avb ${!d.avatar?'on':''}" data-a="pf-avatar" data-v="" aria-label="Initial">${avatarIc({name:d.name||'?'},'av')}</button>${AVATARS.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(T[id].name)}">${icon(id)}</button>`).join('')}</div></div>
+ <div class="field"><span>Badge</span><div class="avnow" style="--oc:${esc(d.colour)}">${avatarIc({name:d.name||'?',avatar:d.avatar},'av')}<small>${d.avatar?`${esc(BADGE_NAME[d.avatar])}. Tap it again to use your initial instead.`:'Your initial. Pick a badge below to use one instead.'}</small></div>
+ ${BADGE_GROUPS.map(([g,ids])=>`<div class="avg"><b>${esc(g)}</b><div class="avs">${ids.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(BADGE_NAME[id])}" aria-pressed="${d.avatar===id}">${icon(id)}</button>`).join('')}</div></div>`).join('')}</div>
  <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and buzz when it’s my turn</span></label>
  <div class="row"><button class="btn ghost" data-a="${first?'pf-back':'pf-page'}" data-p="">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
@@ -824,7 +825,7 @@ function onlineHandle(a,el,seat,u){
  case 'msg-x':net.msg=null;break;
  case 'alert-x':net.alert=null;break;
  case 'pf-colour':net.pf.colour=el.dataset.c;break;
- case 'pf-avatar':net.pf.avatar=el.dataset.v||null;break;
+ case 'pf-avatar':net.pf.avatar=el.dataset.v&&el.dataset.v!==net.pf.avatar?el.dataset.v:null;break;
  case 'pf-page':net.pfPage=el.dataset.p||null;if(!net.pfPage){net.pf=null}break;
  case 'pf-back':net.next=null;view=net.sid?(st?'game':'lobby'):'title';break;
  case 'pf-save':{const d=net.pf,name=(d.name||'').trim();if(!name){flash('Enter your name first.');return false}

@@ -33,7 +33,11 @@ const T=Object.fromEntries(TOKENS.map(t=>[t.id,t]));
 const EXCLUDE_2P=new Set(['extra-refund','embezzlement','general-audit','target-audit']);
 const TARGETED=new Set(['target-tariff','target-audit','exhaustion','direct-transaction']);
 const COLOURS=['#e8b964','#e0525a','#38cbbb','#a796ff','#8fd3ff','#b9d65c','#ff9f5a','#f27fd0'];
-const AVATARS=TOKENS.map(t=>t.id);
+/* profile badges: the Shift Card symbols, then faction emblems (drawn by tools/badges.py, sprite ids i-b-*) */
+const BADGES=[['b-republic','Galactic Republic','Governments and Armies'],['b-new-republic','New Republic','Governments and Armies'],['b-empire','Galactic Empire','Governments and Armies'],['b-first-order','First Order','Governments and Armies'],['b-rebel-alliance','Rebel Alliance','Governments and Armies'],['b-resistance','Resistance','Governments and Armies'],['b-separatists','Separatists','Governments and Armies'],['b-trade-federation','Trade Federation','Governments and Armies'],['b-jedi-order','Jedi Order','Force and Warriors'],['b-sith','Sith','Force and Warriors'],['b-inquisitorius','Inquisitorius','Force and Warriors'],['b-nightsisters','Nightsisters','Force and Warriors'],['b-mandalorian','Mandalorian','Force and Warriors'],['b-death-watch','Death Watch','Force and Warriors'],['b-clone-army','Clone Army','Force and Warriors'],['b-wookiees','Wookiees','Force and Warriors'],['b-hutt-cartel','Hutt Cartel','Underworld'],['b-crimson-dawn','Crimson Dawn','Underworld'],['b-pyke-syndicate','Pyke Syndicate','Underworld'],['b-ashiga-clan','Ashiga Clan','Underworld'],['b-black-sun','Black Sun','Underworld'],['b-bounty-hunters-guild','Bounty Hunters\' Guild','Underworld'],['b-zann-consortium','Zann Consortium','Underworld'],['b-smugglers','Smugglers','Underworld']].map(([id,name,group])=>({id,name,group}));
+const AVATARS=TOKENS.map(t=>t.id).concat(BADGES.map(b=>b.id));
+const BADGE_GROUPS=[['Shift Cards',TOKENS.map(t=>t.id)]].concat([...new Set(BADGES.map(b=>b.group))].map(g=>[g,BADGES.filter(b=>b.group===g).map(b=>b.id)]));
+const BADGE_NAME=Object.fromEntries(TOKENS.map(t=>[t.id,t.name]).concat(BADGES.map(b=>[b.id,b.name])));
 const poolFor=n=>TOKENS.filter(t=>n>2||!EXCLUDE_2P.has(t.id)).map(t=>t.id);
 
 /* ---------- helpers ---------- */
@@ -310,7 +314,7 @@ function withRandom(s,a){
  if(a.type==='DEAL'&&g)b.ids=shuffled(poolFor(g.n||g.ps.length));
  return b;
 }
-const api={VERSION,TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,poolFor,clone,plural,cmp,rnd,die,shuffled,
+const api={VERSION,TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGES,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,shuffled,
  fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,
  reduce,publicView,privateView,mergeView,withRandom,undoesRoll};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;

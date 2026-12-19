@@ -27,6 +27,9 @@ def main():
     # Shift Card icons: i-<file name>
     for f in sorted((SRC / "icons").glob("*.svg")):
         symbols.append(symbol(f, f"i-{f.stem}"))
+    # Profile badges (faction emblems): i-b-<file name>
+    for f in sorted((SRC / "badges").glob("*.svg")):
+        symbols.append(symbol(f, f"i-b-{f.stem}"))
     # Card and dice values: i-v-1 ... i-v-6, i-v-imp, i-v-sylop
     names = {"imposter": "imp", "sylop": "sylop"}
     for f in sorted((SRC / "values").glob("*.svg")):

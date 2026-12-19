@@ -15,6 +15,7 @@ JS = r"""
  const H=(s,b,iv)=>({sand:s,blood:b,iv:iv||{sand:null,blood:null}});
  const cmpk=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i]}return 0};
  const better=(h1,h2,f)=>cmpk(rankKey(evalHand(h1,f),f),rankKey(evalHand(h2,f),f))<0;
+ out.push(['40 badges in 4 groups of full rows, each drawn', SabaccEngine.AVATARS.length===40&&SabaccEngine.BADGE_GROUPS.length===4&&SabaccEngine.BADGE_GROUPS.every(([g,ids])=>ids.length%8===0)&&SabaccEngine.AVATARS.every(id=>document.getElementById('i-'+id))]);
  out.push(['1/1 beats 6/6', better(H(1,1),H(6,6),fx())]);
  out.push(['cook: 6/6 beats 1/1', better(H(6,6),H(1,1),fx({cook:true}))]);
  out.push(['pure beats 1/1', better(H('sylop','sylop'),H(1,1),fx())]);

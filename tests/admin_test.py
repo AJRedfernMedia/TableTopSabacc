@@ -89,6 +89,21 @@ async def main():
                 if not ok: ERRORS.append("tile " + label)
             await ad.click("[data-a=menu]"); await ad.wait_for_selector(".menu"); await ad.screenshot(path=str(SHOTS / "9-menu-phone.png"))
             await ad.click("[data-a=tab][data-t=games]"); await ad.click("[data-a=which][data-w=recent]"); await ad.wait_for_timeout(400); await ad.screenshot(path=str(SHOTS / "10-games-month-phone.png"))
+            # v0.2.55: Finished Nights lists Table Top nights too, and opens one
+            import json as _j, urllib.request as _u
+            tt = {"ref": "99999999-1111-0000-0000-000000000000", "kind": "tabletop", "started_at": "2026-12-19T11:21:00Z", "ended_at": "2026-12-19T11:23:00Z",
+                  "settings": {"startCredits": 1050, "buyIn": 350, "chips": 8, "tokens": 3}, "winner": 0, "note": None, "pids": [],
+                  "players": [{"pid": None, "name": "Zed", "colour": "#e0525a", "credits": 1400, "net": 350, "wins": 1, "played": 1}, {"pid": None, "name": "Player 2", "colour": "#e8b964", "credits": 700, "net": -350, "wins": 0, "played": 1}],
+                  "games": [{"no": 1, "winners": [0], "pot": 700, "rounds": 1, "history": []}]}
+            _u.urlopen(_u.Request(BASE + "/__night", data=_j.dumps(tt).encode(), method="POST")).read()
+            await ad.click("[data-a=which][data-w=nights]"); await ad.wait_for_selector("[data-a=g-night]")
+            txt = await ad.inner_text(".stack")
+            if "Zed" not in txt or "Table Top" not in txt: ERRORS.append("finished nights missing the Table Top night")
+            await ad.screenshot(path=str(SHOTS / "11-finished-nights-phone.png"))
+            await ad.click("[data-a=g-night] >> text=Zed"); await ad.wait_for_selector("[data-a=g-night-x]")
+            await ad.screenshot(path=str(SHOTS / "12-finished-night-open-phone.png"))
+            await ad.click("[data-a=g-night-x]"); await ad.wait_for_selector("[data-a=g-night]")
+            print("PASS finished nights")
             await ad.screenshot(path=str(SHOTS / "8-overview-phone.png"), full_page=True)
             await b.close()
     finally:

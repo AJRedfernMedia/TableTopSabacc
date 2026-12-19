@@ -113,6 +113,9 @@ export const store = {
   async deleteNight(id: string) { if (isId(id)) must(await db.from("nights").delete().eq("id", id)); },
   async deleteSession(id: string) { if (isId(id)) must(await db.from("sessions").delete().eq("id", id)); },
   async deleteTabletop(id: string) { if (isId(id)) must(await db.from("tabletop").delete().eq("id", id)); },
+  async recentNights(n: number) {   // every night, newest first (admin Finished Nights)
+    return must(await db.from("nights").select("*").order("ended_at", { ascending: false }).limit(n || 100)) as Row[];
+  },
   async nightsFor(pid: string, n: number) {
     if (!isId(pid)) return [];
     return must(await db.from("nights").select("*").contains("pids", JSON.stringify([pid])).order("ended_at", { ascending: false }).limit(n || 100)) as Row[];

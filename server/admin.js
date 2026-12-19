@@ -155,6 +155,11 @@ function createAdmin(store,E,core){
    await logIt(admin,'Deleted a night',{date:n.ended_at,kind:n.kind,players:n.players.map(p=>p.name).join(', ')});
    return {ok:true};
   },
+  /* every finished night, online and Table Top, newest first (Games, Finished Nights) */
+  async nights(){
+   const rows=store.recentNights&&N?await store.recentNights(100):[];
+   return {nights:rows.map(n=>Object.assign(N.summary(n),{note:n.note||null}))};
+  },
   /* one night from the Nights History, in full */
   async night(req){const n=await store.getNight(str(req.id,60));if(!n)fail('Night not found.',404);return {night:Object.assign({},n,{me:-1})}},
 

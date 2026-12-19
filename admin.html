@@ -331,7 +331,7 @@ function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Load
   <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show the announcement</label>
   ${a.on?`<p class="small" style="margin:0"><span class="pill">${esc(annState(a))}</span></p>`:''}
   <label>Title<input name="annTitle" value="${esc(a.title!=null?a.title:(a.text||''))}" maxlength="60" placeholder="For example: Next Pub Night"></label>
-  <label>Date (optional)<input type="date" name="annDate" value="${esc(a.date||'')}"></label>
+  <label>Date (optional)<input type="date" name="annDate" value="${esc(a.date||'')}" data-was="${esc(a.date||'')}"></label>
   <label>Location (optional)<input name="annLoc" value="${esc(a.location||'')}" maxlength="80" placeholder="For example: The Red Lion, Doncaster"></label>
   <label>Map Link (optional)<input type="url" name="annMap" value="${esc(a.map||'')}" maxlength="500" inputmode="url" autocapitalize="off" placeholder="Paste an Apple Maps or Google Maps link"></label>
   <label>Notes (optional)<textarea name="annNotes" maxlength="300" rows="3" placeholder="For example: 8pm at The Red Lion. Bring your own cards.">${esc(a.notes||'')}</textarea></label>
@@ -400,7 +400,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.2.81';   /* tools/build.py writes the app version here */
+const VERSION='0.2.82';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -421,12 +421,13 @@ function render(){
 }
 
 /* ---------- forms and buttons ---------- */
-/* Show Until follows the event date (set or changed) until the admin picks a different Show Until by hand */
-app.addEventListener('input',e=>{const el=e.target,f=el.form;if(!f||f.dataset.f!=='settings')return;
- const u=f.elements.annUntil;if(!u)return;
- if(el.name==='annDate'){if(!u.value||u.value===u.dataset.auto){u.value=el.value;u.dataset.auto=el.value}else if(!u.dataset.auto&&u.value===el.dataset.was)u.value=el.value;el.dataset.was=el.value}
- if(el.name==='annUntil')u.dataset.auto=u.value&&u.value===f.elements.annDate.value?u.value:'';
-});
+/* Show Until follows the event date (set or changed) unless the admin picked a different Show Until by hand.
+   iOS Safari's date picker may only fire change, so listen for both. */
+const followDate=e=>{const el=e.target,f=el.form;if(!f||f.dataset.f!=='settings'||el.name!=='annDate')return;
+ const u=f.elements.annUntil,prev=el.dataset.was||'';if(!u||el.value===prev)return;
+ if(!u.value||u.value===prev||u.value===u.dataset.auto){u.value=el.value;u.dataset.auto=el.value}
+ el.dataset.was=el.value};
+app.addEventListener('input',followDate);app.addEventListener('change',followDate);
 app.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
  try{

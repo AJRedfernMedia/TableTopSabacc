@@ -62,6 +62,11 @@ async def main():
             await ad.fill("input[name=annUntil]", "2027-01-10"); await ad.fill("input[name=annDate]", "2027-01-05"); u3 = await ad.input_value("input[name=annUntil]")
             print("show until follows date:", u1, u2, "manual kept:", u3)
             if (u1, u2, u3) != ("2027-01-05", "2027-01-06", "2027-01-10"): ERRORS.append(f"show until {u1} {u2} {u3}")
+            # iOS fires only change: a saved Date and Show Until that match still follow
+            await ad.evaluate("(()=>{const d=document.querySelector('input[name=annDate]'),u=document.querySelector('input[name=annUntil]');u.value='2027-01-05';u.dataset.auto='';d.value='2027-01-05';d.dataset.was='2027-01-05';d.value='2026-12-22';d.dispatchEvent(new Event('change',{bubbles:true}))})()")
+            u4 = await ad.input_value("input[name=annUntil]"); print("change only:", u4)
+            if u4 != "2026-12-22": ERRORS.append(f"change-only follow {u4}")
+            await ad.fill("input[name=annDate]", "2027-01-05")
             await ad.fill("input[name=annUntil]", ""); await ad.fill("textarea[name=annNotes]", "8pm at The Red Lion"); await ad.fill("input[name=annLoc]", "The Red Lion, Doncaster"); await ad.fill("input[name=annMap]", "https://maps.apple.com/?q=The+Red+Lion")
             await ad.fill("input[name=chips]", "6"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(500)
             await ad.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)

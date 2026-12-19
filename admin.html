@@ -29,7 +29,7 @@ a{color:var(--teal)}
 .menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
-.top h1 span{color:var(--sand)}.verline{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute,#9cb9b2);opacity:.8}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
+.top h1 span{color:var(--sand)}.btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;width:100%}.btn2 .btn{width:100%}.verline{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute,#9cb9b2);opacity:.8}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
 .who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
 .card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
 .auth{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
@@ -277,7 +277,7 @@ const detail=sel&&sel.night?nightCard(sel.night):d?`<div class="card stack"><div
   ${sel.code?`<div class="card movecard"><div class="qrbox" data-qr="${esc(moveLink(sel.code.code))}" aria-label="QR code with ${esc(d.player.name)}’s ${codeName(sel.code.kind).toLowerCase()}"></div>
    <div><h3 style="margin:0 0 4px">${codeName(sel.code.kind)} for ${esc(d.player.name)}</h3><p class="mcode" style="margin:0">${esc(sel.code.code)}</p><p class="small muted" style="margin:4px 0 0">On their device they scan this with the camera, open the shared link, or open Profile and enter the code, then tap Use Code. Works once, ${codeFor(sel.code)}.
    ${sel.code.kind==='device'?'Their other devices stay signed in.':sel.code.kind==='handover'?'Anyone with the link can use it until then, so send it only to them.':'Every other device they use is signed out, and a stats widget would need a new code.'}</p>
-   <div class="row" style="justify-content:center;margin-top:8px"><button class="btn primary" data-a="p-share">Share Link</button><button class="btn" data-a="p-copy">Copy Link</button><button class="btn danger" data-a="p-cancel">Cancel Code</button><button class="btn" data-a="p-hide">Hide</button></div></div></div>`
+   <div class="btn2"><button class="btn primary" data-a="p-share">Share Link</button><button class="btn" data-a="p-copy">Copy Link</button><button class="btn" data-a="p-hide">Hide</button><button class="btn danger" data-a="p-cancel">Cancel Code</button></div></div></div>`
    :d.player.code&&d.player.code.kind!=='handover'?`<div class="row small"><span class="muted">A ${codeName(d.player.code.kind).toLowerCase()} is out until ${esc(shortWhen(d.player.code.until))}. Issue a new one to replace it.</span><button class="btn sm danger" data-a="p-cancel" style="margin-left:auto">Cancel Code</button></div>`:''}
   <div class="acts">${d.player.setUp===false?(d.player.code&&!sel.code?`<p class="small muted" style="margin:0;grid-column:1/-1">An invite is active until ${esc(shortWhen(d.player.code.until))}.</p>
    <button class="btn primary" data-a="p-view">View Code</button><button class="btn danger" data-a="p-cancel">Cancel Code</button>`:'')
@@ -386,7 +386,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.2.77';   /* tools/build.py writes the app version here */
+const VERSION='0.2.78';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';

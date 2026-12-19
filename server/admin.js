@@ -336,8 +336,15 @@ function createAdmin(store,E,core){
   async settings(){return core.site()},
   async 'settings.save'(req,admin){
    const a=req.announcement||{}, o=req.online||{};
-   const next={announcement:{on:!!a.on,text:str(a.text,240).trim()},online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw)}};
-   if(next.announcement.on&&!next.announcement.text)fail('Write the announcement first, or switch it off.');
+   const day=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''))?String(x):'';
+   const ann={on:!!a.on,title:str(a.title,60).trim(),date:day(a.date),notes:str(a.notes,300).replace(/\r/g,'').trim(),from:day(a.from),until:day(a.until)};
+   if(a.title==null&&a.text!=null)ann.title=str(a.text,60).trim();   /* an older admin page */
+   if(ann.from&&ann.until&&ann.until<ann.from)fail('Show Until must be on or after Show From.');
+   /* text: one line for pages from before v0.2.79, which show only this */
+   const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
+   ann.text=str([ann.title,ann.date?longDay(ann.date):''].filter(Boolean).join(': ')||ann.notes,240);
+   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw)}};
+   if(next.announcement.on&&!next.announcement.title&&!next.announcement.notes)fail('Give the announcement a title, or switch it off.');
    for(const k in next)await store.setSetting(k,next[k]);
    await logIt(admin,'Changed site settings',next);
    return core.site();

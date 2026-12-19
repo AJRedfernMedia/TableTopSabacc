@@ -342,7 +342,13 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 #app.solo>.half,#app.table>.half{grid-row:2;border-top-width:3px}
 #app.wide{max-width:1100px}
 .pane.home{position:relative;padding-bottom:34px}.pane.home>.ver.foot{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;padding:0}
-.banner{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0005);font-size:14.5px;text-align:center}.banner.off{border-color:var(--blood);background:#2a0e12cc}
+.banner{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0005);font-size:14.5px;text-align:center}
+/* the announcement sits in the middle of the space above the logo; an equal space below keeps the logo and buttons where they were */
+.home>.annzone,.home>.annpad{flex:1 1 0;width:100%;max-width:320px;display:flex;align-items:center;justify-content:center;min-height:0}
+.banner.ann{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 14px 11px}
+.banner.ann .at{font-family:var(--disp);font-weight:800;font-size:17px;color:var(--sand);line-height:1.2}
+.banner.ann .ad{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink,#eef6f2)}.banner.ann .ad svg{width:15px;height:15px;color:var(--sand)}
+.banner.ann .an{font-size:13.5px;color:var(--mute);white-space:pre-line;line-height:1.35}.banner.off{border-color:var(--blood);background:#2a0e12cc}
 #app.solo .hd{position:relative;z-index:6}
 #app.busy .btn.primary,#app.busy .rollbtn{opacity:.75}
 .pane.scroll{overflow-y:auto}
@@ -717,7 +723,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -4)"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4" fill="currentColor"/><path d="M3.2 21.5c.6-4.9 4.3-7.9 8.8-7.9s8.2 3 8.8 7.9z" fill="currentColor"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.5-1.5 1.2zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.5 1.5 1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.5-1.5 1.2zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.5 1.5 1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V5.5C4 4.7 4.7 4 5.5 4H9M15 4h3.5c.8 0 1.5.7 1.5 1.5V9M20 15v3.5c0 .8-.7 1.5-1.5 1.5H15M9 20H5.5c-.8 0-1.5-.7-1.5-1.5V15M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 </defs>
@@ -726,7 +732,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.78
+   Kessel Sabacc Table Tracker v0.2.79
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -740,7 +746,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.78', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.79', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1275,8 +1281,7 @@ function guideV(tab,n){
 function guidePageV(){return `<div class="pane scroll page guidepage"><header class="who"><span class="nm">Guide</span></header>${guideV(ui[0].tab,null)}<div class="row"><button class="btn primary" data-a="title">Back</button></div></div>`}
 function titleV(){
  const pf=net.profile, sv=net.saved;
- return `<div class="pane center home">${updV(true)}<div class="stack" style="align-items:center">
- ${siteBanner()}
+ return `<div class="pane center home">${updV(true)}<div class="annzone">${siteBanner()}</div><div class="stack" style="align-items:center">
  <!-- the two cards: rounded six-sided Sand and Blood cards with the Sylop (src/app-icon.svg uses the same drawing) -->
  <svg class="logo" viewBox="0 0 200 150" aria-hidden="true"><defs><symbol id="ks-sand" viewBox="0 0 200 300"><path d="M31.0,21.6Q34.7,4.0 52.7,4.0L147.3,4.0Q165.3,4.0 169.0,21.6L192.3,132.4Q196.0,150.0 192.3,167.6L169.0,278.4Q165.3,296.0 147.3,296.0L52.7,296.0Q34.7,296.0 31.0,278.4L7.7,167.6Q4.0,150.0 7.7,132.4Z" fill="#e8b964"/><path d="M43.4,32.8Q45.6,22.0 56.6,22.0L143.4,22.0Q154.4,22.0 156.6,32.8L177.8,139.2Q180.0,150.0 177.8,160.8L156.6,267.2Q154.4,278.0 143.4,278.0L56.6,278.0Q45.6,278.0 43.4,267.2L22.2,160.8Q20.0,150.0 22.2,139.2Z" fill="none" stroke="#5a3f12" stroke-width="5"/><g transform="translate(45.0,95.0) scale(0.107421875)" fill="#5a3f12" fill-rule="evenodd"><path d="M474.198,948.956C251.167,929.837 75.859,742.511 75.859,514.563C75.859,286.193 251.816,98.596 475.436,80.066L462.44,124.655C268.833,148.99 118.867,314.401 118.867,514.563C118.867,714.292 268.186,879.42 461.186,904.311L474.198,948.956Z"/> <path d="M549.802,80.17C772.833,99.289 948.141,286.615 948.141,514.563C948.141,742.932 772.184,930.529 548.564,949.06L561.56,904.471C755.167,880.135 905.133,714.724 905.133,514.563C905.133,314.834 755.814,149.705 562.814,124.814L549.802,80.17Z"/> <path d="M430.663,799.589C306.2,764.577 214.847,650.154 214.847,514.563C214.847,378.494 306.844,263.744 431.977,229.17L422.16,262.852C318.45,299.457 244.05,398.39 244.05,514.563C244.05,630.232 317.806,728.81 420.813,765.793L430.663,799.589Z"/> <path d="M593.521,230.166C716.855,265.903 807.13,379.774 807.13,514.563C807.13,649.831 716.212,764.032 592.203,799.338L602.076,765.464C704.606,728.228 777.927,629.891 777.927,514.563C777.927,399.742 705.25,301.763 603.428,264.156L593.521,230.166Z"/> <path d="M411.328,733.25C328.386,695.354 270.692,611.643 270.692,514.563C270.692,416.941 329.032,332.838 412.719,295.245L348.796,514.563L347.588,514.563L411.328,733.25ZM612.988,296.959C694.674,335.351 751.285,418.398 751.285,514.563C751.285,611.275 694.027,694.72 611.591,732.818L675.204,514.563L676.412,514.563L612.988,296.959Z"/> <g> <g transform="matrix(1,0,0,1.025,-1.5,-22.533452)"> <path d="M513.5,112L633,512L394,512L513.5,112Z"/> </g> <g transform="matrix(-1,0,-0,-1.025,1025.5,1051.658939)"> <path d="M513.5,112L633,512L394,512L513.5,112Z"/> </g> </g> </g></symbol><symbol id="ks-blood" viewBox="0 0 200 300"><path d="M31.0,21.6Q34.7,4.0 52.7,4.0L147.3,4.0Q165.3,4.0 169.0,21.6L192.3,132.4Q196.0,150.0 192.3,167.6L169.0,278.4Q165.3,296.0 147.3,296.0L52.7,296.0Q34.7,296.0 31.0,278.4L7.7,167.6Q4.0,150.0 7.7,132.4Z" fill="#e0525a"/><path d="M43.4,32.8Q45.6,22.0 56.6,22.0L143.4,22.0Q154.4,22.0 156.6,32.8L177.8,139.2Q180.0,150.0 177.8,160.8L156.6,267.2Q154.4,278.0 143.4,278.0L56.6,278.0Q45.6,278.0 43.4,267.2L22.2,160.8Q20.0,150.0 22.2,139.2Z" fill="none" stroke="#5c1418" stroke-width="5"/><g transform="translate(45.0,95.0) scale(0.107421875)" fill="#5c1418" fill-rule="evenodd"><path d="M474.198,948.956C251.167,929.837 75.859,742.511 75.859,514.563C75.859,286.193 251.816,98.596 475.436,80.066L462.44,124.655C268.833,148.99 118.867,314.401 118.867,514.563C118.867,714.292 268.186,879.42 461.186,904.311L474.198,948.956Z"/> <path d="M549.802,80.17C772.833,99.289 948.141,286.615 948.141,514.563C948.141,742.932 772.184,930.529 548.564,949.06L561.56,904.471C755.167,880.135 905.133,714.724 905.133,514.563C905.133,314.834 755.814,149.705 562.814,124.814L549.802,80.17Z"/> <path d="M430.663,799.589C306.2,764.577 214.847,650.154 214.847,514.563C214.847,378.494 306.844,263.744 431.977,229.17L422.16,262.852C318.45,299.457 244.05,398.39 244.05,514.563C244.05,630.232 317.806,728.81 420.813,765.793L430.663,799.589Z"/> <path d="M593.521,230.166C716.855,265.903 807.13,379.774 807.13,514.563C807.13,649.831 716.212,764.032 592.203,799.338L602.076,765.464C704.606,728.228 777.927,629.891 777.927,514.563C777.927,399.742 705.25,301.763 603.428,264.156L593.521,230.166Z"/> <path d="M411.328,733.25C328.386,695.354 270.692,611.643 270.692,514.563C270.692,416.941 329.032,332.838 412.719,295.245L348.796,514.563L347.588,514.563L411.328,733.25ZM612.988,296.959C694.674,335.351 751.285,418.398 751.285,514.563C751.285,611.275 694.027,694.72 611.591,732.818L675.204,514.563L676.412,514.563L612.988,296.959Z"/> <g> <g transform="matrix(1,0,0,1.025,-1.5,-22.533452)"> <path d="M513.5,112L633,512L394,512L513.5,112Z"/> </g> <g transform="matrix(-1,0,-0,-1.025,1025.5,1051.658939)"> <path d="M513.5,112L633,512L394,512L513.5,112Z"/> </g> </g> </g></symbol></defs><g transform="rotate(-7 70 80)"><use href="#ks-sand" x="30" y="8" width="84" height="126"/></g><g transform="rotate(7 130 80)"><use href="#ks-blood" x="86" y="8" width="84" height="126"/></g></svg>
  <h1>Kessel Sabacc</h1><p class="muted">Your Sabacc Companion for Game Night</p>
@@ -1289,7 +1294,7 @@ function titleV(){
  </div>
  <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Game Guide &amp; Shift Cards</button>
  ${st?(st.screen==='final'?`<button class="btn results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}
- </div><p class="ver foot">${adminSeen()?`<a class="admlink" href="${ADMIN_URL}">Admin</a><br>`:''}v${VERSION}${PREVIEW_TAG}</p></div>`;
+ </div><div class="annpad"></div><p class="ver foot">${adminSeen()?`<a class="admlink" href="${ADMIN_URL}">Admin</a><br>`:''}v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
 function namesV(seat){
  const ol=ONLINE_OK, S=tt.set, s1=S.seats[1], k=S.link;
@@ -1697,9 +1702,17 @@ async function call(op,body,after){
  finally{busy(false);render()}
 }
 function onlineUndo(){call('game.undo',{})}
+/* the date today in the UK, as YYYY-MM-DD, for announcement show-from and show-until dates */
+const ukToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
+const isDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
 function siteBanner(){const s=net.site;if(!s)return '';
  if(s.online&&s.online.on===false)return `<p class="banner off">${esc(s.online.message||'Online play is switched off for now.')}</p>`;
- return s.announcement&&s.announcement.on&&s.announcement.text?`<p class="banner">${esc(s.announcement.text)}</p>`:''}
+ const a=s.announcement;if(!a||!a.on)return '';
+ const today=ukToday();if((isDay(a.from)&&today<a.from)||(isDay(a.until)&&today>a.until))return '';   /* only between its show dates */
+ const t=a.title||'',n=a.notes||'';
+ if(!t&&!n)return a.text?`<p class="banner">${esc(a.text)}</p>`:'';   /* saved before v0.2.79: one line */
+ return `<div class="banner ann">${t?`<b class="at">${esc(t)}</b>`:''}${isDay(a.date)?`<span class="ad">${icon('calendar')}${esc(longDay(a.date))}</span>`:''}${n?`<span class="an">${esc(n)}</span>`:''}</div>`}
 const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 function startOnline(){
  if(!ONLINE_OK)return;

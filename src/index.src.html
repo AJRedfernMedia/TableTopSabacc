@@ -391,7 +391,8 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .bnrow b{color:var(--ink)}
 .scrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--edge)}.scrow svg{width:34px;height:34px;flex:none}
 .scrow>span{display:flex;flex-direction:column}.scrow>span:nth-of-type(1){flex:1;min-width:0}
-.scwl{flex-direction:row!important;gap:6px}.scwl i{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:8px;background:#0004;font-style:normal;font-size:11px;color:var(--mute)}.scwl b{font:700 17px var(--disp)}.scwl .pos b{color:var(--good)}.scwl .neg b{color:var(--blood)}.scrow b{font-size:15px}.scrow small{font-size:12.5px;color:var(--mute)}
+.sttabs2{margin:0 0 -2px}.sttabs2 button{min-height:38px;font-size:14px}
+.scwl{flex-direction:row!important;gap:6px}.scwl i{display:flex;flex-direction:column;align-items:center;min-width:54px;padding:3px 4px;border-radius:8px;background:#0004;font-style:normal;font-size:11px;white-space:nowrap;color:var(--mute)}.scwl b{font:700 17px var(--disp)}.scwl .pos b{color:var(--good)}.scwl .neg b{color:var(--blood)}.scrow b{font-size:15px}.scrow small{font-size:12.5px;color:var(--mute)}
 .rvrow{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:#0005;border:1px solid var(--edge);border-left:4px solid var(--oc)}
 .rvh{display:flex;align-items:center;gap:8px}.rvh .av{width:28px;height:28px;flex:none}.rvh b{font:700 16px var(--disp);color:var(--oc)}.rvh small{margin-left:auto;font-size:12px;color:var(--mute)}
 .rvg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -609,7 +610,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.56
+   Kessel Sabacc Table Tracker v0.2.57
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -623,7 +624,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.56', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.57', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

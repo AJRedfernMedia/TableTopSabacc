@@ -61,7 +61,7 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .dbox .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.dbox .rates b{display:block;font:700 22px var(--disp);color:var(--teal)}.dbox .rates span{font-size:12px;color:var(--mute)}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #ffffff12;font-size:14px}.kv:first-of-type{border-top:0}.kv span{color:var(--mute)}.kv b{font-family:var(--disp);text-align:right}
 .scl{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #ffffff12}.scl svg{width:28px;height:28px;flex:none;color:var(--ink)}.scl .n{flex:1;min-width:0}.scl .n b{display:block;font-size:14px}.scl .n small{color:var(--mute);font-size:12px}
-.scl .wl{display:flex;gap:5px}.scl .wl i{display:flex;flex-direction:column;align-items:center;min-width:40px;padding:2px 4px;border-radius:7px;background:#0004;font-style:normal;font-size:10.5px;color:var(--mute)}.scl .wl b{font:700 15px var(--disp)}.scl .wl .p b{color:var(--good)}.scl .wl .l b{color:var(--blood)}
+.scl .wl{display:flex;gap:5px}.scl .wl i{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:2px 4px;border-radius:7px;background:#0004;font-style:normal;font-size:10.5px;white-space:nowrap;color:var(--mute)}.scl .wl b{font:700 15px var(--disp)}.scl .wl .p b{color:var(--good)}.scl .wl .l b{color:var(--blood)}
 .stat.warn b{color:var(--sand)}.stat.bad b{color:var(--blood)}
 .stat.go{position:relative;display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding-right:34px;-webkit-tap-highlight-color:transparent;transition:border-color .15s,transform .1s}.stat.go .chev{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--mute)}.stat.go:hover{border-color:var(--teal)}.stat.go:active{transform:scale(.98);border-color:var(--teal)}.stat.go:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .chart{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:150px;margin-top:10px}
@@ -149,14 +149,14 @@ function deepStats(d){
  const s=d.player.stats, i=d.insights||{}, on={games:s.games-(s.ttGames||0),won:s.gamesWon-(s.ttGamesWon||0),nights:s.nights-(s.ttNights||0),nw:s.nightsWon-(s.ttNightsWon||0)};
  const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`, sk=i.streaks||{};
  const cards=(i.cards||[]).filter(c=>TOKEN_NAMES[c.id]);
- const scl=(c,n,w)=>`<div class="scl">${sic(c.id)}<span class="n"><b>${esc(TOKEN_NAMES[c.id])}</b><small>${plural(n,'time')}</small></span><span class="wl"><i class="p"><b>${w}</b>Won</i><i class="l"><b>${n-w}</b>Lost</i></span></div>`;
+ const scl=(c,n,w)=>`<div class="scl">${sic(c.id)}<span class="n"><b>${esc(TOKEN_NAMES[c.id])}</b><small>${plural(n,'time')}</small></span><span class="wl"><i class="p"><b>${w}</b>They Won</i><i class="l"><b>${n-w}</b>They Lost</i></span></div>`;
  const by=cards.filter(c=>c.played).sort((a,b)=>b.played-a.played), onm=cards.filter(c=>c.onMe).sort((a,b)=>b.onMe-a.onMe);
  return `<h3>In More Depth</h3><div class="dgrp">
   <div class="dbox"><h4>Win Rates</h4><div class="rates"><div><b>${pct(s.gamesWon,s.games)}</b><span>Games</span></div><div><b>${pct(s.roundsWon,s.rounds)}</b><span>Rounds</span></div><div><b>${pct(s.nightsWon,s.nights)}</b><span>Nights</span></div></div></div>
   <div class="dbox"><h4>Credits</h4>${kv('Average per Night',i.nights?signed(i.averageNet):'–')}${kv('Best Night',i.best?signed(i.best.net):'–')}${kv('Worst Night',i.worst?signed(i.worst.net):'–')}${kv('Biggest Pot Won',fmt(i.biggestPotWon||0)+' cr')}</div>
   <div class="dbox"><h4>Hands and Streaks</h4>${kv('Sabaccs Made',`${i.sabaccs||0} of ${plural(i.handsRevealed||0,'hand')}`)}${kv('Pure Sabaccs',i.pureSabaccs||0)}${kv('Best Hand',i.bestHand?esc(i.bestHand.hand):'–')}${kv('Best Run of Rounds Won',(sk.rounds||{}).best||0)}${kv('Best Run of Nights Won',plural(i.bestStreak||0,'night'))}</div>
   <div class="dbox"><h4>Shift Cards Played By Them</h4>${by.length?by.map(c=>scl(c,c.played,c.won)).join(''):'<p class="muted small" style="margin:0">None yet.</p>'}</div>
-  <div class="dbox"><h4>Shift Cards Played On Them</h4>${onm.length?onm.map(c=>scl(c,c.onMe,c.onMeWon||0)).join(''):'<p class="muted small" style="margin:0">None yet.</p>'}</div>
+  <div class="dbox"><h4>Shift Cards Played On Them</h4><p class="muted small" style="margin:0 0 4px">They Won and They Lost show how that round ended for this player.</p>${onm.length?onm.map(c=>scl(c,c.onMe,c.onMeWon||0)).join(''):'<p class="muted small" style="margin:0">None yet.</p>'}</div>
  </div>
   <table><tr><th></th><th class="num">Games Won</th><th class="num">Nights Won</th></tr>
   <tr><td>Table Top</td><td class="num">${s.ttGamesWon||0}/${s.ttGames||0}</td><td class="num">${s.ttNightsWon||0}/${s.ttNights||0}</td></tr>

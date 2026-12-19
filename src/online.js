@@ -224,12 +224,12 @@ function statsV(){
    ${hs.map(h=>`<div class="hbar ${h.sabacc?'sab':''}"><span>${esc(h.hand)}</span><i style="--w:${Math.max(4,Math.round(100*h.count/top))}%"></i><b>${h.count}</b></div>`).join('')}</div>
    ${(ins.bestByNight||[]).length?`<div class="stcard"><h4>Best Hand Each Night</h4>${ins.bestByNight.map(x=>`<button class="bnrow" data-a="nh-night" data-id="${esc(x.id)}"><span>${esc(dayOf(x.date))}</span><b>${esc(x.hand)}</b></button>`).join('')}</div>`:''}`
    :none('No hands revealed yet.')}
- else if(tab==='cards'){const cs=(ins.cards||[]).filter(c=>T[c.id]);
+ else if(tab==='cards'){const cs=(ins.cards||[]).filter(c=>T[c.id]), sub=net.stCard==='on'?'on':'by';
   const by=cs.filter(c=>c.played).sort((a,b)=>b.played-a.played||b.won-a.won), on=cs.filter(c=>c.onMe).sort((a,b)=>b.onMe-a.onMe);
-  const line=(c,n,w)=>`<div class="scrow">${icon(c.id)}<span><b>${esc(T[c.id].name)}</b><small>${plural(n,'time')}</small></span><span class="scwl"><i class="pos"><b>${w}</b>Won</i><i class="neg"><b>${n-w}</b>Lost</i></span></div>`;
-  const sect=(h,sub,list,f)=>`<div class="stcard"><h4>${h}</h4><p class="muted small">${sub}</p>${list.length?list.map(f).join(''):'<p class="muted small">None yet.</p>'}</div>`;
-  body=cs.length?sect('Played By You','Most played first. Won and Lost count the rounds that followed.',by,c=>line(c,c.played,c.won))
-   +sect('Played On You','Shift Cards other players aimed at you. Won and Lost count your rounds.',on,c=>line(c,c.onMe,c.onMeWon||0))
+  const line=(c,n,w)=>`<div class="scrow">${icon(c.id)}<span><b>${esc(T[c.id].name)}</b><small>${plural(n,'time')}</small></span><span class="scwl"><i class="pos"><b>${w}</b>You Won</i><i class="neg"><b>${n-w}</b>You Lost</i></span></div>`;
+  const subs=`<div class="tabs sttabs2">${[['by','Played By You'],['on','Played On You']].map(([k,l])=>`<button class="${sub===k?'on':''}" data-a="st-card" data-t="${k}">${l}</button>`).join('')}</div>`;
+  const list=sub==='by'?by:on, why=sub==='by'?'Shift Cards you played, most played first. You Won and You Lost show how that round ended for you.':'Shift Cards other players aimed at you. You Won and You Lost show how that round ended for you.';
+  body=cs.length?`${subs}<div class="stcard"><p class="muted small">${why}</p>${list.length?list.map(c=>sub==='by'?line(c,c.played,c.won):line(c,c.onMe,c.onMeWon||0)).join(''):`<p class="muted small">${sub==='by'?'You haven’t played any Shift Cards yet.':'Nobody has played a Shift Card on you yet.'}</p>`}</div>`
    :none('No Shift Cards played yet.')}
  else {const rv=ins.rivals||[];
   body=rv.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${rv.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}">
@@ -860,6 +860,7 @@ function onlineHandle(a,el,seat,u){
  case 'nh-open':openNights();return false;
  case 'st-open':openStats();return false;
  case 'st-tab':net.stTab=el.dataset.t;break;
+ case 'st-card':net.stCard=el.dataset.t;break;
  case 'nh-night':openNight(el.dataset.id);return false;
  case 'nh-list':view='nights';break;
  case 'nh-back':view='profile';break;

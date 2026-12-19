@@ -1,5 +1,5 @@
 """Admin New Player (v0.2.73): create a profile for someone, hand it over with a
-hand-over code, and check a device that already has a profile is asked first.
+invite code, and check a device that already has a profile is asked first.
 Run: python3 tests/admin_newplayer.py   (ends with ERRORS [])
 """
 import asyncio, pathlib, subprocess
@@ -36,7 +36,7 @@ async def main():
             await ad.click("form[data-f=newp] [type=submit]"); await ad.wait_for_selector(".mcode")
             code = await ad.inner_text(".mcode"); txt = await ad.inner_text(".movecard")
             await ad.screenshot(path=str(SHOTS / "np-2-code.png"), full_page=True)
-            check("Hand-over Code for Sam R" in txt and "until" in txt, "hand-over code shown, lasting days: " + code)
+            check("Invite Code for Sam R" in txt and "until" in txt, "invite code shown, lasting days: " + code)
             check(await ad.locator("[data-a=p-share]").count() == 1 and await ad.locator("[data-a=p-cancel]").count() == 1, "share and cancel buttons")
             # tap away and back: the invite can be viewed again
             await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_timeout(300)
@@ -76,13 +76,13 @@ async def main():
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=players]"); await ad.wait_for_selector("[data-a=pick-player]")
             await ad.wait_for_timeout(400); tt = await ad.inner_text("table"); print(tt)
             check("Not set up yet" not in tt, "Sam R set up after hand-over")
-            # cancel: a fresh hand-over code for a new player can be cancelled
+            # cancel: a fresh invite code for a new player can be cancelled
             await ad.click("[data-a=p-new]"); await ad.fill("form[data-f=newp] input[name=name]", "Tom")
             await ad.click("form[data-f=newp] [type=submit]"); await ad.wait_for_selector(".mcode")
             raw2 = (await ad.inner_text(".mcode")).replace("-", "")
             await ad.click("[data-a=p-cancel]"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_timeout(500)
             check(await ad.locator(".mcode").count() == 0, "code card gone after cancel")
-            check(await ad.locator("[data-a=p-view]").count() == 0 and await ad.locator("[data-a=p-code]").count() == 1, "after cancel only Get a New Hand-over Code")
+            check(await ad.locator("[data-a=p-view]").count() == 0 and await ad.locator("[data-a=p-code]").count() == 1, "after cancel only Get a New Invite Code")
             tom = await page("tom")
             await tom.goto(BASE + f"/?api=/api&move={raw2}"); await tom.wait_for_timeout(500)
             await tom.click("[data-a=pf-redeem]"); await tom.wait_for_timeout(600)

@@ -29,7 +29,8 @@ a{color:var(--teal)}
 .menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
-.top h1 span{color:var(--sand)}.btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;width:100%}.btn2 .btn{width:100%}.verline{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute,#9cb9b2);opacity:.8}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
+.top h1 span{color:var(--sand)}.btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;width:100%}.btn2 .btn{width:100%}.annd{margin-top:12px}.annd .annst{display:none}.annd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.annd>summary::-webkit-details-marker{display:none}.annd>summary h2{margin:0}.annd>summary .chev{width:20px;height:20px;margin-left:auto;flex:none;color:var(--mute);transition:transform .15s}.annd[open]>summary .chev{transform:rotate(180deg)}
+.verline{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute,#9cb9b2);opacity:.8}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
 .who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
 .card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
 .auth{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
@@ -229,7 +230,7 @@ async function call(op,body={}){
 async function load(tab){
  S.tab=tab||S.tab;S.busy=true;render();
  try{
-  if(S.tab==='overview')S.data.overview=await call('overview');
+  if(S.tab==='overview'){S.data.overview=await call('overview');S.data.settings=await call('settings')}
   if(S.tab==='players'){S.data.players=(await call('players',{q:S.q})).players;if(S.sel&&S.sel.kind==='player')S.sel.data=await call('player',{id:S.sel.id})}
   if(S.tab==='games'){if(S.which==='nights')S.data.nights=(await call('nights')).nights;else S.data.games=(await call('games',{which:S.which})).games}
   if(S.tab==='settings')S.data.settings=await call('settings');
@@ -271,6 +272,8 @@ function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Load
  <div class="card" style="margin-top:12px"><div class="row"><h2>Last 8 Weeks</h2><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-a="csv">Export Player Stats (CSV)</button><button class="btn sm" data-a="backup">Download Backup</button></span></div>
   <div class="chart">${o.weeks.map(w=>`<div class="bar" title="Week of ${esc(w.week)}: ${w.games} games, ${w.players} players"><div class="bars2"><i style="height:${100*w.games/max}%"></i><i class="p" style="height:${100*w.players/max}%"></i></div><span>${new Date(w.week).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--teal)"></i>Games Started</span><span><i style="background:var(--sand)"></i>Different Players</span></div></div>
+ ${S.data.settings?`<details class="card annd" ${S.annOpen?'open':''} data-k="ann"><summary><h2>Announcement</h2><span class="pill">${esc(S.data.settings.announcement.on?annState(S.data.settings.announcement):'Off')}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <form class="stack" data-f="ann" style="margin-top:10px">${annFields(S.data.settings.announcement||{})}<button class="btn primary" type="submit">Save Announcement</button></form></details>`:''}
  ${ka?`<div class="kabar" role="status"><i></i><span><b>Kept awake.</b> The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`:''}`}
 function playersV(){const list=S.data.players;
  const sel=S.sel&&S.sel.kind==='player'?S.sel:null, d=sel&&sel.data;
@@ -324,19 +327,22 @@ function gamesV(){const list=S.data.games;
   <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span><span style="margin-left:auto;display:flex;gap:6px">${x.canEndNight?`<button class="btn sm" data-a="g-endnight" data-id="${x.id}" data-code="${esc(x.code)}">End Night</button>`:''}${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}">Close Room</button>`:''}</span></div></div>`).join(''):'';
  return `<div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent" title="Games started in the last 5 weeks">Last Month</button><button class="${S.which==='nights'?'on':''}" data-a="which" data-w="nights" title="Every finished night, online and Table Top">Finished Nights</button></div><button class="btn sm" data-a="refresh" style="margin-left:auto">Refresh</button></div>
   <div class="stack">${S.which==='nights'?nightsListV():list?(g||'<p class="muted">No games here.</p>'):'<p class="muted">Loading…</p>'}</div>`}
-function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,a=s.announcement||{};
- const num=(k,l,min,max,step)=>`<label>${l}<input type="number" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
- return `<form class="stack" data-f="settings">
- <div class="card stack"><h2>Announcement</h2><p class="muted" style="margin:0">Shown at the top of the start screen on every phone.</p>
-  <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show the announcement</label>
-  ${a.on?`<p class="small" style="margin:0"><span class="pill">${esc(annState(a))}</span></p>`:''}
+/* the announcement fields, used on Site Settings and in the Overview's Announcement panel (both save the same setting) */
+const annOf=fd=>({on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil')});
+function annFields(a){return `  <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show the announcement</label>
+  ${a.on?`<p class="small annst" style="margin:0"><span class="pill">${esc(annState(a))}</span></p>`:''}
   <label>Title<input name="annTitle" value="${esc(a.title!=null?a.title:(a.text||''))}" maxlength="60" placeholder="For example: Next Pub Night"></label>
   <label>Date (optional)<input type="date" name="annDate" value="${esc(a.date||'')}" data-was="${esc(a.date||'')}"></label>
   <label>Location (optional)<input name="annLoc" value="${esc(a.location||'')}" maxlength="80" placeholder="For example: The Red Lion, Doncaster"></label>
   <label>Map Link (optional)<input type="url" name="annMap" value="${esc(a.map||'')}" maxlength="500" inputmode="url" autocapitalize="off" placeholder="Paste an Apple Maps or Google Maps link"></label>
   <label>Notes (optional)<textarea name="annNotes" maxlength="300" rows="3" placeholder="For example: 8pm at The Red Lion. Bring your own cards.">${esc(a.notes||'')}</textarea></label>
   <div class="set4 dates"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}"></label></div>
-  <p class="small muted" style="margin:0">Setting the Date also sets Show Until to that day. Change Show Until afterwards if you want it different. Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p></div>
+  <p class="small muted" style="margin:0">Setting the Date also sets Show Until to that day. Change Show Until afterwards if you want it different. Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p>`}
+function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,a=s.announcement||{};
+ const num=(k,l,min,max,step)=>`<label>${l}<input type="number" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
+ return `<form class="stack" data-f="settings">
+ <div class="card stack"><h2>Announcement</h2><p class="muted" style="margin:0">Shown at the top of the start screen on every phone.</p>
+${annFields(a)}</div>
  <div class="card stack"><h2>Online Play</h2><p class="muted" style="margin:0">Switching it off stops new games and new joins. Games already running carry on, and Table Top always works.</p>
   <label class="tog"><input type="checkbox" name="onlineOn" ${s.online.on!==false?'checked':''}>Online play is on</label>
   <label>Message When It’s Off<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
@@ -400,7 +406,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.2.83';   /* tools/build.py writes the app version here */
+const VERSION='0.2.84';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -423,9 +429,10 @@ function render(){
 /* ---------- forms and buttons ---------- */
 /* setting or changing the event Date sets Show Until to the same day; change Show Until afterwards to override it.
    iOS Safari's date picker may only fire change, so listen for both. */
-const followDate=e=>{const el=e.target,f=el.form;if(!f||f.dataset.f!=='settings'||el.name!=='annDate'||!el.value)return;
+const followDate=e=>{const el=e.target,f=el.form;if(!f||!['settings','ann'].includes(f.dataset.f)||el.name!=='annDate'||!el.value)return;
  const u=f.elements.annUntil;if(!u||el.value===el.dataset.was)return;
  u.value=el.value;el.dataset.was=el.value};
+app.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.k==='ann')S.annOpen=e.target.open},true);
 app.addEventListener('input',followDate);app.addEventListener('change',followDate);
 app.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
@@ -437,8 +444,10 @@ app.addEventListener('submit',async e=>{
   if(kind==='search'){S.q=String(fd.get('q')||'');load('players')}
   if(kind==='newp'){S.newp.name=String(fd.get('name')||'');const {id}=await call('player.create',{name:S.newp.name,colour:S.newp.colour});
    S.newp=null;const code=await call('player.code',{id});S.sel={kind:'player',id,data:await call('player',{id}),code};flash('Player created.');load('players')}
+  if(kind==='ann'){const c=S.data.settings;   /* only the announcement changes; the other settings are sent back as they are */
+   S.data.settings=await call('settings.save',{announcement:annOf(fd),online:c.online,defaults:c.defaults,play:c.play});flash('Announcement saved.');render()}
   if(kind==='settings'){const n=k=>Number(fd.get(k));
-   S.data.settings=await call('settings.save',{announcement:{on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil')},online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
+   S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
     defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw')}});flash('Settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;

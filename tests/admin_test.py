@@ -55,6 +55,20 @@ async def main():
             print("players after rename:", await ad.eval_on_selector_all("[data-a=pick-player] .name", "els=>els.map(e=>e.textContent)"))
             # games
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.screenshot(path=str(SHOTS / "4-games.png"), full_page=True)
+            # the Overview's Announcement panel saves the same setting as Site Settings
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector("details.annd")
+            await ad.click("details.annd summary"); await ad.check("form[data-f=ann] input[name=annOn]")
+            await ad.fill("form[data-f=ann] input[name=annTitle]", "From Overview"); await ad.fill("form[data-f=ann] input[name=annDate]", "2027-02-01")
+            ou = await ad.input_value("form[data-f=ann] input[name=annUntil]")
+            await ad.click("form[data-f=ann] [type=submit]"); await ad.wait_for_timeout(500)
+            await ad.screenshot(path=str(SHOTS / "4b-overview-ann.png"), full_page=True)
+            still_open = await ad.evaluate("document.querySelector('details.annd').open")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
+            st = await ad.input_value("form[data-f=settings] input[name=annTitle]")
+            print("overview announcement saved to settings:", st, "| until followed:", ou, "| panel stayed open:", still_open)
+            if st != "From Overview" or ou != "2027-02-01": ERRORS.append(f"overview announcement {st} {ou}")
+            await ad.fill("input[name=annFrom]", ""); await ad.fill("input[name=annUntil]", "")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
             # settings: announcement, defaults, then switch online off
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
             await ad.check("input[name=annOn]"); await ad.fill("input[name=annTitle]", "Next Pub Night"); await ad.fill("input[name=annDate]", "2027-01-05")

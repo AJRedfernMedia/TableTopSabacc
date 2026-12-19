@@ -24,7 +24,7 @@ def symbol(path, sym_id, wrap_fill=False):
 
 def main():
     symbols = []
-    # Shift Token icons: i-<file name>
+    # Shift Card icons: i-<file name>
     for f in sorted((SRC / "icons").glob("*.svg")):
         symbols.append(symbol(f, f"i-{f.stem}"))
     # Card and dice values: i-v-1 ... i-v-6, i-v-imp, i-v-sylop

@@ -2,7 +2,7 @@
    Table Top Sabacc: the Nights History.
    When a night ends (online or Table Top), the server keeps a record
    of it: the players and their final credits, and every game with its
-   rounds, hands and Shift Tokens. Used by the `game` function (players
+   rounds, hands and Shift Cards. Used by the `game` function (players
    see their own nights) and the `admin` function (any player's nights
    and stats). tools/build.py copies this file beside both functions.
    ============================================================ */

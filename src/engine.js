@@ -27,7 +27,7 @@ const TOKENS=[
  ['exhaustion','Exhaustion','Choose a player. They must discard their hand and draw a new one.'],
  ['direct-transaction','Direct Transaction','Choose a player and swap hands with them.'],
  ['embargo','Embargo','The next player must Stand.'],
- ['immunity','Immunity','Prevent Shift Token effects from affecting you until the next reveal.']
+ ['immunity','Immunity','Prevent Shift Card effects from affecting you until the next reveal.']
 ].map(([id,name,desc])=>({id,name,desc}));
 const T=Object.fromEntries(TOKENS.map(t=>[t.id,t]));
 const EXCLUDE_2P=new Set(['extra-refund','embezzlement','general-audit','target-audit']);
@@ -122,7 +122,7 @@ function score(s){
   else{r.back=0;r.lost=p.inv;r.pen=Math.min(r.e.sab?1:r.e.diff,p.chips);p.chips-=r.pen}
   p.inv=0;r.chips=p.chips;if(p.chips<=0){p.out=true;r.out=true}});
  g.results={rows,fx:clone(fx)};
- /* the Shift Tokens played this round go with the round's results, for the Nights History */
+ /* the Shift Cards played this round go with the round's results, for the Nights History */
  const played=g.events.slice(g.evFrom||0).map(e=>({by:e.by,token:e.token,target:e.target}));g.evFrom=g.events.length;
  (g.history=g.history||[]).push({round:g.round,rows:rows.map(r=>({i:r.i,sand:g.ps[r.i].hand.sand,blood:g.ps[r.i].hand.blood,label:r.e.label,win:r.win,back:r.back,pot:r.lost,pen:r.pen,lost:r.lost+r.pen,chips:r.chips})),tokens:played});
  const alive=g.ps.map((p,i)=>i).filter(i=>!g.ps[i].out);
@@ -194,7 +194,7 @@ function reduce(s0,a){
    case 'direct-transaction': if(imm(a.target))shield.push(a.target);else txt=`${nm} and ${P(a.target)} swap hands now.`; break;
    case 'embargo':{const nx=nextActor(g); if(nx==null){txt='No turns left this round, so the Embargo has no effect.';break}
     if(imm(nx))shield.push(nx);else{g.fx.embargo=nx;txt=`${P(nx)} must Stand on their next turn.`}break}
-   case 'immunity': if(!g.fx.immune.includes(a.seat))g.fx.immune.push(a.seat); txt=`${nm} is immune to Shift Tokens until the next reveal.`; break;
+   case 'immunity': if(!g.fx.immune.includes(a.seat))g.fx.immune.push(a.seat); txt=`${nm} is immune to Shift Cards until the next reveal.`; break;
   }
   if(shield.length)txt=(txt?txt+' ':'')+`${shield.map(P).join(' and ')} ${shield.length>1?'are':'is'} protected by Immunity.`;
   tk.used=true; me.played=true; delete me.primeDice;

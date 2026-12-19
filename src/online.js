@@ -133,7 +133,7 @@ const helperFor=i=>helper()&&isAbsent(i);
 const canProxy=()=>mode==='online'&&net.view&&net.view.me.host;
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
-function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Tokens Each',s.tokens,act)}</div>`}
+function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Cards Each',s.tokens,act)}</div>`}
 function stepSettings(s,k,d){const [lo,hi,stp]=LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;return s}
 
 /* ---------- sound and vibration for "your turn" ---------- */
@@ -210,7 +210,7 @@ function nightsV(){
   <div><b>${ins.bestStreak}</b><span>Best Winning Run</span></div>
   <div><b>${ins.sabaccs}</b><span>Sabaccs Made</span></div>
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
-  ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Token<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
+  ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Card<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
  const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
   return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
   <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
@@ -239,7 +239,7 @@ function nightV(){
  return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
  <p class="muted">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
  <div class="sub"><h3>Final Standings</h3>${stand}
- <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Token')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
  <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }
@@ -327,7 +327,7 @@ function lobbyV(){
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Token')} each</p>`}
+ <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Card')} each</p>`}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -503,7 +503,7 @@ function statusOf(i){
  const g=st.game,q=g.ps[i];
  if(q.sitOut)return 'Sitting out'; if(q.out)return 'Out of chips';
  switch(g.phase){
-  case 'pick':return q.ready?'Ready':'Choosing tokens';
+  case 'pick':return q.ready?'Ready':'Choosing Shift Cards';
   case 'coin':return 'Ready';
   case 'deal':return g.dealer===i?'Dealing':'Waiting';
   case 'play':return activeOf(g)===i?'Playing now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
@@ -549,7 +549,7 @@ function centreOf(g,two){
  const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
  let centre='';
  switch(g.phase){
-  case 'pick':centre=`<p class="tbig">Choosing Shift Tokens</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
+  case 'pick':centre=`<p class="tbig">Choosing Shift Cards</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    centre=r==null?`<p class="tbig">Who Starts?</p><button class="btn primary big" data-a="flip">Spin to Start</button>`
     :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
@@ -576,12 +576,12 @@ function tableV(){
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
  </div>`;
 }
-/* a seat on the Table Screen: name, chips and credits across the top, Shift Tokens large underneath */
+/* a seat on the Table Screen: name, chips and credits across the top, Shift Cards large underneath */
 const turnNo=g=>g.phase==='play'?g.turn:['preveal','reveal','over'].includes(g.phase)?3:0;
 function tableSeat(i){
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, dealer=g.dealer===i&&['deal','play','preveal'].includes(g.phase);
- const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Tokens</span>';
+ const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Cards</span>';
  const dealt=net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  const canAct=canProxy()&&off&&proxyNeeded(i);
  return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" style="--oc:${p.colour}">
@@ -629,8 +629,8 @@ function resRows(g){
 function proxyPickV(seat){
  const g=st.game,p=g.ps[seat];
  return `<div class="pane center"><div class="stack" style="align-items:center"><h2>${name(seat)} is offline</h2>
- <p class="muted">${p.ready?`${name(seat)}’s tokens are locked in.`:`You can give ${name(seat)} random Shift Tokens so the game can start. Nobody sees which ones until they’re played.`}</p>
- ${p.ready?'':`<button class="btn primary big" data-a="proxy-deal" data-i="${seat}">Random tokens for ${name(seat)}</button>`}</div></div>`;
+ <p class="muted">${p.ready?`${name(seat)}’s Shift Cards are locked in.`:`You can give ${name(seat)} random Shift Cards so the game can start. Nobody sees which ones until they’re played.`}</p>
+ ${p.ready?'':`<button class="btn primary big" data-a="proxy-deal" data-i="${seat}">Random Shift Cards for ${name(seat)}</button>`}</div></div>`;
 }
 function onlineMenu(seat){
  const v=net.view,me=v.me,u=ui[seat];
@@ -639,7 +639,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
- <button class="btn" data-a="rules">Guide: Rules, Tokens and Cards</button>
+ <button class="btn" data-a="rules">Game Guide &amp; Shift Cards</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}

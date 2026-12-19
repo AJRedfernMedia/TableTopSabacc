@@ -1,16 +1,16 @@
 # Table Top Sabacc
 
-A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Tokens, chips, the pot and Galactic Credits.
+A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Cards, chips, the pot and Galactic Credits.
 
-**Current version:** v0.2.52. Two ways to play:
+**Current version:** v0.2.53. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
 
 ## What it does
 
-- **Setup** from Player 1's side: names, starting credits (default 1,050), buy-in (default 350), chips per game (default 8) and Shift Tokens each (default 3).
-- **Shift Tokens** chosen privately before each game, then hidden until tapped on your own turn. Two-player games leave out Extra Refund, Embezzlement, General Audit and Target Audit. Effects such as tariffs, refunds and Embargo apply automatically, and active effects can be tapped for details.
+- **Setup** from Player 1's side: names, starting credits (default 1,050), buy-in (default 350), chips per game (default 8) and Shift Cards each (default 3).
+- **Shift Cards** chosen privately before each game, then hidden until tapped on your own turn. Two-player games leave out Extra Refund, Embezzlement, General Audit and Target Audit. Effects such as tariffs, refunds and Embargo apply automatically, and active effects can be tapped for details.
 - **Spin to start**, then a **Dealer** step at the start of every round (the dealer moves clockwise each round).
 - **Three turns per round**: play a token if you like, then Draw (1 chip) or Stand.
 - **Reveal**: either player taps Reveal, both enter their Sand and Blood cards, Impostors are rolled for, and the round is scored with Winner and Loser cards.
@@ -27,7 +27,7 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 
 ## Guide, QR scanning, Night Recap and data tools (v0.2.20)
 
-- **Guide** on the home screen (and in every game's menu): Rules, How to Play, Shift Tokens and Cards. Cards shows which symbol means which value, in Sand and Blood, plus the best hands in order.
+- **Guide** on the home screen (and in every game's menu): Rules, How to Play, Shift Cards and Cards. Cards shows which symbol means which value, in Sand and Blood, plus the best hands in order.
 - **Scan QR Code** under Join a Game reads the host's QR code with the camera (the phone asks to allow the camera the first time). It also reads link, claim and move codes.
 - **Share Night Recap** on the final screen draws a picture of the night (winner, standings, games, rounds, Sabaccs, biggest pot and best hand) to share through the phone's share sheet or save.
 - **Wrong codes are limited**: 5 wrong codes from one profile, or 30 from one internet connection, within 10 minutes pause code look-ups until the 10 minutes are up (`code_attempts` table, migration 006).
@@ -40,14 +40,14 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Profiles**: a name, colour and badge, saved on the phone. Stats (games, wins, rounds, nights, credits) are kept online. A one-time **move code** takes a profile to a new phone.
 - **Host a game** as a player or as the table screen, choose the settings, then share the code, QR code or link. Codes use the card symbols: Sylop, 1 to 6 and Impostor.
 - **Lobby**: the host sets the seat order (drag or arrows), removes players and changes settings before starting.
-- **Privacy**: the server only ever sends a phone its own Shift Tokens and hand. Everyone else's stay hidden until played or revealed.
+- **Privacy**: the server only ever sends a phone its own Shift Cards and hand. Everyone else's stay hidden until played or revealed.
 - **During play**: a "Your turn" alert with an optional sound and buzz, a strip showing every other player, and a Table tab for the whole table.
-- **Someone's phone dies**: the host (a player's phone or the Table Screen, if it is hosting) can give them random tokens, Stand for them (Draw too, if the admin allows it), or enter their hand. Their Shift Tokens are never shown. They can rejoin from the start screen at any time.
+- **Someone's phone dies**: the host (a player's phone or the Table Screen, if it is hosting) can give them random tokens, Stand for them (Draw too, if the admin allows it), or enter their hand. Their Shift Cards are never shown. They can rejoin from the start screen at any time.
 - **Host handover**: the host can hand over, and anyone can take over if the host has been offline for 45 seconds. Only the host can undo.
-- Three or more players use all 16 Shift Tokens; targeted tokens ask who to target.
+- Three or more players use all 16 Shift Cards; targeted tokens ask who to target.
 - **Table screens** need no player profile: a phone or tablet can host or join as the table screen with just the code.
-- **The Table Screen sits in the middle of the table**: it shows two halves, the far one turned to face the other side. Players are split between the two sides in seat order (up to 3 a side), and their seats get bigger when fewer sit on a side. Each seat shows the name (with the Dealer tag and an online dot), chips (with the chips they have played into the pot this round) and credits across the top, with the Shift Tokens large underneath; the player whose turn it is glows in their colour while the others dim. A banner facing each side shows the Game, Round, Turn, Pot and the Join Code (for anyone who needs to rejoin). The dealer taps Dealt on their own seat. In its menu, **Table Shape** switches between **Rectangle** (seats along each edge) and **Round** (each seat sits on a circle round the screen, turned to face its player).
-- On the phones, any Shift Tokens in play show just under the other players, with room to tap them for details.
+- **The Table Screen sits in the middle of the table**: it shows two halves, the far one turned to face the other side. Players are split between the two sides in seat order (up to 3 a side), and their seats get bigger when fewer sit on a side. Each seat shows the name (with the Dealer tag and an online dot), chips (with the chips they have played into the pot this round) and credits across the top, with the Shift Cards large underneath; the player whose turn it is glows in their colour while the others dim. A banner facing each side shows the Game, Round, Turn, Pot and the Join Code (for anyone who needs to rejoin). The dealer taps Dealt on their own seat. In its menu, **Table Shape** switches between **Rectangle** (seats along each edge) and **Round** (each seat sits on a circle round the screen, turned to face its player).
+- On the phones, any Shift Cards in play show just under the other players, with room to tap them for details.
 - **Prime Sabacc and Cook the Books** in the same round: the one played last wins.
 - **Player names are unique** (ignoring capitals), so nobody appears twice in a game.
 - **Playing for an offline player** allows Stand only, unless the admin portal also allows Draw.
@@ -64,8 +64,8 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 
 ## Nights History (v0.2.9)
 
-- When a night is ended (online or Table Top), the server keeps a record of it in the `nights` table: the players, final credits, and every game with its rounds, hands and Shift Tokens played. The engine keeps each finished game's rounds in `night.games` for this.
-- Players open **Profile, Nights History** to see their nights, with stats worked out from them (average per night, best night, winning run, Sabaccs made, favourite Shift Token), and tap a night for its standings and game-by-game detail. They only see nights they played in.
+- When a night is ended (online or Table Top), the server keeps a record of it in the `nights` table: the players, final credits, and every game with its rounds, hands and Shift Cards played. The engine keeps each finished game's rounds in `night.games` for this.
+- Players open **Profile, Nights History** to see their nights, with stats worked out from them (average per night, best night, winning run, Sabaccs made, favourite Shift Card), and tap a night for its standings and game-by-game detail. They only see nights they played in.
 - In the admin portal, a player's page shows win rates, the same night stats, the Table Top and Online split, and their Nights History; any night can be opened in full.
 - Nights that were ended before v0.2.9 show their standings, but not round detail.
 - The admin can delete a night (type DELETE to confirm). It leaves every Nights History, its nights, games, rounds and credits come off the players' stats (never below zero), and the room or Table Top record it came from is removed.
@@ -104,7 +104,7 @@ Supabase pauses a free project after about a week with little use. A GitHub Acti
 | `tests/tabletop_core.js` | Server checks for Table Top linking, replayed results and claims (`node tests/tabletop_core.js`). |
 | `tests/tabletop_link.py` | Table Top linking with three phones against the local server. |
 | `tests/table_shapes.py` | The Table Screen for 2 to 6 players, rectangle and round, landscape and portrait (run one player count at a time). |
-| `src/icons/` | Shift Token icons (SVG, coloured by the page). |
+| `src/icons/` | Shift Card icons (SVG, coloured by the page). |
 | `src/values/` | Card and dice value icons: Sylop, 1 to 6, Impostor. |
 | `tools/build.py` | Puts the engine, online code and icons into the source and writes `index.html`. Copies the engine and server beside the edge function. |
 | `tests/unit.py` | Rule checks for rankings, tokens, dealer and Reveal steps. |
@@ -122,4 +122,4 @@ The online server runs on a free Supabase project. Free projects pause after a w
 
 ## Credits
 
-Shift Token, card and dice artwork by the repository owner. Fan-made tracker for personal use; not affiliated with or endorsed by Lucasfilm, Disney or Ubisoft.
+Shift Card, card and dice artwork by the repository owner. Fan-made tracker for personal use; not affiliated with or endorsed by Lucasfilm, Disney or Ubisoft.

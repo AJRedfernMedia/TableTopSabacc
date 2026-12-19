@@ -19,7 +19,7 @@
 <style>
 /* VOICE: a smoky cantina card table, terse and tactile, readable from across a pub table.
    IDEA: the phone is the table itself: two seats facing each other across a brass rail.
-   PICTURE: the player's own seat, with Shift Tokens laid face down until it's their turn.
+   PICTURE: the player's own seat, with Shift Cards laid face down until it's their turn.
    COLOUR and TYPE: deep teal felt, Sand gold and Blood red for the two card families, teal tokens. Oxanium for numbers and titles, Barlow for text.
    LAYOUT: two mirrored halves (top half rotated 180 degrees), a thin rail between them with shared controls. */
 :root{color-scheme:dark;--bg:#04141a;--felt:#0b2a2e;--felt2:#0f363a;--edge:#21504f;--ink:#eef6f2;--mute:#9cb9b2;--teal:#38cbbb;--sand:#e8b964;--blood:#e0525a;--good:#9ad77e;--pc:var(--sand);--disp:Oxanium,"Arial Narrow",system-ui,sans-serif}
@@ -478,7 +478,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 #app.wide .seats .sct b{font-size:21px}#app.wide .seats .scs{font-size:15px}#app.wide .seats .av{width:30px;height:30px}
 #app.wide .seats .omc{font-size:18px}#app.wide .seats .sctk .mb{width:17px;height:21px}#app.wide .seats .sctk .mu{width:21px;height:21px}#app.wide .seats .scx{font-size:15px}
 #app.wide .tbig{font-size:clamp(30px,4.5vw,48px)}#app.wide .tcentre{padding:18px}#app.wide .tvt b{font-size:28px}#app.wide .tvh .mc.pot b{font-size:24px}.seats .sct b{font-size:16px}.seats .scs{font-size:13px}
-/* phones: the played Shift Tokens sit under the other players, with room to tap */
+/* phones: the played Shift Cards sit under the other players, with room to tap */
 .bar.fxtop{justify-content:center;margin-top:10px;gap:8px}.bar.fxtop .fx{min-height:36px;padding:4px 10px 4px 6px;font-size:14px}.bar.fxtop .fx svg{width:18px;height:18px}
 /* the Table Screen device: two halves, the far one turned to face the other side of the table */
 #app.two{max-width:none}
@@ -665,7 +665,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.52
+   Kessel Sabacc Table Tracker v0.2.53
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -679,7 +679,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.52', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.53', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -751,7 +751,7 @@ const TOKENS=[
  ['exhaustion','Exhaustion','Choose a player. They must discard their hand and draw a new one.'],
  ['direct-transaction','Direct Transaction','Choose a player and swap hands with them.'],
  ['embargo','Embargo','The next player must Stand.'],
- ['immunity','Immunity','Prevent Shift Token effects from affecting you until the next reveal.']
+ ['immunity','Immunity','Prevent Shift Card effects from affecting you until the next reveal.']
 ].map(([id,name,desc])=>({id,name,desc}));
 const T=Object.fromEntries(TOKENS.map(t=>[t.id,t]));
 const EXCLUDE_2P=new Set(['extra-refund','embezzlement','general-audit','target-audit']);
@@ -846,7 +846,7 @@ function score(s){
   else{r.back=0;r.lost=p.inv;r.pen=Math.min(r.e.sab?1:r.e.diff,p.chips);p.chips-=r.pen}
   p.inv=0;r.chips=p.chips;if(p.chips<=0){p.out=true;r.out=true}});
  g.results={rows,fx:clone(fx)};
- /* the Shift Tokens played this round go with the round's results, for the Nights History */
+ /* the Shift Cards played this round go with the round's results, for the Nights History */
  const played=g.events.slice(g.evFrom||0).map(e=>({by:e.by,token:e.token,target:e.target}));g.evFrom=g.events.length;
  (g.history=g.history||[]).push({round:g.round,rows:rows.map(r=>({i:r.i,sand:g.ps[r.i].hand.sand,blood:g.ps[r.i].hand.blood,label:r.e.label,win:r.win,back:r.back,pot:r.lost,pen:r.pen,lost:r.lost+r.pen,chips:r.chips})),tokens:played});
  const alive=g.ps.map((p,i)=>i).filter(i=>!g.ps[i].out);
@@ -918,7 +918,7 @@ function reduce(s0,a){
    case 'direct-transaction': if(imm(a.target))shield.push(a.target);else txt=`${nm} and ${P(a.target)} swap hands now.`; break;
    case 'embargo':{const nx=nextActor(g); if(nx==null){txt='No turns left this round, so the Embargo has no effect.';break}
     if(imm(nx))shield.push(nx);else{g.fx.embargo=nx;txt=`${P(nx)} must Stand on their next turn.`}break}
-   case 'immunity': if(!g.fx.immune.includes(a.seat))g.fx.immune.push(a.seat); txt=`${nm} is immune to Shift Tokens until the next reveal.`; break;
+   case 'immunity': if(!g.fx.immune.includes(a.seat))g.fx.immune.push(a.seat); txt=`${nm} is immune to Shift Cards until the next reveal.`; break;
   }
   if(shield.length)txt=(txt?txt+' ':'')+`${shield.map(P).join(' and ')} ${shield.length>1?'are':'is'} protected by Immunity.`;
   tk.used=true; me.played=true; delete me.primeDice;
@@ -1117,7 +1117,7 @@ function fxDetail(k){
   prime:[fx.prime,'prime-sabacc','Prime Sabacc',!fx.cook?`${fx.prime}/${fx.prime} is Prime Sabacc until the reveal, second only to Pure Sabacc.`
    :primeOnTop(fx)?`${fx.prime}/${fx.prime} is Prime Sabacc and the best hand until the reveal. It was played after Cook the Books, so it stays on top while the rest of the ranking is flipped.`
    :`${fx.prime}/${fx.prime} is Prime Sabacc, but Cook the Books was played after it and flipped the whole ranking, so ${fx.prime}/${fx.prime} is now the second-weakest Sabacc. ${lad[0]} is the best hand.`],
-  immune:[i!=null&&fx.immune.includes(i),'immunity','Immunity',i!=null?`${st.players[i].name} is protected from Shift Token effects until the reveal.`:''],
+  immune:[i!=null&&fx.immune.includes(i),'immunity','Immunity',i!=null?`${st.players[i].name} is protected from Shift Card effects until the reveal.`:''],
   embargo:[fx.embargo!=null&&fx.embargo===i,'embargo','Embargo',i!=null?`${st.players[i].name} must Stand on their next turn.`:''],
   free:[fx.free!=null&&fx.free===i,'free-draw','Free Draw',i!=null?`${st.players[i].name}’s draw this turn is free.`:'']
  };
@@ -1139,9 +1139,9 @@ function fxChips(fx){
 const SHY={'Direct Transaction':'Direct Trans\u00adaction','Exhaustion':'Exhaus\u00adtion','Embezzlement':'Embezzle\u00adment','Extra Refund':'Extra Refund','General Tariff':'General Tariff'};
 function tile(id,cls,act){const n=T[id].name;return `<button class="tk ${cls}" ${act||'disabled'}>${icon(id)}<span>${esc(SHY[n]||n)}</span></button>`}
 
-/* ---------- the Guide: rules, how to play, Shift Tokens and the card symbols ----------
+/* ---------- the Guide: rules, how to play, Shift Cards and the card symbols ----------
    Opened from the home screen (n = null: every token listed) and from the in-game menu (n = players). */
-const GUIDE_TABS=[['play','How to Play'],['tokens','Shift Tokens'],['cards','Cards']];
+const GUIDE_TABS=[['play','How to Play'],['tokens','Shift Cards'],['cards','Card Symbols']];
 const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
 const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
 function guideV(tab,n){
@@ -1171,14 +1171,14 @@ function guideV(tab,n){
    <i class="rx"><b>Galactic Credits:</b> What everyone starts the night with.</i>
    <i class="rx"><b>Buy-in:</b> What each player pays into the game’s credits pot. The winner of the game takes the whole pot.</i>
    <i class="rx"><b>Chips:</b> What everyone starts each game with. You spend chips during the game.</i>
-   <i class="rx"><b>Shift Tokens:</b> How many special tokens each player gets.</i>
-   <i class="rx"><b>Picking tokens:</b> Each player chooses their Shift Tokens in secret. Nobody sees them until they’re played.</i></span></div>
+   <i class="rx"><b>Shift Cards:</b> How many special cards each player gets.</i>
+   <i class="rx"><b>Picking Shift Cards:</b> Each player chooses their Shift Cards in secret. Nobody sees them until they’re played.</i></span></div>
   <div>${icon('v-3')}<b>3. Starting</b><span>
    <i class="rx"><b>The spin:</b> The tracker spins to pick who goes first.</i>
    <i class="rx"><b>The deal:</b> The dealer (the player just before whoever goes first) gives everyone one Sand and one Blood card. They turn over the top card of each deck to start the discard piles, then tap Dealt.</i>
    <i class="rx"><b>Next round:</b> The next player round the table goes first, so the dealer moves round too.</i></span></div>
   <div>${icon('free-draw')}<b>4. Your Turn</b><span>Everyone gets three turns each round. On your turn:
-   <i class="rx"><b>First (optional):</b> Play one Shift Token.</i>
+   <i class="rx"><b>First (optional):</b> Play one Shift Card.</i>
    <i class="rx"><b>Then Draw:</b> Pay 1 chip into your pot. Take a card from any of the four piles (the two decks or the two discard piles). Then throw away one card of that colour, so you still hold one Sand and one Blood.</i>
    <i class="rx"><b>Or Stand:</b> Keep your cards. It costs nothing.</i>
    <i class="rx"><b>Example:</b> You hold Sand 2 and Blood 5. You draw a Blood 2, throw away the Blood 5, and now have a Sabacc.</i></span></div>
@@ -1189,22 +1189,22 @@ function guideV(tab,n){
   <div>${icon('prime-sabacc')}<b>6. Best Hands, Strongest First</b><span><ol>
    <li>Pure Sabacc: Sylop and Sylop</li><li>Prime Sabacc: 1 and 1</li><li>Sabacc: 2’s, then 3’s, 4’s and 5’s</li><li>Cheap Sabacc: 6 and 6</li>
    <li>No Sabacc: Smallest difference first, lower cards break ties</li></ol>
-   <i class="rxh">Two Shift Tokens change this order until the next reveal:</i>
+   <i class="rxh">Two Shift Cards change this order until the next reveal:</i>
    <i class="rx"><b>Prime Sabacc:</b> Roll two dice and pick one of the numbers. A pair of that number becomes Prime Sabacc, second only to Pure Sabacc. For example, pick 4 and a pair of 4’s now beats a pair of 1’s.</i>
    <i class="rx"><b>Cook the Books:</b> The Sabacc list turns upside down. Cheap Sabacc (6 and 6) becomes the best hand and Pure Sabacc the weakest Sabacc. Any Sabacc still beats No Sabacc.</i>
-   <i class="rx"><b>Both in one round:</b> The token played last decides. If Prime Sabacc is played last, its pair is the best hand and the rest of the list stays upside down. If Cook the Books is played last, the whole list flips, Prime Sabacc included.</i></span></div>
+   <i class="rx"><b>Both in one round:</b> The card played last decides. If Prime Sabacc is played last, its pair is the best hand and the rest of the list stays upside down. If Cook the Books is played last, the whole list flips, Prime Sabacc included.</i></span></div>
   <div>${icon('refund')}<b>7. Scoring</b><span>At the end of each round the tracker works out the chips for you.
    <i class="rx"><b>Round winner:</b> Takes back every chip in their pot. If hands tie for best, they all take theirs back.</i>
    <i class="rx"><b>Everyone else:</b> Loses the chips in their pot, plus a penalty from their remaining chips.</i>
    <i class="rx"><b>The penalty:</b> 1 chip if you had a Sabacc that lost. Otherwise, the gap between your two cards.</i>
    <i class="rx"><b>Example:</b> Sand 2 and Blood 6 that loses is a gap of 4, so a 4-chip penalty.</i>
-   <i class="rx"><b>Taxes:</b> Tariff and Audit tokens move chips from your stack into your own pot. You only get them back if you win the round.</i></span></div>
+   <i class="rx"><b>Taxes:</b> Tariff and Audit cards move chips from your stack into your own pot. You only get them back if you win the round.</i></span></div>
   <div>${icon('extra-refund')}<b>8. Winning</b><span>
    <i class="rx"><b>Going out:</b> Run out of chips and you’re out of this game.</i>
    <i class="rx"><b>Winning the game:</b> The last player with chips left wins the game’s credits pot.</i>
    <i class="rx"><b>Next game:</b> Play as many games as you like. Anyone without enough Galactic Credits for the buy-in sits that game out.</i>
    <i class="rx"><b>Winning the night:</b> Whoever has the most Galactic Credits when you end the night.</i></span></div></div>
-  <p class="gtip">Tap any active effect or token during play to see what it does. Undo is in the menu if someone taps the wrong thing.</p>`;
+  <p class="gtip">Tap any active effect or Shift Card during play to see what it does. Undo is in the menu if someone taps the wrong thing.</p>`;
  return tabs+body;
 }
 function guidePageV(){return `<div class="pane scroll page guidepage"><header class="who"><span class="nm">Guide</span></header>${guideV(ui[0].tab,null)}<div class="row"><button class="btn primary" data-a="title">Back</button></div></div>`}
@@ -1222,7 +1222,7 @@ function titleV(){
   <button class="mode" data-a="go-join">${icon('v-imp','mi')}<b>Join a Game</b><span>Enter the code</span></button>
   <button class="mode" data-a="go-profile">${icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
- <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Game Guide, Tokens &amp; Cards</button>
+ <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Game Guide &amp; Shift Cards</button>
  ${st?(st.screen==='final'?`<button class="btn results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}
  </div><p class="ver foot">${adminSeen()?`<a class="admlink" href="${ADMIN_URL}">Admin</a><br>`:''}v${VERSION}${PREVIEW_TAG}</p></div>`;
 }
@@ -1250,7 +1250,7 @@ function namesV(seat){
   ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
  return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2<i class="pside">(Top)</i></span>${p2}</div>
- <div class="set2">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Tokens Each',s.tokens)}</div>
+ <div class="set2">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Cards Each',s.tokens)}</div>
  <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){
@@ -1260,7 +1260,7 @@ function coinV(seat){
   <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="3" opacity=".35"/><circle cx="60" cy="60" r="8" fill="currentColor"/>
   <path d="M60 9 87 47H70v57H50V47H33Z" fill="currentColor"/></svg></div>`;
  const side=sideM(others(seat).map(i=>oppMini(i,'Ready')).join(''));
- const head=stageHeader(seat,`Game ${g.no}`,'Who Starts?',obJoin(obTop('Tokens','Ready','var(--good)','Spin next'),side));
+ const head=stageHeader(seat,`Game ${g.no}`,'Who Starts?',obJoin(obTop('Shift Cards','Ready','var(--good)','Spin next'),side));
  if(r==null)return `<div class="pane">${head}<div class="grow ctr">${arrow}<p class="muted">The arrow will point at whoever starts.</p><button class="btn primary big" data-a="flip">Spin to Start</button></div></div>`;
  const txt=r===seat?'You start!':name(r)+' starts';
  return `<div class="pane">${head}<div class="grow ctr">${arrow}<div class="${spinning?'late':''} grow-in"><p class="big-win" style="color:${col(r)}">${txt}</p><button class="btn primary big" data-a="coin-ok">Start Round 1</button></div></div></div>`;
@@ -1268,11 +1268,11 @@ function coinV(seat){
 function pickV(seat){
  const g=st.game,p=g.ps[seat],n=st.settings.tokens,u=ui[seat];
  if(p.ready){const wait=others(seat).filter(i=>!g.ps[i].ready&&!g.ps[i].out);
-  return `<div class="pane">${header(seat)}<div class="grow ctr"><h2>Tokens Locked In</h2><div class="tray">${Array.from({length:p.pickedN??p.picked.length},()=>icon('back','back')).join('')}</div>
-  <p class="muted">${wait.length?`Waiting for ${wait.map(name).join(', ')} to choose.`:''} The spin to see who starts comes next. Your tokens stay hidden until your turn.</p></div>
-  <button class="btn ghost" data-a="unready">Change My Tokens</button></div>`}
- const info=u.info?`<b>${esc(T[u.info].name)}:</b> ${esc(T[u.info].desc)}`:'Tap a token to pick it. Tap again to put it back.';
- return `<div class="pane pkp"><header class="who"><span class="nm">${name(seat)}</span><h2 class="pickh">Choose ${plural(n,'Shift Token')}</h2></header><p class="info pk">${info}</p>
+  return `<div class="pane">${header(seat)}<div class="grow ctr"><h2>Shift Cards Locked In</h2><div class="tray">${Array.from({length:p.pickedN??p.picked.length},()=>icon('back','back')).join('')}</div>
+  <p class="muted">${wait.length?`Waiting for ${wait.map(name).join(', ')} to choose.`:''} The spin to see who starts comes next. Your Shift Cards stay hidden until your turn.</p></div>
+  <button class="btn ghost" data-a="unready">Change My Shift Cards</button></div>`}
+ const info=u.info?`<b>${esc(T[u.info].name)}:</b> ${esc(T[u.info].desc)}`:'Tap a card to pick it. Tap again to put it back.';
+ return `<div class="pane pkp"><header class="who"><span class="nm">${name(seat)}</span><h2 class="pickh">Choose ${plural(n,'Shift Card')}</h2></header><p class="info pk">${info}</p>
  <div class="row"><button class="btn" data-a="guide" style="flex:.7">Guide</button><button class="btn" data-a="deal">Random</button><button class="btn primary" data-a="ready" ${p.picked.length===n?'':'disabled'}>Lock In ${p.picked.length}/${n}</button></div>
  <div class="grid pick">${poolFor(g.n||g.ps.length).map(id=>tile(id,p.picked.includes(id)?'sel':'',`data-a="pick" data-id="${id}"`)).join('')}</div></div>`;
 }
@@ -1304,14 +1304,14 @@ function playV(seat){
  if(mine&&emb)warn='Embargo: you must Stand this turn.';
  else if(mine&&!free&&me.chips<1)warn='No chips left to draw with, so you must Stand.';
  const proxy=mode==='online'&&net.view&&net.view.me.seat!==seat;
- const tray=me.tokens.map(t=>t.used?tile(t.id,'used'):mine&&t.id&&!proxy?`<button class="bk" data-a="tk" data-id="${t.id}" aria-label="Shift Token, tap to preview">${icon('back','back')}</button>`:icon('back','back')).join('');
+ const tray=me.tokens.map(t=>t.used?tile(t.id,'used'):mine&&t.id&&!proxy?`<button class="bk" data-a="tk" data-id="${t.id}" aria-label="Shift Card, tap to preview">${icon('back','back')}</button>`:icon('back','back')).join('');
  const standOnly=proxy&&!(net.site&&net.site.play&&net.site.play.proxyDraw);
- const hint=proxy?(mine?`Shift Tokens can only be played by ${name(seat)}. ${standOnly?'You can Stand for them.':'Draw or Stand for them.'}`:`Waiting for ${name(act)}.`):mine?(me.played?'Token played. Now Draw or Stand.':'Tap a token to preview it, then Draw or Stand.'):'Your tokens stay face down until your turn.';
+ const hint=proxy?(mine?`Shift Cards can only be played by ${name(seat)}. ${standOnly?'You can Stand for them.':'Draw or Stand for them.'}`:`Waiting for ${name(act)}.`):mine?(me.played?'Shift Card played. Now Draw or Stand.':'Tap a card to preview it, then Draw or Stand.'):'Your Shift Cards stay face down until your turn.';
  const canDraw=mine&&!emb&&(free||me.chips>0)&&!standOnly;
  return `<div class="pane">${playHeader(seat)}
  <div class="grow">${layout!=='solo'&&fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
  ${warn?`<p class="status warn">${warn}</p>`:''}
- <div class="tray big">${tray||'<p class="muted">No Shift Tokens</p>'}</div>
+ <div class="tray big">${tray||'<p class="muted">No Shift Cards</p>'}</div>
  <p class="hint">${hint}</p></div>
  <div class="row acts"><button class="btn" data-a="draw" ${canDraw?'':'disabled'}>Draw <small>${free?'free':'1 chip'}</small></button><button class="btn primary" data-a="stand" ${mine?'':'disabled'}>Stand</button></div></div>`;
 }
@@ -1410,7 +1410,7 @@ function overlays(seat){
  if(u.menu&&mode==='online')return onlineMenu(seat);
  if(u.menu){const inGame=view==='game'&&st;
   return `<div class="ov"><div class="sheet menu"><h3>Menu</h3>
-  <button class="btn" data-a="rules">Game Guide, Tokens &amp; Cards</button>
+  <button class="btn" data-a="rules">Game Guide &amp; Shift Cards</button>
   <button class="btn" data-a="undo" ${canUndo()?'':'disabled'}>Undo Last Action</button>
   ${inGame&&st.screen!=='final'?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
   ${inGame?'<button class="btn ghost" data-a="title">Main Menu</button>':''}
@@ -1424,11 +1424,11 @@ function overlays(seat){
   ${opts.map(i=>`<button class="btn" style="width:100%;color:${col(i)}" data-a="target" data-i="${i}">${name(i)}</button>`).join('')}
   <button class="btn ghost" data-a="close">Back</button></div></div>`}
  if(u.prev){const t=T[u.prev],g=st.game,me=g.ps[seat];
-  const why=me.played?'You have already played a Shift Token this turn.':tokenBlock(st,seat,u.prev);
+  const why=me.played?'You have already played a Shift Card this turn.':tokenBlock(st,seat,u.prev);
   const mine=me.tokens.filter(x=>!x.used).map(x=>x.id),k=mine.indexOf(u.prev);
-  const cyc=mine.length>1?`<div class="cyc"><button data-a="pv" data-d="-1" aria-label="Previous token">‹</button><span>Token ${k+1} of ${mine.length}</span><button data-a="pv" data-d="1" aria-label="Next token">›</button></div>`:'';
+  const cyc=mine.length>1?`<div class="cyc"><button data-a="pv" data-d="-1" aria-label="Previous card">‹</button><span>Card ${k+1} of ${mine.length}</span><button data-a="pv" data-d="1" aria-label="Next card">›</button></div>`:'';
   return `<div class="ov"><div class="sheet tkview">${cyc}${icon(u.prev,'bigic')}<h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>${why?`<p class="warn">${esc(why)}</p>`:''}
-  <div class="row" style="width:100%"><button class="btn ghost" data-a="close">Back</button><button class="btn primary" data-a="tk-play" ${why?'disabled':''}>Play Token</button></div></div></div>`}
+  <div class="row" style="width:100%"><button class="btn ghost" data-a="close">Back</button><button class="btn primary" data-a="tk-play" ${why?'disabled':''}>Play Card</button></div></div></div>`}
  return '';
 }
 function dealV(seat){
@@ -1489,7 +1489,7 @@ function midHTML(){
   <span class="mg"><span class="lb">Shift</span><span class="mt">${toks(i)}</span></span>
   <span class="mg"><span class="lb">Chips</span><span class="mp">${chips(i)}</span></span></div>`;
  const row=cls=>`<div class="potrow ${cls}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${st.players.map((p,i)=>cell(i)).join('')}</div>`;
- return `<div class="mid" aria-label="Pot, Shift Tokens and chips in play">${row('flip')}<span class="split"></span>${row('')}</div>`;
+ return `<div class="mid" aria-label="Pot, Shift Cards and chips in play">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 /* tablets and computers: draw the phone layout larger so it fills the screen. Phones (short side under 600px)
    and the Table Screen device (already laid out for a tablet) stay at their normal size */
@@ -1667,7 +1667,7 @@ const helperFor=i=>helper()&&isAbsent(i);
 const canProxy=()=>mode==='online'&&net.view&&net.view.me.host;
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
 function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
-function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Tokens Each',s.tokens,act)}</div>`}
+function settingsV(s,act){return `<div class="set2">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Cards Each',s.tokens,act)}</div>`}
 function stepSettings(s,k,d){const [lo,hi,stp]=LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;return s}
 
 /* ---------- sound and vibration for "your turn" ---------- */
@@ -1744,7 +1744,7 @@ function nightsV(){
   <div><b>${ins.bestStreak}</b><span>Best Winning Run</span></div>
   <div><b>${ins.sabaccs}</b><span>Sabaccs Made</span></div>
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
-  ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Token<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
+  ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Card<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
  const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
   return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
   <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
@@ -1773,7 +1773,7 @@ function nightV(){
  return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
  <p class="muted">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
  <div class="sub"><h3>Final Standings</h3>${stand}
- <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Token')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
  <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }
@@ -1861,7 +1861,7 @@ function lobbyV(){
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Token')} each</p>`}
+ <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Card')} each</p>`}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -2037,7 +2037,7 @@ function statusOf(i){
  const g=st.game,q=g.ps[i];
  if(q.sitOut)return 'Sitting out'; if(q.out)return 'Out of chips';
  switch(g.phase){
-  case 'pick':return q.ready?'Ready':'Choosing tokens';
+  case 'pick':return q.ready?'Ready':'Choosing Shift Cards';
   case 'coin':return 'Ready';
   case 'deal':return g.dealer===i?'Dealing':'Waiting';
   case 'play':return activeOf(g)===i?'Playing now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
@@ -2083,7 +2083,7 @@ function centreOf(g,two){
  const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
  let centre='';
  switch(g.phase){
-  case 'pick':centre=`<p class="tbig">Choosing Shift Tokens</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
+  case 'pick':centre=`<p class="tbig">Choosing Shift Cards</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    centre=r==null?`<p class="tbig">Who Starts?</p><button class="btn primary big" data-a="flip">Spin to Start</button>`
     :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
@@ -2110,12 +2110,12 @@ function tableV(){
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
  </div>`;
 }
-/* a seat on the Table Screen: name, chips and credits across the top, Shift Tokens large underneath */
+/* a seat on the Table Screen: name, chips and credits across the top, Shift Cards large underneath */
 const turnNo=g=>g.phase==='play'?g.turn:['preveal','reveal','over'].includes(g.phase)?3:0;
 function tableSeat(i){
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, dealer=g.dealer===i&&['deal','play','preveal'].includes(g.phase);
- const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Tokens</span>';
+ const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Cards</span>';
  const dealt=net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  const canAct=canProxy()&&off&&proxyNeeded(i);
  return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" style="--oc:${p.colour}">
@@ -2163,8 +2163,8 @@ function resRows(g){
 function proxyPickV(seat){
  const g=st.game,p=g.ps[seat];
  return `<div class="pane center"><div class="stack" style="align-items:center"><h2>${name(seat)} is offline</h2>
- <p class="muted">${p.ready?`${name(seat)}’s tokens are locked in.`:`You can give ${name(seat)} random Shift Tokens so the game can start. Nobody sees which ones until they’re played.`}</p>
- ${p.ready?'':`<button class="btn primary big" data-a="proxy-deal" data-i="${seat}">Random tokens for ${name(seat)}</button>`}</div></div>`;
+ <p class="muted">${p.ready?`${name(seat)}’s Shift Cards are locked in.`:`You can give ${name(seat)} random Shift Cards so the game can start. Nobody sees which ones until they’re played.`}</p>
+ ${p.ready?'':`<button class="btn primary big" data-a="proxy-deal" data-i="${seat}">Random Shift Cards for ${name(seat)}</button>`}</div></div>`;
 }
 function onlineMenu(seat){
  const v=net.view,me=v.me,u=ui[seat];
@@ -2173,7 +2173,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
- <button class="btn" data-a="rules">Guide: Rules, Tokens and Cards</button>
+ <button class="btn" data-a="rules">Game Guide &amp; Shift Cards</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}

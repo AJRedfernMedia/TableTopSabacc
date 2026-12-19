@@ -35,7 +35,11 @@ a{color:var(--teal)}
 .auth{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
 .auth p{margin:0;color:var(--mute)}
 label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--mute)}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input:not([type]),select,textarea{font:inherit;background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:9px 11px;min-height:42px;color:var(--ink);font-size:16px;width:100%}
+/* iOS draws date boxes wider than their column unless their own look is switched off */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.set4.dates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=url],input:not([type]),select,textarea{font:inherit;background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:9px 11px;min-height:42px;color:var(--ink);font-size:16px;width:100%}
 .code-in{font-family:var(--disp);letter-spacing:.3em;font-size:24px;text-align:center}
 .btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--edge);background:#0d3236;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .btn.primary{background:var(--teal);color:#06262b;border-color:transparent;font-family:var(--disp);font-weight:800}
@@ -327,9 +331,11 @@ function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Load
   <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show the announcement</label>
   ${a.on?`<p class="small" style="margin:0"><span class="pill">${esc(annState(a))}</span></p>`:''}
   <label>Title<input name="annTitle" value="${esc(a.title!=null?a.title:(a.text||''))}" maxlength="60" placeholder="For example: Next Pub Night"></label>
-  <label>Date <span class="muted small">(optional, the day it’s about)</span><input type="date" name="annDate" value="${esc(a.date||'')}"></label>
-  <label>Notes <span class="muted small">(optional)</span><textarea name="annNotes" maxlength="300" rows="3" placeholder="For example: 8pm at The Red Lion. Bring your own cards.">${esc(a.notes||'')}</textarea></label>
-  <div class="set4"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}"></label></div>
+  <label>Date (optional)<input type="date" name="annDate" value="${esc(a.date||'')}"></label>
+  <label>Location (optional)<input name="annLoc" value="${esc(a.location||'')}" maxlength="80" placeholder="For example: The Red Lion, Doncaster"></label>
+  <label>Map Link (optional)<input type="url" name="annMap" value="${esc(a.map||'')}" maxlength="500" inputmode="url" autocapitalize="off" placeholder="Paste an Apple Maps or Google Maps link"></label>
+  <label>Notes (optional)<textarea name="annNotes" maxlength="300" rows="3" placeholder="For example: 8pm at The Red Lion. Bring your own cards.">${esc(a.notes||'')}</textarea></label>
+  <div class="set4 dates"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}"></label></div>
   <p class="small muted" style="margin:0">Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p></div>
  <div class="card stack"><h2>Online Play</h2><p class="muted" style="margin:0">Switching it off stops new games and new joins. Games already running carry on, and Table Top always works.</p>
   <label class="tog"><input type="checkbox" name="onlineOn" ${s.online.on!==false?'checked':''}>Online play is on</label>
@@ -394,7 +400,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.2.79';   /* tools/build.py writes the app version here */
+const VERSION='0.2.80';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -426,7 +432,7 @@ app.addEventListener('submit',async e=>{
   if(kind==='newp'){S.newp.name=String(fd.get('name')||'');const {id}=await call('player.create',{name:S.newp.name,colour:S.newp.colour});
    S.newp=null;const code=await call('player.code',{id});S.sel={kind:'player',id,data:await call('player',{id}),code};flash('Player created.');load('players')}
   if(kind==='settings'){const n=k=>Number(fd.get(k));
-   S.data.settings=await call('settings.save',{announcement:{on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),from:fd.get('annFrom'),until:fd.get('annUntil')},online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
+   S.data.settings=await call('settings.save',{announcement:{on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil')},online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
     defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw')}});flash('Settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;

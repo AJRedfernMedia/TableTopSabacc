@@ -344,10 +344,11 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .pane.home{position:relative;padding-bottom:34px}.pane.home>.ver.foot{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;padding:0}
 .banner{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0005);font-size:14.5px;text-align:center}
 /* the announcement sits in the middle of the space above the logo; an equal space below keeps the logo and buttons where they were */
-.home>.annzone,.home>.annpad{flex:1 1 0;width:100%;max-width:320px;display:flex;align-items:center;justify-content:center;min-height:0}
+.home>.annzone,.home>.annpad{flex:1 1 0;width:100%;max-width:320px;display:flex;align-items:center;justify-content:center}.home>.annpad{min-height:0}
 .banner.ann{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 14px 11px}
 .banner.ann .at{font-family:var(--disp);font-weight:800;font-size:17px;color:var(--sand);line-height:1.2}
 .banner.ann .ad{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink,#eef6f2)}.banner.ann .ad svg{width:15px;height:15px;color:var(--sand)}
+.banner.ann a.al{color:var(--ink,#eef6f2);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--sand) 70%,transparent);text-underline-offset:3px}
 .banner.ann .an{font-size:13.5px;color:var(--mute);white-space:pre-line;line-height:1.35}.banner.off{border-color:var(--blood);background:#2a0e12cc}
 #app.solo .hd{position:relative;z-index:6}
 #app.busy .btn.primary,#app.busy .rollbtn{opacity:.75}
@@ -624,7 +625,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -4)"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4" fill="currentColor"/><path d="M3.2 21.5c.6-4.9 4.3-7.9 8.8-7.9s8.2 3 8.8 7.9z" fill="currentColor"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.5-1.5 1.2zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.5 1.5 1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.8" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5c-.8 0-1.5.5-1.5 1.2zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.5 1.5 1.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V5.5C4 4.7 4.7 4 5.5 4H9M15 4h3.5c.8 0 1.5.7 1.5 1.5V9M20 15v3.5c0 .8-.7 1.5-1.5 1.5H15M9 20H5.5c-.8 0-1.5-.7-1.5-1.5V15M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 </defs>
@@ -633,7 +634,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.79
+   Kessel Sabacc Table Tracker v0.2.80
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -647,7 +648,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.79', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.80', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

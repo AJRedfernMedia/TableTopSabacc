@@ -337,8 +337,12 @@ function createAdmin(store,E,core){
   async 'settings.save'(req,admin){
    const a=req.announcement||{}, o=req.online||{};
    const day=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''))?String(x):'';
-   const ann={on:!!a.on,title:str(a.title,60).trim(),date:day(a.date),notes:str(a.notes,300).replace(/\r/g,'').trim(),from:day(a.from),until:day(a.until)};
+   const ann={on:!!a.on,title:str(a.title,60).trim(),date:day(a.date),notes:str(a.notes,300).replace(/\r/g,'').trim(),location:str(a.location,80).trim(),map:str(a.map,500).trim(),from:day(a.from),until:day(a.until)};
    if(a.title==null&&a.text!=null)ann.title=str(a.text,60).trim();   /* an older admin page */
+   /* a map link is optional, and only Apple Maps or Google Maps addresses are kept */
+   if(ann.map){let u=null;try{u=new URL(ann.map)}catch(e){}
+    const okHost=u&&u.protocol==='https:'&&(/^maps\.apple\.com$/i.test(u.hostname)||/^(maps\.)?google\.[a-z.]+$/i.test(u.hostname)&&(u.hostname.startsWith('maps.')||u.pathname.startsWith('/maps'))||/^maps\.app\.goo\.gl$/i.test(u.hostname)||(/^goo\.gl$/i.test(u.hostname)&&u.pathname.startsWith('/maps')));
+    if(!okHost)fail('The map link should be an Apple Maps or Google Maps link starting with https://.');ann.map=u.toString()}
    if(ann.from&&ann.until&&ann.until<ann.from)fail('Show Until must be on or after Show From.');
    /* text: one line for pages from before v0.2.79, which show only this */
    const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */

@@ -98,6 +98,7 @@ function onlineUndo(){call('game.undo',{})}
 /* the date today in the UK, as YYYY-MM-DD, for announcement show-from and show-until dates */
 const ukToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
+const mapOk=u=>/^https:\/\/(maps\.apple\.com|maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+)(\/|$)/i.test(String(u||''));   /* the admin only saves Apple or Google Maps links */
 const isDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
 function siteBanner(){const s=net.site;if(!s)return '';
  if(s.online&&s.online.on===false)return `<p class="banner off">${esc(s.online.message||'Online play is switched off for now.')}</p>`;
@@ -105,7 +106,7 @@ function siteBanner(){const s=net.site;if(!s)return '';
  const today=ukToday();if((isDay(a.from)&&today<a.from)||(isDay(a.until)&&today>a.until))return '';   /* only between its show dates */
  const t=a.title||'',n=a.notes||'';
  if(!t&&!n)return a.text?`<p class="banner">${esc(a.text)}</p>`:'';   /* saved before v0.2.79: one line */
- return `<div class="banner ann">${t?`<b class="at">${esc(t)}</b>`:''}${isDay(a.date)?`<span class="ad">${icon('calendar')}${esc(longDay(a.date))}</span>`:''}${n?`<span class="an">${esc(n)}</span>`:''}</div>`}
+ return `<div class="banner ann">${t?`<b class="at">${esc(t)}</b>`:''}${isDay(a.date)?`<span class="ad">${icon('calendar')}${esc(longDay(a.date))}</span>`:''}${a.location?(mapOk(a.map)?`<a class="ad al" href="${esc(a.map)}" target="_blank" rel="noopener noreferrer">${icon('pin')}${esc(a.location)}</a>`:`<span class="ad">${icon('pin')}${esc(a.location)}</span>`):mapOk(a.map)?`<a class="ad al" href="${esc(a.map)}" target="_blank" rel="noopener noreferrer">${icon('pin')}Open in Maps</a>`:''}${n?`<span class="an">${esc(n)}</span>`:''}</div>`}
 const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 function startOnline(){
  if(!ONLINE_OK)return;

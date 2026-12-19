@@ -57,12 +57,18 @@ async def main():
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=games]"); await ad.wait_for_selector("[data-a=g-end]"); await ad.screenshot(path=str(SHOTS / "4-games.png"), full_page=True)
             # settings: announcement, defaults, then switch online off
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=settings]")
-            await ad.check("input[name=annOn]"); await ad.fill("input[name=annTitle]", "Next Pub Night"); await ad.fill("input[name=annDate]", "2027-01-05"); await ad.fill("textarea[name=annNotes]", "8pm at The Red Lion")
+            await ad.check("input[name=annOn]"); await ad.fill("input[name=annTitle]", "Next Pub Night"); await ad.fill("input[name=annDate]", "2027-01-05"); await ad.fill("textarea[name=annNotes]", "8pm at The Red Lion"); await ad.fill("input[name=annLoc]", "The Red Lion, Doncaster"); await ad.fill("input[name=annMap]", "https://maps.apple.com/?q=The+Red+Lion")
             await ad.fill("input[name=chips]", "6"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(500)
             await ad.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
             await np_.goto(BASE + "/?api=/api"); await np_.wait_for_selector(".banner"); await np_.screenshot(path=str(SHOTS / "6-app-banner.png"))
             print("banner:", await np_.inner_text(".banner"), "| default chips:", await np_.evaluate("1") and await np_.evaluate("(()=>{return document.querySelector('.banner')?1:0})()"))
             bt = await np_.inner_text(".banner")
+            href = await np_.get_attribute(".banner a.al", "href")
+            print("map link:", href)
+            if href != "https://maps.apple.com/?q=The+Red+Lion": ERRORS.append(f"map link {href}")
+            # widths: no box wider than its card
+            over = await ad.evaluate("(()=>{const c=document.querySelector('form[data-f=settings] .card').getBoundingClientRect();return [...document.querySelectorAll('form[data-f=settings] .card:first-child input,form[data-f=settings] .card:first-child textarea')].filter(e=>e.getBoundingClientRect().right>c.right-1).map(e=>e.name)})()")
+            if over: ERRORS.append(f"boxes past the card edge {over}")
             if not ("Next Pub Night" in bt and "Tuesday 5 January 2027" in bt and "Red Lion" in bt): ERRORS.append("announcement banner: " + bt)
             # centred in the space above the logo
             g = await np_.evaluate("(()=>{const b=document.querySelector('.banner').getBoundingClientRect(),z=document.querySelector('.annzone').getBoundingClientRect();return [Math.round(b.top-z.top),Math.round(z.bottom-b.bottom)]})()")
@@ -75,6 +81,10 @@ async def main():
             print("admin state:", await ad.inner_text("form[data-f=settings] .pill"))
             await ad.fill("input[name=annUntil]", "2098-01-01"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(400)
             print("until before from:", await ad.locator(".msg").last.inner_text())
+            await ad.fill("input[name=annUntil]", ""); await ad.fill("input[name=annMap]", "https://evil.example/maps"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(400)
+            print("bad map link:", await ad.locator(".msg").last.inner_text())
+            ERRORS[:] = [e for e in ERRORS if "400 (Bad Request)" not in e]
+            await ad.fill("input[name=annMap]", "https://maps.apple.com/?q=The+Red+Lion")
             ERRORS[:] = [e for e in ERRORS if "400 (Bad Request)" not in e]
             await ad.fill("input[name=annFrom]", ""); await ad.fill("input[name=annUntil]", ""); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(400)
             await ad.uncheck("input[name=onlineOn]"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(400)

@@ -744,7 +744,16 @@ function afterRender(app){
  if(view==='title')checkLinks.t||checkLinks();
  if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
   api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
-   if(net.profile&&r.profile.name!==net.profile.name){net.profile.name=r.profile.name;net.pf=null;saveJSON(PKEY,net.profile)}render()}).catch(e=>{if(e&&e.code==='auth'){signedOut();render()}}).finally(()=>{profileV.loading=false})}
+   syncProfile(r.profile);render()}).catch(e=>{if(e&&e.code==='auth'){signedOut();render()}}).finally(()=>{profileV.loading=false})}
+ /* once per visit, bring the saved name, colour and badge from the server (changed on another copy of the app, or by the admin) */
+ if(view==='title'&&net.profile&&!net.synced&&ONLINE_OK){net.synced=true;
+  api('profile.get').then(r=>{if(syncProfile(r.profile))render()}).catch(e=>{if(e&&e.code==='auth'){signedOut();render()}})}
+}
+
+function syncProfile(p){
+ if(!net.profile||!p)return false; let ch=false;
+ for(const k of ['name','colour','avatar']){const v=p[k]==null?null:p[k];if((net.profile[k]==null?null:net.profile[k])!==v){net.profile[k]=v;ch=true}}
+ if(ch){net.pf=null;saveJSON(PKEY,net.profile)} return ch;
 }
 
 /* ---------- Scan QR Code (Join a Game) ----------

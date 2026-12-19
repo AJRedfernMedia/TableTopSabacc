@@ -29,7 +29,7 @@ a{color:var(--teal)}
 .menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
-.top h1 span{color:var(--sand)}
+.top h1 span{color:var(--sand)}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
 .who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
 .card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
 .auth{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
@@ -382,6 +382,9 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
  return `<div class="card">${l.length?l.map(e=>`<div class="logrow"><b>${esc(e.action)}</b> <span class="muted small">${esc(when(e.at))} · ${esc(e.admin)}</span>${e.detail?`<div class="small muted">${esc(Object.entries(e.detail).filter(([k,v])=>typeof v!=='object').map(([k,v])=>k+': '+v).join(' · '))}</div>`:''}</div>`).join(''):'<p class="muted" style="margin:0">Nothing has been changed yet.</p>'}</div>`}
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
+/* the Preview tag shows everywhere except the live site (same test as the player page) */
+const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
+const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
 function moveLink(code){const u=new URL('./',location.href);u.search='';u.hash='';u.searchParams.set('move',String(code).replace(/[^A-Z0-9]/gi,''));if(DEV)u.searchParams.set('api','/api');return u.toString()}
 let qrLib=null;
 function drawQrs(){const els=[...app.querySelectorAll('[data-qr]')];if(!els.length)return;
@@ -394,7 +397,7 @@ function render(){
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
   <a class="mi" href="./">Back to Tracker</a>
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
- app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span></h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
+ app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span>${PREVIEW_TAG}</h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
  <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;drawQrs();
 }
 

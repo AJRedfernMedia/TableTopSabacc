@@ -429,7 +429,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .p2row{display:flex;gap:8px}.p2row input{flex:1;min-width:0;font:600 18px Barlow,sans-serif;color:var(--ink);background:#06232a;border:1px solid var(--edge);border-radius:10px;padding:8px 12px;min-height:46px;user-select:text;-webkit-user-select:text}
 .p2row .btn{flex:none;padding:0 12px}.ttp.wait{border-style:dashed;border-color:var(--mute)}.ttp.wait{width:100%;text-align:left;align-self:stretch}.ttp.wait .tw{display:flex;flex-direction:column;align-items:flex-start;min-width:0;margin-right:auto}.ttp.wait b{color:var(--ink);font-size:15px}.ttp.wait small{line-height:1.2}
 .tts{gap:5px;padding-top:8px;padding-bottom:8px}.tts h2{font-size:19px}.tts .field{gap:2px}.tts .ttp{min-height:42px;padding:3px 6px 3px 8px}.tts .p2row input,.tts .p2row .btn{min-height:42px}
-.tts .set2{gap:3px 10px}.tts .set2>div{gap:2px}.tts .step button{width:36px;height:34px}.tts .row .btn{min-height:42px}
+.tts .set2{gap:3px 10px}.tts .set2>div{gap:2px}.tts .set2.boxed{gap:5px 8px}.tts .set2.boxed>div{gap:2px;padding:4px 8px 5px;border-radius:10px}.tts .set2.boxed>div>span:first-child{font-size:13px;line-height:1.25}.tts .set2.boxed .step button{height:30px}.tts .step button{width:36px;height:34px}.tts .row .btn{min-height:42px}
 .fsplit{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:2px}.fsplit th{text-align:left;color:var(--mute);font-weight:600}.fsplit td{text-align:center;color:var(--mute)}
 .fsplit tr+tr td{font:700 15px var(--disp);color:var(--ink)}.fsplit th,.fsplit td{padding:4px 6px}.fsplit tr+tr{border-top:1px solid #ffffff1a}
 .clsum{display:flex;gap:8px}.clsum>div{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:10px;background:#0005}
@@ -621,7 +621,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.69
+   Kessel Sabacc Table Tracker v0.2.70
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -635,7 +635,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.69', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.70', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -888,7 +888,7 @@ function namesV(seat){
   ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
  return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2<i class="pside">(Top)</i></span>${p2}</div>
- <div class="set2">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Cards Each',s.tokens)}</div>
+ <div class="set2 boxed">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Cards Each',s.tokens)}</div>
  <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){

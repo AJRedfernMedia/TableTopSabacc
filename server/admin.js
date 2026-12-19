@@ -23,7 +23,12 @@ function createAdmin(store,E,core){
  const live=s=>s.status!=='ended';
  const logIt=(admin,action,detail)=>store.insertLog({admin:admin.email||'admin',action,detail:detail||null});
  const isSetUp=p=>!String(p.secret_hash||'').startsWith(UNSET);
- const codeOut=p=>p.move_expires&&Date.parse(p.move_expires)>Date.now()?{until:p.move_expires,kind:p.move_box==='add'?'device':'move'}:null;
+ /* a hand-over code keeps a copy in move_box ('show:' + code) so the admin can view the invite again. The game server can't open it as a
+    shared key, so it treats it like any admin move code: the profile gets a new key when it is used. */
+ const SHOW='show:';
+ const codeOut=p=>{if(!(p.move_expires&&Date.parse(p.move_expires)>Date.now()))return null;const b=String(p.move_box||'');
+  if(b.startsWith(SHOW)){const c=b.slice(SHOW.length);return {until:p.move_expires,kind:'handover',code:c.slice(0,4)+'-'+c.slice(4),minutes:SETUP_DAYS*24*60}}
+  return {until:p.move_expires,kind:b==='add'?'device':'move'}};
  async function player(id){const p=await store.getProfile(str(id,60));if(!p||p.kind==='table')fail('Player not found.',404);return p}
  async function session(id){const s=await store.getSession(str(id,60));if(!s)fail('Game not found.',404);return s}
  async function inLiveGame(pid){return (await store.listSessions({live:true,member:pid,limit:5})).length>0}
@@ -109,7 +114,7 @@ function createAdmin(store,E,core){
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the hand-over code and lasts SETUP_DAYS */
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8), setUp=isSetUp(p), minutes=setUp?60:SETUP_DAYS*24*60;
    const until=new Date(Date.now()+minutes*60000).toISOString();
-   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:until,move_box:null});
+   await store.updateProfile(p.id,{move_hash:await core.sha(code),move_expires:until,move_box:setUp?null:SHOW+code});
    await logIt(admin,setUp?'Issued a move code':'Issued a hand-over code',{player:p.name});
    return {code:code.slice(0,4)+'-'+code.slice(4),minutes,until,kind:setUp?'move':'handover'};
   },

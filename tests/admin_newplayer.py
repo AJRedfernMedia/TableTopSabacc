@@ -38,6 +38,13 @@ async def main():
             await ad.screenshot(path=str(SHOTS / "np-2-code.png"), full_page=True)
             check("Hand-over Code for Sam R" in txt and "until" in txt, "hand-over code shown, lasting days: " + code)
             check(await ad.locator("[data-a=p-share]").count() == 1 and await ad.locator("[data-a=p-cancel]").count() == 1, "share and cancel buttons")
+            # tap away and back: the invite can be viewed again
+            await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_timeout(300)
+            await ad.click("[data-a=pick-player] >> nth=1"); await ad.wait_for_selector("[data-a=p-view]")
+            check(await ad.locator("[data-a=p-code]").count() == 0, "no new-code button while invite active")
+            await ad.screenshot(path=str(SHOTS / "np-2b-active.png"), full_page=True)
+            await ad.click("[data-a=p-view]"); await ad.wait_for_selector(".mcode")
+            check(await ad.inner_text(".mcode") == code, "View Invite shows the same code")
             rows = await ad.inner_text("table")
             check("Not set up yet" in rows, "list marks Sam R as not set up")
             # the same name again is refused
@@ -75,6 +82,7 @@ async def main():
             raw2 = (await ad.inner_text(".mcode")).replace("-", "")
             await ad.click("[data-a=p-cancel]"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_timeout(500)
             check(await ad.locator(".mcode").count() == 0, "code card gone after cancel")
+            check(await ad.locator("[data-a=p-view]").count() == 0 and await ad.locator("[data-a=p-code]").count() == 1, "after cancel only Get a New Hand-over Code")
             tom = await page("tom")
             await tom.goto(BASE + f"/?api=/api&move={raw2}"); await tom.wait_for_timeout(500)
             await tom.click("[data-a=pf-redeem]"); await tom.wait_for_timeout(600)

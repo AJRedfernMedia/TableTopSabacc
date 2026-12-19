@@ -29,7 +29,7 @@ a{color:var(--teal)}
 .menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
-.top h1 span{color:var(--sand)}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
+.top h1 span{color:var(--sand)}.verline{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute,#9cb9b2);opacity:.8}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
 .who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
 .card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
 .auth{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
@@ -273,15 +273,16 @@ function playersV(){const list=S.data.players;
  const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span>${p.setUp===false?'<div class="small muted">Not set up yet</div>':''}</td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';
 const detail=sel&&sel.night?nightCard(sel.night):d?`<div class="card stack"><div class="row"><h2 style="color:${esc(d.player.colour)}">${esc(d.player.name)}</h2><span class="muted small" style="margin-left:auto">Joined ${esc(when(d.player.created).toLowerCase())} · last seen ${esc(when(d.player.lastSeen).toLowerCase())}</span></div>
   <div class="grid mini">${[['Games',d.player.stats.games],['Games Won',d.player.stats.gamesWon],['Rounds Won',d.player.stats.roundsWon+'/'+d.player.stats.rounds],['Nights Won',d.player.stats.nightsWon+'/'+d.player.stats.nights],['Credits Overall',(d.player.stats.creditsNet>=0?'+':'−')+fmt(Math.abs(d.player.stats.creditsNet))],['Table Top Games Won',(d.player.stats.ttGamesWon||0)+'/'+(d.player.stats.ttGames||0)]].map(([k,v])=>`<div class="stat"><b style="font-size:20px">${esc(v)}</b><span>${k}</span></div>`).join('')}</div>
-  ${d.player.setUp===false?`<p class="small" style="margin:0"><span class="pill">Not set up yet</span> Nobody can play as ${esc(d.player.name)} until they use a invite code on their phone.</p>`:''}
+  ${d.player.setUp===false?`<p class="small" style="margin:0"><span class="pill">Not set up yet</span> Nobody can play as ${esc(d.player.name)} until they use an invite code on their phone.</p>`:''}
   ${sel.code?`<div class="card movecard"><div class="qrbox" data-qr="${esc(moveLink(sel.code.code))}" aria-label="QR code with ${esc(d.player.name)}’s ${codeName(sel.code.kind).toLowerCase()}"></div>
    <div><h3 style="margin:0 0 4px">${codeName(sel.code.kind)} for ${esc(d.player.name)}</h3><p class="mcode" style="margin:0">${esc(sel.code.code)}</p><p class="small muted" style="margin:4px 0 0">On their device they scan this with the camera, open the shared link, or open Profile and enter the code, then tap Use Code. Works once, ${codeFor(sel.code)}.
    ${sel.code.kind==='device'?'Their other devices stay signed in.':sel.code.kind==='handover'?'Anyone with the link can use it until then, so send it only to them.':'Every other device they use is signed out, and a stats widget would need a new code.'}</p>
    <div class="row" style="justify-content:center;margin-top:8px"><button class="btn primary" data-a="p-share">Share Link</button><button class="btn" data-a="p-copy">Copy Link</button><button class="btn danger" data-a="p-cancel">Cancel Code</button><button class="btn" data-a="p-hide">Hide</button></div></div></div>`
-   :d.player.code?`<div class="stack" style="gap:8px"><p class="small muted" style="margin:0">${d.player.code.kind==='handover'?'An invite is active':`A ${codeName(d.player.code.kind).toLowerCase()} is out`} until ${esc(new Date(d.player.code.until).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}.${d.player.code.code?'':' Issue a new one to replace it.'}</p>
-    <div class="row" style="gap:8px">${d.player.code.code?'<button class="btn primary" data-a="p-view" style="flex:1">View Invite</button>':''}<button class="btn danger" data-a="p-cancel" style="flex:1">Cancel Code</button></div></div>`:''}
-  <div class="acts">${d.player.setUp===false?(sel.code||d.player.code?'':`<button class="btn primary wide" data-a="p-code" data-h="1" style="grid-column:1/-1">Get a New Invite Code</button>`)+`
-  <p class="small muted" style="margin:0;grid-column:1/-1"><b>Invite Code:</b> the player uses it once on their own phone to take over this profile. It lasts 7 days. Cancel it to stop it working, then you can get a new one.</p>`
+   :d.player.code&&d.player.code.kind!=='handover'?`<div class="row small"><span class="muted">A ${codeName(d.player.code.kind).toLowerCase()} is out until ${esc(shortWhen(d.player.code.until))}. Issue a new one to replace it.</span><button class="btn sm danger" data-a="p-cancel" style="margin-left:auto">Cancel Code</button></div>`:''}
+  <div class="acts">${d.player.setUp===false?(d.player.code&&!sel.code?`<p class="small muted" style="margin:0;grid-column:1/-1">An invite is active until ${esc(shortWhen(d.player.code.until))}.</p>
+   <button class="btn primary" data-a="p-view">View Code</button><button class="btn danger" data-a="p-cancel">Cancel Code</button>`:'')
+   +`<button class="btn ${d.player.code||sel.code?'':'primary '}wide" data-a="p-code" data-h="1" style="grid-column:1/-1">Get a New Invite Code</button>
+  <p class="small muted" style="margin:0;grid-column:1/-1"><b>Invite Code:</b> the player uses it once on their own phone to take over this profile. It lasts 7 days. Getting a new one, or cancelling, stops the old code and link working.</p>`
   :`<button class="btn primary wide" data-a="p-devcode">Issue a Device Code</button><button class="btn wide" data-a="p-code">Issue a Move Code</button>
   <p class="small muted" style="margin:0;grid-column:1/-1"><b>Device Code:</b> adds another device, and their other devices stay signed in. <b>Move Code:</b> for a lost or replaced phone. It signs out every other device.</p>`}<button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge Into…</button><button class="btn" data-a="p-reset">Reset Stats</button><button class="btn danger" data-a="p-delete">Delete Player</button></div>
   ${deepStats(d)}
@@ -293,12 +294,13 @@ const detail=sel&&sel.night?nightCard(sel.night):d?`<div class="card stack"><div
   <button class="btn primary wide" data-a="p-new" style="width:100%;margin-bottom:8px">New Player</button>
   ${list?(list.length?`<table><tr><th>Player</th><th class="num">Won</th><th class="num hide-s">Credits</th><th>Last seen</th></tr>${rows}</table>`:'<p class="muted">No players found.</p>'):'<p class="muted">Loading…</p>'}</div>${detail}</div>`}
 const COLOURS=['#e8b964','#e0525a','#38cbbb','#a796ff','#8fd3ff','#b9d65c','#ff9f5a','#f27fd0'];
+const shortWhen=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const codeName=k=>k==='device'?'Device Code':k==='handover'?'Invite Code':'Move Code';
 const codeFor=c=>c.minutes>=1440?`until ${new Date(c.until).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`:`for ${c.minutes} minutes`;
 /* New Player: a profile made for someone else. It has no device until they use the invite code. */
 function newPlayerV(){const n=S.newp;
  return `<form class="card stack" data-f="newp"><h2>New Player</h2>
-  <p class="small muted" style="margin:0">Make a profile for someone, then send them a invite code or link. When they use it on their phone, the profile and its stats are theirs. They can change their badge and colour later.</p>
+  <p class="small muted" style="margin:0">Make a profile for someone, then send them an invite code or link. When they use it on their phone, the profile and its stats are theirs. They can change their badge and colour later.</p>
   <label class="small"><b>Name</b><input name="name" maxlength="16" required value="${esc(n.name||'')}" placeholder="Up to 16 letters" autocomplete="off" style="width:100%;margin-top:4px"></label>
   <div class="small"><b>Colour</b><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${COLOURS.map(c=>`<button type="button" class="swatch${n.colour===c?' on':''}" data-a="np-col" data-c="${c}" style="background:${c}" aria-label="Colour ${c}" aria-pressed="${n.colour===c}"></button>`).join('')}</div></div>
   <div class="row"><button class="btn" type="button" data-a="np-x">Cancel</button><button class="btn primary" type="submit" style="margin-left:auto">Create and Get Code</button></div></form>`}
@@ -384,6 +386,8 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
+const VERSION='0.2.77';   /* tools/build.py writes the app version here */
+const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
 function moveLink(code){const u=new URL('./',location.href);u.search='';u.hash='';u.searchParams.set('move',String(code).replace(/[^A-Z0-9]/gi,''));if(DEV)u.searchParams.set('api','/api');return u.toString()}
@@ -392,14 +396,14 @@ function drawQrs(){const els=[...app.querySelectorAll('[data-qr]')];if(!els.leng
  qrLib=qrLib||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/qrcode.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
  qrLib.then(()=>els.forEach(el=>{try{const q=window.qrcode(0,'M');q.addData(el.dataset.qr);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}})).catch(()=>{})}
 function render(){
- if(S.stage!=='app'){app.innerHTML=authV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
+ if(S.stage!=='app'){app.innerHTML=authV()+verV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
  const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['settings','Site Settings'],['log','Admin Log']];
  const body={overview:overviewV,players:playersV,games:gamesV,data:dataV,settings:settingsV,log:logV}[S.tab]();
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
   <a class="mi" href="./">Back to Tracker</a>
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span>${PREVIEW_TAG}</h1><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
- <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}`;drawQrs();
+ <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}${verV()}`;drawQrs();
 }
 
 /* ---------- forms and buttons ---------- */
@@ -440,8 +444,9 @@ app.addEventListener('click',async e=>{
   case 'n-delete':{const g=S.tab==='games'&&S.gnight,n=g||sel.night;const v=await ask({title:`Delete the night of ${dayOf(n.ended_at)}?`,text:'It is removed from every player’s Nights History, and its games, rounds, nights and credits are taken off their stats. This can’t be undone. Type DELETE to confirm.',ok:'Delete Night',danger:true,input:'Type DELETE'});
    if(v==null)return;if(v.trim()!=='DELETE'){flash('That wasn’t DELETE in capitals, so nothing was deleted.',true);return}
    await call('night.delete',{id:n.id});flash('Night deleted.');if(g){S.gnight=null;return load('games')}sel.night=null;sel.data=await call('player',{id:sel.id});return render()}
-  case 'p-code':{if(!el.dataset.h&&!await ask({title:`Issue a move code for ${sel.data.player.name}?`,text:'When it is used, every other device they are signed in on is signed out. To add a device and keep the others, use Issue a Device Code instead.',ok:'Issue Move Code'}))return;
-   sel.code=await call('player.code',{id:sel.id});return render()}
+  case 'p-code':{if(el.dataset.h&&(sel.code||sel.data.player.code)&&!await ask({title:'Replace the current invite?',text:'The old code and any link you’ve shared stop working straight away.',ok:'Get New Code'}))return;
+   if(!el.dataset.h&&!await ask({title:`Issue a move code for ${sel.data.player.name}?`,text:'When it is used, every other device they are signed in on is signed out. To add a device and keep the others, use Issue a Device Code instead.',ok:'Issue Move Code'}))return;
+   sel.code=await call('player.code',{id:sel.id});sel.data=await call('player',{id:sel.id});return render()}
   case 'p-new':S.sel=null;S.newp={name:'',colour:COLOURS[0]};render();return window.scrollTo(0,0);
   case 'np-col':{const f=app.querySelector('form[data-f=newp]');if(f)S.newp.name=f.name.value;S.newp.colour=el.dataset.c;return render()}
   case 'np-x':S.newp=null;return render();
@@ -450,7 +455,8 @@ app.addEventListener('click',async e=>{
     :`Your Table Top Sabacc ${codeName(c.kind).toLowerCase()} for “${nm}”. Open this link on your device and tap Use Code. It works once, ${codeFor(c)}.`;
    if(a==='p-share'&&navigator.share){try{await navigator.share({title:'Table Top Sabacc',text,url})}catch(err){}return}
    try{await navigator.clipboard.writeText(text+' '+url);flash('Link copied. Paste it into a message or email.')}catch(err){flash('Couldn’t copy. Long-press the QR code or read out the code instead.',true)}return}
-  case 'p-view':sel.code=sel.data.player.code;return render();
+  case 'p-view':{const c=sel.data.player.code;if(c&&c.code){sel.code=c;return render()}
+   await ask({title:'This code can’t be shown again',text:'It was made before View Code was added, so only a scrambled copy was kept. Tap Get a New Invite Code to make one you can view and share. The old code then stops working.',ok:'OK'});return}
   case 'p-hide':sel.code=null;return render();
   case 'p-cancel':{if(!await ask({title:'Cancel this code?',text:'It stops working straight away, including any link you’ve shared. You can issue a new one at any time.',ok:'Cancel Code',danger:true}))return;
    await call('player.codecancel',{id:sel.id});sel.code=null;sel.data=await call('player',{id:sel.id});flash('Code cancelled.');return render()}

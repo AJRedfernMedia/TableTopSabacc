@@ -47,6 +47,9 @@ def main():
     sprite = '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' + "".join(x for x in symbols if 'id="i-v-' not in x) + "</svg>"
     adm2 = re.sub(r"<!--ICONS-->.*?<!--/ICONS-->", lambda m: "<!--ICONS-->" + sprite + "<!--/ICONS-->", adm, count=1, flags=re.S)
     assert "<!--ICONS-->" in adm2
+    ver = re.search(r"const VERSION='([0-9.]+)'", (SRC / "index.src.html").read_text()).group(1)   # the admin footer shows the app version
+    adm2, n = re.subn(r"const VERSION='[0-9.]*';", f"const VERSION='{ver}';", adm2, count=1)
+    assert n == 1, "admin VERSION"
     (ROOT / "admin.html").write_text(adm2)
     srv = ROOT / "server"
     # both functions use the same engine, server core and Nights History code (since v0.2.11 the

@@ -639,7 +639,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.86
+   Kessel Sabacc Table Tracker v0.2.87
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -653,7 +653,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.86', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.87', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -879,8 +879,8 @@ function titleV(){
  </div>
  <div class="hsep" aria-hidden="true"></div>
  <div class="modes">
-  <button class="mode" data-a="go-profile">${pf?`<span class="mi pfmi">${avatarIc(pf,'av')}</span>`:icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
   <button class="mode" data-a="go-guide">${icon('book','mi')}<b>Game Guide</b><span>Rules and Shift Cards</span></button>
+  <button class="mode" data-a="go-profile">${pf?`<span class="mi pfmi">${avatarIc(pf,'av')}</span>`:icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
  </div>
  </div><div class="annpad"></div><p class="ver foot">${adminSeen()?`<a class="admlink" href="${ADMIN_URL}">Admin</a><br>`:''}v${VERSION}${PREVIEW_TAG}</p></div>`;
 }

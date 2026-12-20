@@ -212,6 +212,7 @@ p{margin:0}
 .row{display:flex;gap:8px}.row>*{flex:1}.row .btn{white-space:nowrap;padding:0 10px}
 .stack{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
 .logo{width:min(46vw,150px);height:auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.home .stack:has(.rejoin) .logo{width:min(36vw,120px)}   /* room for the Rejoin button on short phones */
 .admlink{display:inline-block;margin-bottom:8px;color:var(--mute);text-decoration:none;padding:6px 18px;border:1px solid #ffffff2e;border-radius:99px;font-size:14px;font-weight:600}
 .ver{font-size:13px;color:var(--mute)}
 .pv-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
@@ -359,7 +360,10 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .mode b{font-family:var(--disp);font-size:17px;line-height:1.1}.mode span{font-size:12.5px;color:var(--mute);line-height:1.25}
 .mi{width:34px;height:34px;color:var(--teal)}
 .pfmi{display:grid;place-items:center}.pfmi .av{width:34px;height:34px;color:var(--teal)}.pfmi .av.ini{background:var(--teal);color:#151208;font-size:18px}
-.mode:first-child{border-color:var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0d3236)}.mode:first-child .mi{color:var(--sand)}
+.mode.tt{border-color:var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0d3236)}.mode.tt .mi{color:var(--sand)}
+.mode.wide{grid-column:1/-1;flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:9px 16px}
+.mode.wide .tx{display:flex;flex-direction:column;gap:2px;min-width:0;color:inherit;font-size:inherit;line-height:inherit}.mode.wide .tx b{overflow-wrap:anywhere}
+.mode .chev{margin-left:auto;padding-left:8px;font-style:normal;font-size:24px;line-height:1;color:var(--mute)}
 .code{display:inline-flex;gap:3px;vertical-align:middle}.code svg{width:22px;height:22px;color:var(--sand)}
 .code.ci svg{width:17px;height:17px}.code.big{gap:4px;margin:4px 0}.code.big svg{width:clamp(22px,7vw,32px);height:clamp(22px,7vw,32px)}.code.sm svg{width:20px;height:20px}
 .code svg:nth-child(even){color:var(--blood)}
@@ -733,7 +737,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.84
+   Kessel Sabacc Table Tracker v0.2.85
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -747,7 +751,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.84', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.85', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1288,10 +1292,10 @@ function titleV(){
  <h1>Kessel Sabacc</h1><p class="muted">Your Sabacc Companion for Game Night</p>
  ${sv&&sv.code?`<button class="btn primary big rejoin" data-a="rejoin"><span>Rejoin Game</span>${codeChip(sv.code)}</button>`:''}
  <div class="modes">
-  <button class="mode" data-a="play">${icon('back','mi')}<b>Table Top</b><span>Two players share one phone</span></button>
+  <button class="mode wide tt" data-a="play">${icon('back','mi')}<span class="tx"><b>Table Top</b><span>Two players share one phone</span></span></button>
   <button class="mode" data-a="go-host">${icon('v-sylop','mi')}<b>Host a Game</b><span>2 to 6 players, own phones</span></button>
   <button class="mode" data-a="go-join">${icon('v-imp','mi')}<b>Join a Game</b><span>Enter the code</span></button>
-  <button class="mode" data-a="go-profile">${pf?`<span class="mi pfmi">${avatarIc(pf,'av')}</span>`:icon('user','mi')}<b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></button>
+  <button class="mode wide" data-a="go-profile">${pf?`<span class="mi pfmi">${avatarIc(pf,'av')}</span>`:icon('user','mi')}<span class="tx"><b>${pf?esc(pf.name):'Profile'}</b><span>${pf?'Profile and Stats':'Set Up Your Profile'}</span></span><i class="chev" aria-hidden="true">›</i></button>
  </div>
  <button class="btn ghost guidebtn" data-a="go-guide">${icon('book')}Game Guide &amp; Shift Cards</button>
  ${st?(st.screen==='final'?`<button class="btn results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn resume" data-a="resume">Resume Table Top Game</button>`):''}

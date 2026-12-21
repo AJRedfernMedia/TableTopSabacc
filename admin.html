@@ -29,7 +29,7 @@ a{color:var(--teal)}
 .menu a.mi{min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:16px;display:flex;align-items:center;color:var(--mute);text-decoration:none}.menu a.mi:hover{color:var(--ink)}
 .menu button.mi.on{background:var(--teal);color:#06262b}
 .menu .mwho{border-top:1px solid var(--edge);margin-top:4px;padding:10px 6px 2px;display:flex;flex-direction:column;gap:8px;color:var(--mute);font-size:13.5px;word-break:break-all}
-.top h1 span{color:var(--sand)}.btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;width:100%}.btn2 .btn{width:100%}.annd{margin-top:12px}.annd .annst{display:none}.annd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.annd>summary::-webkit-details-marker{display:none}.annd>summary h2{margin:0}.annd>summary .chev{width:20px;height:20px;margin-left:auto;flex:none;color:var(--mute);transition:transform .15s}.annd[open]>summary .chev{transform:rotate(180deg)}
+.top h1 span{color:var(--sand)}.annpick{min-width:0;margin:0;border:1px solid var(--edge);border-radius:10px;padding:8px 12px 10px}.annpick[hidden]{display:none}.annpick legend{padding:0 4px;font-size:13.5px;color:var(--mute)}.annpick>div{max-height:240px;overflow-y:auto;margin-bottom:8px}.annpick .tog{min-height:40px}.annpick .tog b{overflow-wrap:anywhere}.btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;width:100%}.btn2 .btn{width:100%}.annd{margin-top:12px}.annd .annst{display:none}.annd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.annd>summary::-webkit-details-marker{display:none}.annd>summary h2{margin:0}.annd>summary .chev{width:20px;height:20px;margin-left:auto;flex:none;color:var(--mute);transition:transform .15s}.annd[open]>summary .chev{transform:rotate(180deg)}
 .verline{margin:28px 0 8px;text-align:center;font-size:12px;color:var(--mute,#9cb9b2);opacity:.8}.top h1 .pv-tag{display:inline-block;margin-left:12px;padding:2px 9px;border-radius:999px;background:var(--sand);color:#2a1d06;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:5px}
 .who{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;gap:10px;align-items:center}
 .card{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:14px;padding:14px}
@@ -230,10 +230,10 @@ async function call(op,body={}){
 async function load(tab){
  S.tab=tab||S.tab;S.busy=true;render();
  try{
-  if(S.tab==='overview'){S.data.overview=await call('overview');S.data.settings=await call('settings')}
+  if(S.tab==='overview'){S.data.overview=await call('overview');S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
   if(S.tab==='players'){S.data.players=(await call('players',{q:S.q})).players;if(S.sel&&S.sel.kind==='player')S.sel.data=await call('player',{id:S.sel.id})}
   if(S.tab==='games'){if(S.which==='nights')S.data.nights=(await call('nights')).nights;else S.data.games=(await call('games',{which:S.which})).games}
-  if(S.tab==='settings')S.data.settings=await call('settings');
+  if(S.tab==='settings'){S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
   if(S.tab==='log')S.data.log=(await call('log')).entries;
   if(S.tab==='data')S.data.all=(await call('players',{q:''})).players;
  }catch(e){}
@@ -328,9 +328,16 @@ function gamesV(){const list=S.data.games;
  return `<div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent" title="Games started in the last 5 weeks">Last Month</button><button class="${S.which==='nights'?'on':''}" data-a="which" data-w="nights" title="Every finished night, online and Table Top">Finished Nights</button></div><button class="btn sm" data-a="refresh" style="margin-left:auto">Refresh</button></div>
   <div class="stack">${S.which==='nights'?nightsListV():list?(g||'<p class="muted">No games here.</p>'):'<p class="muted">Loading…</p>'}</div>`}
 /* the announcement fields, used on Site Settings and in the Overview's Announcement panel (both save the same setting) */
-const annOf=fd=>({on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil')});
+const annOf=fd=>({on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil'),to:fd.get('annTo')||undefined,pids:fd.getAll('annPid')});
+const annWho=a=>a.to==='players'?'All players with a profile':a.to==='selected'?`${(a.pids||[]).length} selected ${(a.pids||[]).length===1?'player':'players'}`:'Everyone';
+/* Show To: only drawn when the server knows about it (it sends a.to), so a choice can't be lost and shown to everyone */
+function annToV(a){if(!a.to)return '';const list=S.data.annPlayers||[],on=new Set(a.pids||[]);
+ return `<label>Show To<select name="annTo">${[['all','Everyone, including guests'],['players','All players with a profile'],['selected','Selected players']].map(([k,l])=>`<option value="${k}" ${a.to===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <fieldset class="annpick" ${a.to==='selected'?'':'hidden'}><legend>Choose Players <span class="anncount">(${on.size} selected)</span></legend><div>${list.map(p=>`<label class="tog"><input type="checkbox" name="annPid" value="${esc(p.id)}" ${on.has(p.id)?'checked':''}><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.setUp===false?'<span class="small muted">Not set up yet</span>':''}</label>`).join('')||'<p class="small muted" style="margin:0">No players yet.</p>'}</div>
+  <p class="small muted" style="margin:0">Only these players are sent the announcement. They see it on any device where they are signed in to their profile.</p></fieldset>`}
 function annFields(a){return `  <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show the announcement</label>
-  ${a.on?`<p class="small annst" style="margin:0"><span class="pill">${esc(annState(a))}</span></p>`:''}
+  ${a.on?`<p class="small annst" style="margin:0"><span class="pill">${esc(annState(a))}</span>${a.to?` <span class="pill">${esc(annWho(a))}</span>`:''}</p>`:''}
+  ${annToV(a)}
   <label>Title<input name="annTitle" value="${esc(a.title!=null?a.title:(a.text||''))}" maxlength="60" placeholder="For example: Next Pub Night"></label>
   <label>Date (optional)<input type="date" name="annDate" value="${esc(a.date||'')}" data-was="${esc(a.date||'')}"></label>
   <label>Location (optional)<input name="annLoc" value="${esc(a.location||'')}" maxlength="80" placeholder="For example: The Red Lion, Doncaster"></label>
@@ -341,7 +348,7 @@ function annFields(a){return `  <label class="tog"><input type="checkbox" name="
 function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,a=s.announcement||{};
  const num=(k,l,min,max,step)=>`<label>${l}<input type="number" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
  return `<form class="stack" data-f="settings">
- <div class="card stack"><h2>Announcement</h2><p class="muted" style="margin:0">Shown at the top of the start screen on every phone.</p>
+ <div class="card stack"><h2>Announcement</h2><p class="muted" style="margin:0">Shown at the top of the start screen, to everyone or only the players you choose.</p>
 ${annFields(a)}</div>
  <div class="card stack"><h2>Online Play</h2><p class="muted" style="margin:0">Switching it off stops new games and new joins. Games already running carry on, and Table Top always works.</p>
   <label class="tog"><input type="checkbox" name="onlineOn" ${s.online.on!==false?'checked':''}>Online play is on</label>
@@ -406,7 +413,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.3.0';   /* tools/build.py writes the app version here */
+const VERSION='0.3.1';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -433,6 +440,9 @@ const followDate=e=>{const el=e.target,f=el.form;if(!f||!['settings','ann'].incl
  const u=f.elements.annUntil;if(!u||el.value===el.dataset.was)return;
  u.value=el.value;el.dataset.was=el.value};
 app.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.k==='ann')S.annOpen=e.target.open},true);
+/* Show To: the player list opens only for Selected players, and counts the ticks */
+app.addEventListener('change',e=>{const el=e.target,f=el.form;if(!f||!['annTo','annPid'].includes(el.name))return;
+ const box=f.querySelector('.annpick');box.hidden=f.elements.annTo.value!=='selected';box.querySelector('.anncount').textContent=`(${box.querySelectorAll('input:checked').length} selected)`});
 app.addEventListener('input',followDate);app.addEventListener('change',followDate);
 app.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;

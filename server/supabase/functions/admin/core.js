@@ -18,7 +18,7 @@ const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW
 const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','CARDS','UNCARDS','ROLL','DIE','LOCK','UNLOCK']);
 const TABLE_WIDE=new Set(['FLIP','COIN_OK','DEALT','REVEAL','NEXT']);
 const HOST_ONLY=new Set(['NEW_GAME','END_NIGHT']);
-const SITE_DEFAULTS={announcement:{on:false,text:''},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false}};
+const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false}};
 
 class GameError extends Error{constructor(message,status=400,code='bad'){super(message);this.status=status;this.code=code}}
 const fail=(m,s,c)=>{throw new GameError(m,s,c)};
@@ -270,7 +270,15 @@ function createCore(store,E,opts={}){
    const key=newKey(); await store.updateProfile(p.id,{secret_hash:await sha(key),move_hash:null,move_expires:null,extra_hashes:[]});   /* every other device is signed out */
    return {pid:p.id,key,profile:pubProfile(p)};
   },
-  async 'site.get'(){return site()},
+  /* who an announcement is for (to, pids) is never sent to phones. One that isn't for everyone is only sent to a phone
+     that proves it is one of those players; anyone else, and pages from before v0.3.1, get none. */
+  async 'site.get'(req){
+   const s=await site(), {to,pids,...ann}=s.announcement;
+   if(to==='all')return Object.assign(s,{announcement:ann});
+   let me=null; if(ann.on&&req.pid&&req.key)try{me=await auth(req)}catch(e){}
+   const mine=me&&me.kind!=='table'&&(to==='players'||(Array.isArray(pids)&&pids.includes(me.id)));
+   return Object.assign(s,{announcement:mine?ann:{on:false,text:''}});
+  },
   /* the scheduled keep-alive job: a small database write every few days, so the free server is never paused for lack of use */
   async 'ping'(){if(store.setSetting)await store.setSetting('keepalive',{at:new Date(now()).toISOString()});return {ok:true}},
   async 'session.create'(req,me){

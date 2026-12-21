@@ -74,7 +74,7 @@ async function refresh(){
 }
 /* this phone's key no longer works: the profile was moved to another phone or removed by the admin */
 function signedOut(){
- if(curAs()==='table'){net.table=null;saveJSON(TKEY,null)}else{net.profile=null;net.pf=null;net.stats=null;saveJSON(PKEY,null)}
+ if(curAs()==='table'){net.table=null;saveJSON(TKEY,null)}else{net.profile=null;net.pf=null;net.stats=null;saveJSON(PKEY,null);dropSite()}
  leaveOnline(true);view='title';flash('This phone’s profile was moved to another phone or removed. Set up a profile to play again.');
 }
 /* moves are sent one at a time, in the order they were tapped */
@@ -108,9 +108,17 @@ function siteBanner(){const s=net.site;if(!s)return '';
  if(!t&&!n)return a.text?`<p class="banner">${esc(a.text)}</p>`:'';   /* saved before v0.2.79: one line */
  return `<div class="banner ann">${t?`<b class="at">${esc(t)}</b>`:''}${isDay(a.date)?`<span class="ad">${icon('calendar')}${esc(longDay(a.date))}</span>`:''}${a.location?(mapOk(a.map)?`<a class="ad al" href="${esc(a.map)}" target="_blank" rel="noopener noreferrer">${icon('pin')}${esc(a.location)}</a>`:`<span class="ad">${icon('pin')}${esc(a.location)}</span>`):mapOk(a.map)?`<a class="ad al" href="${esc(a.map)}" target="_blank" rel="noopener noreferrer">${icon('pin')}Open in Maps</a>`:''}${n?`<span class="an">${esc(n)}</span>`:''}</div>`}
 const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
+/* site settings and the announcement. The profile goes with the request, because some announcements are only for some players. */
+let siteNo=0;
+function loadSite(){
+ if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+}
+/* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
+function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
 function startOnline(){
  if(!ONLINE_OK)return;
- api('site.get',{},'none').then(x=>{net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ loadSite();
  const j=(QS.get('join')||'').toUpperCase(), mv=(QS.get('move')||'').toUpperCase(), lk=(QS.get('link')||'').toUpperCase(), cl=(QS.get('claim')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(mv){net.moveIn=mv.replace(/[^A-Z0-9]/g,'');view='profile';if(net.profile)net.pfPage='devices';render();flash('Code scanned. Tap Use Code to be that player here.');return}
  if(/^[S1-6I]{6}$/.test(lk)){if(net.profile)openLink(lk);else{net.linkCode=lk;net.next='linkc';view='profile';render()}return}
@@ -855,7 +863,7 @@ function onlineHandle(a,el,seat,u){
  case 'pf-save':{const d=net.pf,name=(d.name||'').trim();if(!name){flash('Enter your name first.');return false}
   busy(true);api('profile.save',{name,colour:d.colour,avatar:d.avatar}).then(r=>{
    net.profile=Object.assign({},net.profile||{},{pid:r.pid||net.profile.pid,key:r.key||net.profile.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:d.sound!==false});
-   saveJSON(PKEY,net.profile);net.stats=r.profile.stats;
+   saveJSON(PKEY,net.profile);net.stats=r.profile.stats;loadSite();
    const nx=net.next,ed=net.pfPage==='edit';net.next=null;net.pfPage=null;net.pf=null;view=nx||(ed?'profile':'title');if(!nx)flash('Profile saved.');watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
@@ -864,7 +872,7 @@ function onlineHandle(a,el,seat,u){
   if(net.profile&&!el.dataset.ok&&mc.length===8){net.swap=true;break}net.swap=false;
   if(net.move&&mc===net.move.raw){flash('That code is for another device. Enter it there.');return false}}
   busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{net.move=null;
-   net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);
+   net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);dropSite();
    net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
@@ -874,7 +882,7 @@ function onlineHandle(a,el,seat,u){
  case 'so-move':net.so={step:'move'};render();api('profile.move').then(r=>{if(net.so&&net.so.step==='move')net.so=Object.assign(net.so,{raw:r.code,code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes})})
   .catch(e=>{net.so=null;flash(e.message)}).finally(()=>render());return false;
  case 'so-confirm':if(String(net.soIn||'').trim().toUpperCase()!=='SIGN OUT'){flash('Type SIGN OUT to confirm.');return false}
-  net.so=null;net.soIn='';net.move=null;net.profile=null;net.pf=null;net.stats=null;saveJSON(PKEY,null);leaveOnline(true);view='title';flash('Signed out of this device.');break;
+  net.so=null;net.soIn='';net.move=null;net.profile=null;net.pf=null;net.stats=null;saveJSON(PKEY,null);dropSite();leaveOnline(true);view='title';flash('Signed out of this device.');break;
  case 'pf-share':busy(true);api('profile.share').then(r=>{net.move={raw:r.code,code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
@@ -905,7 +913,7 @@ function onlineHandle(a,el,seat,u){
  case 'give':u.give=false;u.menu=false;call('host.give',{to:el.dataset.pid});return false;
  case 'claim':u.menu=false;call('host.claim',{});return false;
  case 'view-tab':net.tab=el.dataset.t;u.menu=false;break;
- case 'as':net.as=+el.dataset.i;net.tab='me';api('site.get',{},'none').then(x=>{net.site=x;render()}).catch(()=>{});break;
+ case 'as':net.as=+el.dataset.i;net.tab='me';loadSite();break;
  case 'as-done':net.as=null;break;
  case 'tshape':tshape=el.dataset.s==='round'?'round':'rect';try{localStorage.setItem(SHAPE_KEY,tshape)}catch(e){}u.menu=false;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;

@@ -94,10 +94,10 @@ async def main():
             over = await ad.evaluate("(()=>{const c=document.querySelector('form[data-f=settings] .card').getBoundingClientRect();return [...document.querySelectorAll('form[data-f=settings] .card:first-child input,form[data-f=settings] .card:first-child textarea')].filter(e=>e.getBoundingClientRect().right>c.right-1).map(e=>e.name)})()")
             if over: ERRORS.append(f"boxes past the card edge {over}")
             if not ("Next Pub Night" in bt and "Tuesday 5 January 2027" in bt and "Red Lion" in bt): ERRORS.append("announcement banner: " + bt)
-            # centred in the space above the logo
+            # centred between the top and the logo card (since v0.2.93 the banner has 14px more above, matching the gap under it)
             g = await np_.evaluate("(()=>{const b=document.querySelector('.banner').getBoundingClientRect(),z=document.querySelector('.annzone').getBoundingClientRect();return [Math.round(b.top-z.top),Math.round(z.bottom-b.bottom)]})()")
             print("banner gap above/below in its space:", g)
-            if abs(g[0]-g[1]) > 2: ERRORS.append(f"banner not centred {g}")
+            if abs(g[0]-g[1]-14) > 2: ERRORS.append(f"banner not centred {g}")
             # a future Show From hides it, and Show Until before Show From is refused
             await ad.fill("input[name=annFrom]", "2099-01-01"); await ad.click("form[data-f=settings] [type=submit]"); await ad.wait_for_timeout(400)
             await np_.goto(BASE + "/?api=/api"); await np_.wait_for_timeout(800)

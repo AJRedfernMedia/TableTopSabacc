@@ -167,6 +167,8 @@ function createAdmin(store,E,core){
    await store.addStats(b.id,{games:s.games,games_won:s.gamesWon,rounds:s.rounds,rounds_won:s.roundsWon,nights:s.nights,nights_won:s.nightsWon,credits_net:s.creditsNet,
     tt_games:s.ttGames,tt_games_won:s.ttGamesWon,tt_rounds:s.ttRounds,tt_rounds_won:s.ttRoundsWon,tt_nights:s.ttNights,tt_nights_won:s.ttNightsWon,tt_credits_net:s.ttCreditsNet});
    await store.reassignHost(a.id,b.id);
+   const ann=(await core.site()).announcement;   /* an announcement chosen for the old profile follows to the new one */
+   if(ann.pids.includes(a.id))await store.setSetting('announcement',Object.assign({},ann,{pids:[...new Set(ann.pids.map(x=>x===a.id?b.id:x))]}));
    await store.deleteProfile(a.id);
    await logIt(admin,'Merged two players',{from:a.name,into:b.name,moved:s});
    return {ok:true};
@@ -339,6 +341,17 @@ function createAdmin(store,E,core){
    const day=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''))?String(x):'';
    const ann={on:!!a.on,title:str(a.title,60).trim(),date:day(a.date),notes:str(a.notes,300).replace(/\r/g,'').trim(),location:str(a.location,80).trim(),map:str(a.map,500).trim(),from:day(a.from),until:day(a.until)};
    if(a.title==null&&a.text!=null)ann.title=str(a.text,60).trim();   /* an older admin page */
+   /* who sees it: everyone, players with a profile, or chosen players. An older admin page doesn't send this, so what is saved is kept. */
+   const was=(await core.site()).announcement;
+   if(a.to==null){ann.to=was.to;ann.pids=was.pids}
+   else{
+    if(!['all','players','selected'].includes(a.to))fail('Choose who the announcement is for.');
+    ann.to=a.to;ann.pids=[];
+    if(a.to==='selected'){
+     for(const id of new Set((Array.isArray(a.pids)?a.pids:[]).slice(0,200).map(x=>str(x,60)))){const p=await store.getProfile(id);if(p&&p.kind!=='table')ann.pids.push(p.id)}
+     if(ann.on&&!ann.pids.length)fail('Choose at least one player to show the announcement to.');
+    }
+   }
    /* a map link is optional, and only Apple Maps or Google Maps addresses are kept */
    if(ann.map){let u=null;try{u=new URL(ann.map)}catch(e){}
     const okHost=u&&u.protocol==='https:'&&(/^maps\.apple\.com$/i.test(u.hostname)||/^(maps\.)?google\.[a-z.]+$/i.test(u.hostname)&&(u.hostname.startsWith('maps.')||u.pathname.startsWith('/maps'))||/^maps\.app\.goo\.gl$/i.test(u.hostname)||(/^goo\.gl$/i.test(u.hostname)&&u.pathname.startsWith('/maps')));

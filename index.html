@@ -341,9 +341,9 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 #app.solo,#app.table{grid-template-rows:auto minmax(0,1fr) auto}
 #app.solo>.half,#app.table>.half{grid-row:2;border-top-width:3px}
 #app.wide{max-width:1100px}
-.pane.home{position:relative;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.pane.home{position:relative;padding-top:24px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .homebot{width:100%;max-width:320px;display:flex;flex-direction:column;gap:8px;flex:none}
-.gslot{min-height:52px;display:flex;flex-direction:column;gap:8px}
+.gslot{min-height:52px;width:100%;display:flex;flex-direction:column;gap:8px}
 .brow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:0;padding:6px 10px;border-radius:14px;border:1px solid var(--edge);background:#0d3236;font-family:var(--disp);font-weight:700;font-size:16px;color:var(--ink)}
 .bbtn .mi{width:22px;height:22px;flex:none;color:var(--teal)}.bbtn .pfmi .av{width:22px;height:22px}.bbtn .pfmi .av.ini{font-size:13px}
@@ -351,7 +351,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .home .ver.foot{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:0;text-align:center}
 .home .ver.foot .admlink{margin:0;padding:3px 12px;font-size:13px}
 .mlist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:4px}.mlist .mode{min-height:64px}
-@media (max-height:700px){.mlist .mode{min-height:56px;padding-block:8px}.home .logo{width:min(40vw,130px)}}
+@media (max-height:700px){.pane.home{padding-top:8px}.mlist .mode{min-height:56px;padding-block:8px}.home .logo{width:min(40vw,130px)}}
 .banner{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0005);font-size:14.5px;text-align:center}
 /* the announcement sits in the middle of the space above the logo; an equal space below keeps the logo and buttons where they were */
 .home>.annzone,.home>.annpad{flex:1 1 0;width:100%;max-width:320px;display:flex;align-items:center;justify-content:center}.home>.annpad{min-height:0}
@@ -748,7 +748,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.88
+   Kessel Sabacc Table Tracker v0.2.89
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -762,7 +762,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.88', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.89', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1306,10 +1306,10 @@ function titleV(){
   <button class="mode wide" data-a="go-host">${icon('v-sylop','mi')}<span class="tx"><b>Host a Game</b><span>2 to 6 players, own phones</span></span></button>
   <button class="mode wide" data-a="go-join">${icon('v-imp','mi')}<span class="tx"><b>Join a Game</b><span>Enter the code</span></span></button>
  </div>
+  <!-- a fixed slot under the menu: empty until there is a game to go back to, so the logo and buttons never move -->
+  <div class="gslot">${sv&&sv.code?`<button class="btn gbar rejoin" data-a="rejoin"><span>Rejoin Game</span>${codeChip(sv.code)}</button>`:''}${st?(st.screen==='final'?`<button class="btn gbar results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn gbar resume" data-a="resume">Resume Table Top Game</button>`):''}</div>
  </div><div class="annpad"></div>
  <div class="homebot">
-  <!-- a fixed slot: empty until there is a game to go back to, so the logo and buttons never move -->
-  <div class="gslot">${sv&&sv.code?`<button class="btn gbar rejoin" data-a="rejoin"><span>Rejoin Game</span>${codeChip(sv.code)}</button>`:''}${st?(st.screen==='final'?`<button class="btn gbar results" data-a="resume">View Last Night’s Results</button>`:`<button class="btn gbar resume" data-a="resume">Resume Table Top Game</button>`):''}</div>
   <div class="brow">
    <button class="bbtn" data-a="go-guide">${icon('book','mi')}<span>Game Guide</span></button>
    <button class="bbtn" data-a="go-profile">${pf?`<span class="mi pfmi">${avatarIc(pf,'av')}</span>`:icon('user','mi')}<span class="bnm">${pf?esc(pf.name):'Profile'}</span></button>

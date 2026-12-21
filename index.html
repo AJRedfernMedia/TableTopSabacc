@@ -346,10 +346,10 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .homebot{width:100%;max-width:320px;display:flex;flex-direction:column;gap:8px;flex:none}
 .gslot{min-height:56px;width:100%;display:flex;flex-direction:column;gap:8px}
 .brow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;min-width:0;padding:6px 10px;border-radius:14px;border:1px solid var(--edge);background:#0d3236;font-family:var(--disp);font-weight:700;font-size:16px;color:var(--ink)}
+.bbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;min-width:0;padding:6px 10px;border-radius:14px;border:1px solid var(--edge);background:#0d3236;font-family:var(--disp);font-weight:700;font-size:16px;color:var(--ink)}
 .bbtn .mi{width:22px;height:22px;flex:none;color:var(--teal)}.bbtn .pfmi .av{width:22px;height:22px}.bbtn .pfmi .av.ini{font-size:13px}
 .bbtn .bnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.home .ver.foot{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:0;text-align:center}
+.home .ver.foot{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:8px 0 0;text-align:center}
 .home .ver.foot .admlink{margin:0;padding:3px 12px;font-size:13px}
 .mlist{display:flex;flex-direction:column;gap:7px;width:100%;margin-top:4px}.mlist .mode{min-height:68px}
 @media (max-height:700px){.pane.home .bbtn{min-height:52px}.pane.home{padding-top:4px}.pane.home>.annzone:not(:empty){padding-block:2px}.pane.home .mlist .mode{min-height:56px;padding-block:8px}.home .logo{width:min(40vw,130px)}}
@@ -357,6 +357,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 /* the announcement sits in the middle of the space above the logo; an equal space below keeps the logo and buttons where they were */
 .home>.annzone,.home>.annpad{flex:1 1 0;width:100%;max-width:320px;display:flex;align-items:center;justify-content:center}.home>.annpad{min-height:0;flex-grow:.25}   /* spare height mostly goes round the announcement */
 .home>.annzone:not(:empty){padding:29px 0 15px}   /* more on top: the gap under the banner also has the stack gap and the space inside the logo, so the banner looks centred */
+@media (min-height:701px) and (max-height:790px){.pane.home>.annzone:not(:empty){padding:21px 0 7px}}   /* shorter phones: a little less room round the banner so the bottom buttons can be bigger */
 .banner.ann{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 14px 11px}
 .banner.ann .at{font-family:var(--disp);font-weight:800;font-size:17px;color:var(--sand);line-height:1.2}
 .banner.ann .ad{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink,#eef6f2)}.banner.ann .ad svg{width:15px;height:15px;color:var(--sand)}
@@ -750,7 +751,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.93
+   Kessel Sabacc Table Tracker v0.2.94
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -764,7 +765,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.93', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.94', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

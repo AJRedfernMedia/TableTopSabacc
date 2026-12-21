@@ -98,7 +98,7 @@ function onlineUndo(){call('game.undo',{})}
 /* the date today in the UK, as YYYY-MM-DD, for announcement show-from and show-until dates */
 const ukToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
-const mapOk=u=>/^https:\/\/(maps\.apple\.com|maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+)(\/|$)/i.test(String(u||''));   /* the admin only saves Apple or Google Maps links */
+const mapOk=u=>/^https:\/\/(maps\.apple(\.com)?|maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+)(\/|$)/i.test(String(u||''));   /* the admin only saves Apple or Google Maps links */
 const isDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
 function siteBanner(){const s=net.site;if(!s)return '';
  if(s.online&&s.online.on===false)return `<p class="banner off">${esc(s.online.message||'Online play is switched off for now.')}</p>`;

@@ -51,11 +51,19 @@ async def main():
         check("unknown choice is refused", "error" in save(to="friends"))
         adm("player.merge", **{"from": P["Bob"]["pid"], "to": P["Dev"]["pid"]})
         check("a merged player's place moves over", sees(**cred("Dev")).get("title") == "Edited", adm("settings"))
-        save(to="all")
+        # map links: Apple's new share links (maps.apple) and full Google Maps addresses are kept; look-alikes are refused
+        APPLE = "https://maps.apple/p/i8i~Ga1zEvYYsv"
+        for u in ["https://maps.apple.com/?q=Pub", "https://www.google.com/maps/place/Pub", "https://maps.app.goo.gl/abc", APPLE]:
+            check("map link kept: " + u, save(map=u).get("announcement", {}).get("map") == u)
+        for u in ["https://maps.apple.evil.com/p/x", "https://evilmaps.apple/p/x", "http://maps.apple/p/x", "https://www.google.com/search?q=x"]:
+            check("map link refused: " + u, "error" in save(map=u))
+        save(to="all", location="The Red Lion", map=APPLE)
         async with async_playwright() as p:
             b = await p.chromium.launch()
             def watch(pg):
                 pg.on("pageerror", lambda e: ERRORS.append(str(e))); pg.on("console", lambda m: ERRORS.append(m.text) if m.type == "error" else None)
+            g0 = await b.new_page(); watch(g0); await g0.goto(BASE + "/?api=/api"); await g0.wait_for_selector(".banner.ann")
+            check("Apple share link opens from the banner", await g0.locator(".banner a.al").get_attribute("href") == APPLE)
             ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2); ad = await ctx.new_page(); watch(ad)
             await ad.goto(BASE + "/admin.html?api=1"); await ad.click("details.annd summary")
             f = "form[data-f=ann] "

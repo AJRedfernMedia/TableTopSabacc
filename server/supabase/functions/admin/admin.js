@@ -354,7 +354,7 @@ function createAdmin(store,E,core){
    }
    /* a map link is optional, and only Apple Maps or Google Maps addresses are kept */
    if(ann.map){let u=null;try{u=new URL(ann.map)}catch(e){}
-    const okHost=u&&u.protocol==='https:'&&(/^maps\.apple\.com$/i.test(u.hostname)||/^(maps\.)?google\.[a-z.]+$/i.test(u.hostname)&&(u.hostname.startsWith('maps.')||u.pathname.startsWith('/maps'))||/^maps\.app\.goo\.gl$/i.test(u.hostname)||(/^goo\.gl$/i.test(u.hostname)&&u.pathname.startsWith('/maps')));
+    const okHost=u&&u.protocol==='https:'&&(/^maps\.apple(\.com)?$/i.test(u.hostname)||/^(maps\.|www\.)?google\.[a-z.]+$/i.test(u.hostname)&&(u.hostname.startsWith('maps.')||u.pathname.startsWith('/maps'))||/^maps\.app\.goo\.gl$/i.test(u.hostname)||(/^goo\.gl$/i.test(u.hostname)&&u.pathname.startsWith('/maps')));
     if(!okHost)fail('The map link should be an Apple Maps or Google Maps link starting with https://.');ann.map=u.toString()}
    if(ann.from&&ann.until&&ann.until<ann.from)fail('Show Until must be on or after Show From.');
    /* text: one line for pages from before v0.2.79, which show only this */

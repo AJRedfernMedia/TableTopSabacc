@@ -343,15 +343,15 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 #app.wide{max-width:1100px}
 .pane.home{position:relative;padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .homebot{width:100%;max-width:320px;display:flex;flex-direction:column;gap:8px;flex:none}
-.gslot{min-height:52px;width:100%;display:flex;flex-direction:column;gap:8px}
+.gslot{min-height:56px;width:100%;display:flex;flex-direction:column;gap:8px}
 .brow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:0;padding:6px 10px;border-radius:14px;border:1px solid var(--edge);background:#0d3236;font-family:var(--disp);font-weight:700;font-size:16px;color:var(--ink)}
+.bbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;min-width:0;padding:6px 10px;border-radius:14px;border:1px solid var(--edge);background:#0d3236;font-family:var(--disp);font-weight:700;font-size:16px;color:var(--ink)}
 .bbtn .mi{width:22px;height:22px;flex:none;color:var(--teal)}.bbtn .pfmi .av{width:22px;height:22px}.bbtn .pfmi .av.ini{font-size:13px}
 .bbtn .bnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .home .ver.foot{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:0;text-align:center}
 .home .ver.foot .admlink{margin:0;padding:3px 12px;font-size:13px}
-.mlist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:4px}.mlist .mode{min-height:64px}
-@media (max-height:700px){.pane.home{padding-top:4px}.pane.home>.annzone:not(:empty){padding-block:2px}.mlist .mode{min-height:56px;padding-block:8px}.home .logo{width:min(40vw,130px)}}
+.mlist{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:4px}.mlist .mode{min-height:68px}
+@media (max-height:700px){.pane.home .bbtn{min-height:52px}.pane.home{padding-top:4px}.pane.home>.annzone:not(:empty){padding-block:2px}.pane.home .mlist .mode{min-height:56px;padding-block:8px}.home .logo{width:min(40vw,130px)}}
 .banner{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0005);font-size:14.5px;text-align:center}
 /* the announcement sits in the middle of the space above the logo; an equal space below keeps the logo and buttons where they were */
 .home>.annzone,.home>.annpad{flex:1 1 0;width:100%;max-width:320px;display:flex;align-items:center;justify-content:center}.home>.annpad{min-height:0}
@@ -375,7 +375,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 .mode.wide>.mi{position:absolute;left:18px;top:50%;transform:translateY(-50%)}
 .mode.wide .tx{display:flex;flex-direction:column;gap:3px;color:inherit;font-size:inherit;line-height:inherit;text-align:center}
 .hsep{width:60%;height:1px;background:var(--edge);margin:6px auto}
-.btn.gbar{width:100%;min-height:52px;padding:6px 16px;flex-direction:row;gap:12px;font-family:var(--disp);font-weight:800;letter-spacing:.02em;border-color:transparent}
+.btn.gbar{width:100%;min-height:56px;padding:6px 16px;flex-direction:row;gap:12px;font-family:var(--disp);font-weight:800;letter-spacing:.02em;border-color:transparent}
 .btn.gbar.rejoin{background:var(--teal);color:#06262b}.gbar.rejoin .codechip{flex-direction:row;gap:8px;padding:5px 10px}.gbar.rejoin .codechip .code svg{width:18px;height:18px}
 .code{display:inline-flex;gap:3px;vertical-align:middle}.code svg{width:22px;height:22px;color:var(--sand)}
 .code.ci svg{width:17px;height:17px}.code.big{gap:4px;margin:4px 0}.code.big svg{width:clamp(22px,7vw,32px);height:clamp(22px,7vw,32px)}.code.sm svg{width:20px;height:20px}
@@ -650,7 +650,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.2.90
+   Kessel Sabacc Table Tracker v0.2.91
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -664,7 +664,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.2.90', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.2.91', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */

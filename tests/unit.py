@@ -122,6 +122,13 @@ JS = r"""
  const ng=h.night.games[0];
  out.push(['night keeps the game’s rounds', !!ng&&ng.history.length===1&&ng.history[0].rows.length===2&&ng.credits.length===2]);
  out.push(['round keeps the token played', !!ng&&ng.history[0].tokens.length===1&&ng.history[0].tokens[0].token==='general-tariff'&&ng.history[0].tokens[0].by===0]);
+ const step=window.__ks.stepSettings, set=(c,b)=>({startCredits:c,buyIn:b,chips:8,tokens:3}), cr=(c,b,d)=>step(set(c,b),'startCredits',d).startCredits;
+ out.push(['starting credits move by one buy-in', cr(1050,350,-1)===700&&cr(1050,350,1)===1400&&cr(700,350,-1)===350]);
+ out.push(['starting credits stop at the buy-in', cr(350,350,-1)===350]);
+ out.push(['starting credits land on whole buy-ins', cr(1050,375,-1)===750&&cr(1050,375,1)===1125&&cr(400,350,-1)===350]);
+ out.push(['starting credits stay within the server limits', cr(100,25,-1)===100&&cr(150,75,-1)===150&&cr(99750,350,1)===99750&&cr(100000,350,1)===100000]);
+ const up=step(set(350,350),'buyIn',1), keep=step(set(1050,350),'buyIn',1);
+ out.push(['raising the buy-in lifts starting credits only when needed', up.buyIn===375&&up.startCredits===375&&keep.buyIn===375&&keep.startCredits===1050]);
  return out;
 }"""
 async def main():

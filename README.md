@@ -2,14 +2,14 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Cards, chips, the pot and Galactic Credits.
 
-**Current version:** v0.3.2. Two ways to play:
+**Current version:** v0.3.3. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
 
 ## What it does
 
-- **Setup** from Player 1's side: names, starting credits (default 1,050), buy-in (default 350), chips per game (default 8) and Shift Cards each (default 3).
+- **Setup** from Player 1's side: names, starting credits (default 1,050, changed one buy-in at a time and never below the buy-in), buy-in (default 350), chips per game (default 8) and Shift Cards each (default 3).
 - **Shift Cards** chosen privately before each game, then hidden until tapped on your own turn. Two-player games leave out Extra Refund, Embezzlement, General Audit and Target Audit. Effects such as tariffs, refunds and Embargo apply automatically, and active effects can be tapped for details.
 - **Spin to start**, then a **Dealer** step at the start of every round (the dealer moves clockwise each round).
 - **Three turns per round**: play a token if you like, then Draw (1 chip) or Stand.

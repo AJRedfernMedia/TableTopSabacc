@@ -751,7 +751,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Kessel Sabacc Table Tracker v0.3.2
+   Kessel Sabacc Table Tracker v0.3.3
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -765,7 +765,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
    5. ONLINE       src/online.js: profiles, hosting and joining by
                    symbol code, the lobby and talking to the server.
    ============================================================ */
-const VERSION='0.3.2', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.3.3', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1337,14 +1337,13 @@ function namesV(seat){
  const p2=s1?`<div class="ttp" style="--oc:${setupColour(1)}">${avatarIc(s1)}<b>${esc(s1.name)}</b><small>Linked</small><button class="btn sm ghost" data-a="tt-unlink">Unlink</button></div>`
   :k?`<div class="ttp wait"><span class="tw"><b>${k.tname?`Waiting for ${esc(k.tname)}`:'Waiting for Player 2'}</b><small>${k.tname?'to confirm on their phone':'to scan the code on their side'}</small></span><button class="btn sm ghost" data-a="tt-cancel">Cancel</button></div>`
   :`<div class="p2row"><input data-name="1" value="${esc(draft.names[1]||'')}" maxlength="16" placeholder="Add Player 2" autocomplete="off" enterkeyhint="done">${ol?`<button class="btn" data-a="tt-pick">${icon('user','bi')}Link Player 2</button>`:''}</div>`;
- const stp=(k,label,val)=>`<div><span>${label}</span><span class="step"><button data-a="step" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="step" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`;
  const pick=S.pick&&!k&&!s1?(()=>{const me=net.profile&&net.profile.pid,rec=opps.filter(o=>o.pid!==me);
   return `<div class="ov"><div class="sheet"><h3>Link Player 2</h3>
   <p class="muted">${rec.length?'Tap someone you’ve played before to send a request to their phone, or show a code on their side for them to scan.':'Show a code on Player 2’s side. They scan it with their own phone and confirm, and this night counts towards their stats.'}</p>
   ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
  return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2<i class="pside">(Top)</i></span>${p2}</div>
- <div class="set2 boxed">${stp('startCredits','Starting Credits',fmt(s.startCredits))}${stp('buyIn','Buy-In per Game',fmt(s.buyIn))}${stp('chips','Chips per Game',s.chips)}${stp('tokens','Shift Cards Each',s.tokens)}</div>
+ ${settingsV(s,'step')}
  <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){
@@ -1780,9 +1779,21 @@ const helperFor=i=>helper()&&isAbsent(i);
 /* playing for an offline player is for the host only, whether the host is a player's phone or the Table Screen */
 const canProxy=()=>mode==='online'&&net.view&&net.view.me.host;
 const joinLink=code=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('join',code);if(DEV)u.searchParams.set('api',DEV);return u.toString()};
-function stepper(k,label,val,act){return `<div><span>${label}</span><span class="step"><button data-a="${act}" data-k="${k}" data-d="-1" aria-label="Less">−</button><b>${val}</b><button data-a="${act}" data-k="${k}" data-d="1" aria-label="More">+</button></span></div>`}
-function settingsV(s,act){return `<div class="set2 boxed">${stepper('startCredits','Starting Credits',fmt(s.startCredits),act)}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn),act)}${stepper('chips','Chips per Game',s.chips,act)}${stepper('tokens','Shift Cards Each',s.tokens,act)}</div>`}
-function stepSettings(s,k,d){const [lo,hi,stp]=LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;return s}
+function settingsV(s,act){
+ const stepper=(k,label,val)=>{
+  const btn=(d,sign,aria)=>`<button data-a="${act}" data-k="${k}" data-d="${d}" aria-label="${aria}" ${stepSettings(clone(s),k,d)[k]===s[k]?'disabled':''}>${sign}</button>`;
+  return `<div><span>${label}</span><span class="step">${btn(-1,'−','Less')}<b>${val}</b>${btn(1,'+','More')}</span></div>`};
+ return `<div class="set2 boxed">${stepper('startCredits','Starting Credits',fmt(s.startCredits))}${stepper('buyIn','Buy-In per Game',fmt(s.buyIn))}${stepper('chips','Chips per Game',s.chips)}${stepper('tokens','Shift Cards Each',s.tokens)}</div>`}
+/* Starting Credits move to the next whole number of buy-ins and never drop below one buy-in.
+   Raising the buy-in past them lifts them with it. A step outside the limits does nothing. */
+function stepSettings(s,k,d){
+ const [lo,hi,stp]=LIMITS[k];
+ if(k==='startCredits'){
+  const n=s.startCredits/s.buyIn,v=(d>0?Math.floor(n)+1:Math.ceil(n)-1)*s.buyIn;
+  if(v>=Math.max(lo,s.buyIn)&&v<=hi)s.startCredits=v;
+ }else s[k]=Math.min(hi,Math.max(lo,s[k]+stp*d));
+ if(s.startCredits<s.buyIn)s.startCredits=s.buyIn;
+ return s}
 
 /* ---------- sound and vibration for "your turn" ---------- */
 let actx=null;
@@ -2650,7 +2661,8 @@ async function openRecap(seat){
 }
 
 /* ---------- events ---------- */
-const LIMITS={startCredits:[100,100000,100],buyIn:[25,10000,25],chips:[1,20,1],tokens:[1,6,1]};
+const LIMITS={startCredits:[100,100000],   /* moves by one buy-in: see stepSettings */
+ buyIn:[25,10000,25],chips:[1,20,1],tokens:[1,6,1]};
 function ask(seat,title,text,ok,fn){ui[seat].menu=false;ui[seat].confirm={title,text,ok,fn}}
 function handle(el,seat){
  const a=el.dataset.a,u=ui[seat];
@@ -2662,8 +2674,7 @@ function handle(el,seat){
  case 'upd-later':upd.later=true;break;
  case 'go-guide':view='guide';ui[0].tab='play';ui[0].menu=false;break;
  case 'recap':openRecap(seat);return;
- case 'step':{draft.touched=true;const k=el.dataset.k,[lo,hi,stp]=LIMITS[k];draft.settings[k]=Math.min(hi,Math.max(lo,draft.settings[k]+stp*+el.dataset.d));
-  if(draft.settings.buyIn>draft.settings.startCredits)draft.settings.buyIn=draft.settings.startCredits;break}
+ case 'step':draft.touched=true;stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
   const go=()=>{past=[];st=null;view='game';ttBegin();dispatch({type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
@@ -2724,7 +2735,7 @@ app.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.nam
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)},60));
 let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
-window.__ks={reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt}};
+window.__ks={stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt}};
 render();
 startOnline();
 }

@@ -2,7 +2,7 @@
 
 A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Cards, chips, the pot and Galactic Credits.
 
-**Current version:** v0.3.5. Two ways to play:
+**Current version:** v0.3.6. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -73,7 +73,7 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 
 ## Keeping the server awake (v0.2.7)
 
-Supabase pauses a free project after about a week with little use. A GitHub Action (`.github/workflows/keep-alive.yml`) pings the game server every 3 days, so it stays ready between monthly game nights. The admin Overview shows **Kept Awake** with the time of the last check, or a warning if the checks have stopped. To run it by hand: GitHub, Actions, Keep the Server Awake, Run workflow.
+Supabase pauses a free project after about a week with little use. A GitHub Action (`.github/workflows/keep-alive.yml`) pings the game server four times a day (00:23, 06:23, 12:23 and 18:23 UTC), so it stays ready between monthly game nights. The admin Overview shows **Kept Awake** with the time of the last check, or a warning if there has been no check for a day. To run it by hand: GitHub, Actions, Keep the Server Awake, Run workflow.
 
 ## Admin portal (v0.2.1)
 

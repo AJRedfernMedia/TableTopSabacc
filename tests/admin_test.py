@@ -3,6 +3,7 @@ and checks that site settings reach the app. Screenshots go to tests/shots/admin
 Run: python3 tests/admin_test.py
 """
 import asyncio, pathlib, subprocess
+from datetime import datetime, timedelta, timezone
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "tests" / "shots" / "admin"; SHOTS.mkdir(parents=True, exist_ok=True)
@@ -129,6 +130,21 @@ async def main():
             print(("PASS" if ka == 1 else "FAIL") + " keep-alive shown in admin")
             if ka != 1: ERRORS.append("keep-alive banner")
             await ad.screenshot(path=str(SHOTS / "8b-overview-tiles.png"))
+            # no check for over a day: the banner gives way to an amber warning; under a day it stays
+            for hrs, want in [(23, "kept"), (25, "warned")]:
+                async def aged(route, _req, h=hrs):
+                    if (route.request.post_data_json or {}).get("op") != "overview": return await route.continue_()
+                    r = await route.fetch(); j = await r.json()
+                    j["pause"].update(keepAlive=(datetime.now(timezone.utc) - timedelta(hours=h)).isoformat(), daysLeft=6)
+                    await route.fulfill(response=r, json=j)
+                pat = lambda u: u.startswith(BASE)
+                await ad.route(pat, aged); await ad.click("[data-a=reload]"); await ad.wait_for_timeout(600); await ad.unroute(pat, aged)
+                kept = await ad.locator(".kabar").count(); warned = await ad.locator(".stat.warn:has-text('it may have stopped')").count()
+                ok = (kept, warned) == ((1, 0) if want == "kept" else (0, 1))
+                print(("PASS" if ok else "FAIL") + f" last check {hrs} hours ago: {want}")
+                if not ok: ERRORS.append(f"keep-alive {hrs}h")
+                await ad.screenshot(path=str(SHOTS / f"8c-keepalive-{want}.png"), full_page=True)
+            await ad.click("[data-a=reload]"); await ad.wait_for_selector(".kabar")
             for label, tab, which in [("Registered Players", "Players", None), ("Games Being Played", "Games", "live"), ("Lobbies Waiting", "Games", "live"), ("Last Activity", "Games", "recent")]:
                 await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=overview]"); await ad.wait_for_selector("[data-a=go]")
                 await ad.click(f"[data-a=go]:has-text('{label}')"); await ad.wait_for_timeout(500)

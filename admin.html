@@ -298,7 +298,7 @@ function authV(){
 const go=(t,w,inner,label)=>`<button class="card stat go" data-a="go" data-t="${t}" data-w="${w}" aria-label="${label}">${inner}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
 function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Loading…</p>';
  const max=Math.max(1,...o.weeks.map(w=>Math.max(w.games,w.players)));
- const p=o.pause, ka=p.keepAlive&&Date.now()-Date.parse(p.keepAlive)<4*864e5, pc=ka||p.daysLeft==null?'':p.daysLeft<=2?'bad':p.daysLeft<=4?'warn':'';
+ const p=o.pause, ka=p.keepAlive&&Date.now()-Date.parse(p.keepAlive)<864e5 /* four checks a day, so a day without one means it has stopped */, pc=ka||p.daysLeft==null?'':p.daysLeft<=2?'bad':p.keepAlive||p.daysLeft<=4?'warn':'';
  return `<div class="grid">
   ${go('players','',`<b>${fmt(o.players)}</b><span>Registered Players</span>`,'Open Players')}
   ${go('games','live',`<b>${fmt(o.liveGames)}</b><span>Games Being Played</span>`,'Open the games being played')}
@@ -311,7 +311,7 @@ function overviewV(){const o=S.data.overview;if(!o)return '<p class="muted">Load
   <div class="legend"><span><i style="background:var(--teal)"></i>Games Started</span><span><i style="background:var(--sand)"></i>Different Players</span></div></div>
  ${S.data.settings?`<details class="card annd" ${S.annOpen?'open':''} data-k="ann"><summary><h2>Announcement</h2><span class="pill">${esc(S.data.settings.announcement.on?annState(S.data.settings.announcement):'Off')}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
   <form class="stack" data-f="ann" style="margin-top:10px">${annFields(S.data.settings.announcement||{})}<button class="btn primary" type="submit">Save Announcement</button></form></details>`:''}
- ${ka?`<div class="kabar" role="status"><i></i><span><b>Kept awake.</b> The automatic check runs every 3 days so the free server never pauses. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`:''}`}
+ ${ka?`<div class="kabar" role="status"><i></i><span><b>Kept awake.</b> The automatic check runs four times a day to stop the free server being paused. Last check: ${esc(when(p.keepAlive)).replace(/^Just/,'just')}.</span></div>`:''}`}
 function playersV(){const list=S.data.players;
  const sel=S.sel&&S.sel.kind==='player'?S.sel:null, d=sel&&sel.data;
  const rows=list?list.map(p=>`<tr class="click" data-a="pick-player" data-id="${p.id}"><td><span class="name" style="color:${esc(p.colour)}">${esc(p.name)}</span>${p.setUp===false?'<div class="small muted">Not set up yet</div>':''}</td><td class="num">${p.stats.gamesWon}/${p.stats.games}</td><td class="num hide-s">${p.stats.creditsNet>=0?'+':'−'}${fmt(Math.abs(p.stats.creditsNet))}</td><td class="muted small">${esc(when(p.lastSeen))}</td></tr>`).join(''):'';
@@ -451,7 +451,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.3.5';   /* tools/build.py writes the app version here */
+const VERSION='0.3.6';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';

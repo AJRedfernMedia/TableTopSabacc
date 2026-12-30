@@ -63,6 +63,14 @@ async def main():
             await ad.route("**/admin-api", lambda r: r.abort()); await ad.evaluate("document.querySelectorAll('.msg').forEach(m=>m.remove())"); await ad.click("[data-a=reload]"); await ad.wait_for_timeout(400)
             check("offline says so", "reach the server" in await ad.inner_text(".msg") and await ad.locator(".spin").count() == 0)
             await ad.unroute("**/admin-api"); ERRORS[:] = [e for e in ERRORS if "ERR_FAILED" not in e]
+            # the Games buttons stay on one line and scroll sideways when they don't fit
+            for w in (320, 390, 430, 1100):
+                await ad.set_viewport_size({"width": w, "height": 800}); await tab("games"); await ad.click("[data-a=which][data-w=live]"); await ad.wait_for_timeout(300)
+                tops = await ad.eval_on_selector_all(".tabs button", "els=>new Set(els.map(e=>e.offsetTop)).size")
+                await ad.evaluate("document.querySelectorAll('.msg').forEach(m=>m.remove())"); await ad.screenshot(path=str(SHOTS / f"5-row-{w}.png"))
+                await ad.click("[data-a=which][data-w=nights]"); await ad.wait_for_timeout(400)
+                seen = await ad.evaluate("document.querySelector('.tabs .on').getBoundingClientRect().right<=innerWidth"); await ad.screenshot(path=str(SHOTS / f"5-row-{w}-end.png"))
+                check(f"button row at {w}", tops == 1 and seen and await ad.evaluate("document.documentElement.scrollWidth<=innerWidth"))
             for w in (320, 1100):
                 await ad.set_viewport_size({"width": w, "height": 800}); await tab("games")
                 check(f"header fits at {w}", await ad.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.burger.rl').getBoundingClientRect().left>=document.querySelector('.pv-tag').getBoundingClientRect().right"))

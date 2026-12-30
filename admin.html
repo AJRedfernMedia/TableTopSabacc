@@ -52,8 +52,10 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .btn.danger{border-color:var(--blood);color:#ffb3b7;background:#2a0e12}
 .btn.sm{min-height:32px;padding:0 10px;font-size:13.5px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.tabs button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;font-weight:600}
+/* one line always: too many to fit scroll sideways, out to the edges of the screen */
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 calc(-16px - env(safe-area-inset-right)) 10px calc(-16px - env(safe-area-inset-left));padding:4px calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left))}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;white-space:nowrap;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;font-weight:600}
 .tabs button.on{background:var(--teal);color:#06262b;border-color:transparent}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .stat b{display:block;font-family:var(--disp);font-size:26px;color:var(--teal)}
@@ -360,7 +362,7 @@ function gamesV(){const list=S.data.games;
   <div class="small">${x.players.map(p=>`<span style="margin-right:14px"><span class="dot ${p.online?'on':''}"></span><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.credits!=null?` <span class="muted">${fmt(p.credits)} cr</span>`:''}${x.status!=='ended'?`${p.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${p.pid}">Make Host</button>`}${x.status==='lobby'?` <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${p.pid}" data-n="${esc(p.name)}">Remove</button>`:''}`:''}</span>`).join('')}
   ${x.tables.map(t=>`<span style="margin-right:14px"><span class="dot ${t.online?'on':''}"></span>${esc(t.name)}${x.status!=='ended'?`${t.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${t.pid}">Make Host</button>`} <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${t.pid}" data-n="${esc(t.name)}">Remove</button>`:''}</span>`).join('')}</div>
   <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span><span style="margin-left:auto;display:flex;gap:6px">${x.canEndNight?`<button class="btn sm" data-a="g-endnight" data-id="${x.id}" data-code="${esc(x.code)}">End Night</button>`:''}${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}">Close Room</button>`:''}</span></div></div>`).join(''):'';
- return `<div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent" title="Games started in the last 5 weeks">Last Month</button><button class="${S.which==='nights'?'on':''}" data-a="which" data-w="nights" title="Every finished night, online and Table Top">Finished Nights</button></div></div>
+ return `<div class="tabs"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent" title="Games started in the last 5 weeks">Last Month</button><button class="${S.which==='nights'?'on':''}" data-a="which" data-w="nights" title="Every finished night, online and Table Top">Finished Nights</button></div>
   <div class="stack">${S.which==='nights'?nightsListV():list?(g||'<p class="muted">No games here.</p>'):'<p class="muted">Loading…</p>'}</div>`}
 /* the announcement fields, used on Site Settings and in the Overview's Announcement panel (both save the same setting) */
 const annOf=fd=>({on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil'),to:fd.get('annTo')||undefined,pids:fd.getAll('annPid')});
@@ -449,7 +451,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.3.4';   /* tools/build.py writes the app version here */
+const VERSION='0.3.5';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -465,8 +467,12 @@ function render(){
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
   <a class="mi" href="./">Back to Tracker</a>
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
+ const was=app.querySelector('.tabs'),left=was?was.scrollLeft:0;
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span>${PREVIEW_TAG}</h1><button class="btn burger rl ${S.reloading?'spin':''}" data-a="reload" aria-label="Reload" title="Reload" aria-busy="${!!S.reloading}">${RELOAD_SVG}</button><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
  <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}${verV()}`;drawQrs();
+ const row=app.querySelector('.tabs'),on=row&&row.querySelector('.on');   /* keep the row where it was, with the chosen button in full view */
+ if(row){row.scrollLeft=left;if(on){const a=row.getBoundingClientRect(),b=on.getBoundingClientRect();
+  if(b.right>a.right-16)row.scrollLeft+=b.right-a.right+16;else if(b.left<a.left+16)row.scrollLeft-=a.left+16-b.left}}
  if(S.reloading)app.querySelectorAll('form').forEach(f=>{f.inert=true});   /* nothing can be typed that the finished reload would wipe */
 }
 

@@ -178,7 +178,7 @@ function deepStats(d){
   <h3>Nights History</h3>${(d.nights||[]).length?`<table>${d.nights.map(n=>`<tr class="click" data-a="p-night" data-id="${esc(n.id)}"><td><b>${esc(dayOf(n.ended))}</b><div class="muted small">${kindName(n.kind)} · ${plural(n.games,'game')}</div></td><td class="small">${n.players.map(p=>`<span style="color:${esc(p.colour)}">${esc(p.name)}</span>`).join(', ')}</td><td class="num">${n.winner!=null&&n.winner===n.me?'<span class="pill live">Won</span>':n.place?ordinal(n.place):''}</td><td class="num">${n.net!=null?signed(n.net):''}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No finished nights yet.</p>'}`;
 }
 const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
- if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400)return Math.round(s/86400)+' days ago';
+ if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400){const d=Math.round(s/86400);return d+(d===1?' day ago':' days ago')};
  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
 const RELOAD_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3v5h-5"/></svg>';
 const S={stage:'loading',email:'',tab:'overview',data:{},sel:null,factor:null,enrol:null,which:'live',q:'',busy:false,clean:{},cleanOpt:{live:true,nights:true,rooms:true},rs:null};

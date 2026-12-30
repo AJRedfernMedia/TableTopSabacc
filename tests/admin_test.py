@@ -139,7 +139,7 @@ async def main():
                     await route.fulfill(response=r, json=j)
                 pat = lambda u: u.startswith(BASE)
                 await ad.route(pat, aged); await ad.click("[data-a=reload]"); await ad.wait_for_timeout(600); await ad.unroute(pat, aged)
-                kept = await ad.locator(".kabar").count(); warned = await ad.locator(".stat.warn:has-text('it may have stopped')").count()
+                kept = await ad.locator(".kabar").count(); warned = await ad.locator(".stat.warn:has-text('ran 1 day ago, so it may have stopped')").count()
                 ok = (kept, warned) == ((1, 0) if want == "kept" else (0, 1))
                 print(("PASS" if ok else "FAIL") + f" last check {hrs} hours ago: {want}")
                 if not ok: ERRORS.append(f"keep-alive {hrs}h")

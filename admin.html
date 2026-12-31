@@ -111,6 +111,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .logrow{padding:8px 0;border-bottom:1px solid #ffffff14}.logrow b{font-weight:600}
 /* Game Settings and Site Settings: toggles with a short note under the name, and where each group applies on the right */
 .tog small{display:block;font-size:13px;line-height:1.35;color:var(--mute);margin-top:1px}.offmsg[hidden]{display:none}.save{width:100%;min-height:48px}
+/* settings cards: closed rows that say what is in them, and a Save button that stays at the bottom of the screen */
+.sfold{margin:0}.sfold>summary{min-height:44px}.sft{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.sfh{display:flex;align-items:center;gap:8px}.sfs{font-size:13.5px;line-height:1.4;color:var(--mute)}.sfb{margin-top:12px}.pill.new{background:var(--sand);color:#151208;border-color:transparent}.pill.new[hidden]{display:none}
+.savebar{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#04141a00,#04141a 30%)}
 .gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{flex:none;position:relative;top:-1.5px}@media(max-width:360px){.set4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input,.annd .tog input{margin:0}.tog+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 </style>
@@ -263,8 +266,7 @@ async function load(tab){
  S.busy=false;S.reloading=false;render();return ok;
 }
 /* Reload button and pull to refresh: fetches the page you are on again, keeping the open player, night, tab and search */
-const unsaved=()=>[...app.querySelectorAll('form:not([data-f=search])')].some(f=>[...f.elements].some(x=>
- x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?x.selectedIndex!==Math.max(0,[...x.options].findIndex(o=>o.defaultSelected)):'defaultValue' in x&&x.value!==x.defaultValue));
+const unsaved=()=>[...app.querySelectorAll('form:not([data-f=search])')].some(f=>[...f.elements].some(changed));
 async function reload(){
  if(S.stage!=='app'||S.busy)return;touchIdle();
  if(unsaved()&&!await ask({title:'Reload this page?',text:'You have changes here that haven’t been saved. Reloading loses them.',ok:'Reload',danger:true}))return;
@@ -395,13 +397,28 @@ function annFields(a){return `  <label class="tog"><input type="checkbox" name="
   <p class="small muted" style="margin:0">Setting the Date also sets Show Until to that day. Change Show Until afterwards if you want it different. Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p>`}
 /* Site Settings: things for the whole site. Game Settings: one card per game, and only settings that game really uses. */
 const annCard=a=>`<details class="card annd" style="margin-top:0" ${S.siteAnnOpen?'open':''} data-k="siteann"><summary><h2>Announcement</h2><span class="pill">${esc(a.on?annState(a):'Off')}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="stack" style="margin-top:10px">${annFields(a)}</div></details>`;
+/* a settings card that opens and closes. Its closed row shows what is in it now, saved or not (sumUp keeps it up to date) */
+const fold=(k,name,sum,body,cls)=>`<details class="card annd sfold" ${(S.open||{})[k]?'open':''} data-k="${k}"><summary><span class="sft"><span class="sfh"><h2 class="${cls||''}">${name}</h2><span class="pill new" hidden>Not Saved</span></span><span class="sfs">${sum}</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="stack sfb">${body}</div></details>`;
+/* the closed row for each card; v reads one setting by its name in the form */
+const SUMS={
+ online:v=>v('onlineOn')?'On':'Off: New online games are stopped',
+ kessel:v=>[`${fmt(v('startCredits'))} credits`,`${fmt(v('buyIn'))} buy-in`,plural(+v('chips'),'chip'),plural(+v('tokens'),'Shift Card')],
+ shift:v=>[...both(v,'shift'),v('shift.betting')==='true'?`Betting On, ${v('shiftRaise')==='1'?'One Raise':'Match or Fold'} · ${plural(+v('shift.chips'),'chip')}`:'Betting Off',`Deals Each: ${v('shift.deals')} online, ${v('shift.dealsTable')} on Table Top`],
+ redlion:v=>[...both(v,'redlion'),v('redlion.betting')==='true'?`Betting On, ${v('lionRaise')==='1'?'One Raise':'Match or Fold'}`:'Betting Off'],
+ spike:v=>[...both(v,'spike'),v('spike.rules')==='basic'?'Basic Rules':`Full Rules, ${v('spike.betting')==='true'?`Betting On, ${v('spikeRaise')==='1'?'One Raise':'Match or Junk'}`:'Betting Off'}`]};
+const both=(v,k)=>v(k+'.startCredits')==null?[]:[`${fmt(v(k+'.startCredits'))} credits`,`${fmt(v(k+'.buyIn'))} buy-in`];
+const changed=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?x.selectedIndex!==Math.max(0,[...x.options].findIndex(o=>o.defaultSelected)):'defaultValue' in x&&x.value!==x.defaultValue;
+function sumUp(){app.querySelectorAll('.sfold').forEach(d=>{const f=SUMS[d.dataset.k],fd=new FormData(d.closest('form'));
+ d.querySelector('.sfs').textContent=[].concat(f(n=>fd.get(n))).join(' · ');
+ d.querySelector('.new').hidden=![...d.querySelectorAll('input,select,textarea')].some(changed)})}
+app.addEventListener('input',sumUp);app.addEventListener('change',sumUp);
 function siteV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const on=s.online.on!==false;
  return `<form class="stack" data-f="site">
  ${annCard(s.announcement||{})}
- <div class="card stack"><h2>Online Play</h2>
+ ${fold('online','Online Play','',`
   <label class="tog"><input type="checkbox" name="onlineOn" ${on?'checked':''}><span>Allow Online Games<small>For every game. Off stops new games and joins, but not Table Top or games under way.</small></span></label>
-  <label class="offmsg" ${on?'hidden':''}>Message Players See<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
- <button class="btn primary save" type="submit">Save Site Settings</button></form>`}
+  <label class="offmsg" ${on?'hidden':''}>Message Players See<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label>`)}
+ <div class="savebar"><button class="btn primary save" type="submit">Save Site Settings</button></div></form>`}
 function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,p=s.play||{};
  const num=(k,l,min,max,step)=>`<label>${l}<input type="number" inputmode="numeric" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
  const sub=(t,where)=>`<div class="gsub"><h3>${t}</h3><span class="pill">${where}</span></div>`,both='Online and Table Top';
@@ -412,27 +429,27 @@ function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loadi
   return `${sub('New Games Start With',both)}
   <div class="set4">${nm('startCredits','Starting Credits',100,100000,50)}${nm('buyIn','Buy-In per Game',25,10000,25)}${g.rules?pick('rules','Rules',[['full','Full Rules'],['basic','Basic Rules']]):''}${pick('betting','Betting',[['true','On'],['false','Off']])}${k==='shift'?nm('chips','Chips per Game',5,20,1)+nm('deals','Deals Each, Online',1,5,1)+nm('dealsTable','Deals Each, Table Top',1,5,1):''}${pick('colours','Card Colours',[['gold','Gold and Silver'],['green','Green and Red']])}</div>`};
  return `<form class="stack" data-f="games">
- <div class="card stack"><h2 class="gname">Kessel Sabacc</h2>
+ ${fold('kessel','Kessel Sabacc','',`
   ${sub('New Games Start With',both)}
   <div class="set4">${num('startCredits','Starting Credits',100,100000,50)}${num('buyIn','Buy-In per Game',25,10000,25)}${num('chips','Chips per Game',1,20,1)}${num('tokens','Shift Cards Each',1,6,1)}</div>
   ${sub('Offline Players','Online Only')}
-  <label class="tog"><input type="checkbox" name="proxyDraw" ${p.proxyDraw?'checked':''}><span>Allow Draw for Them<small>The host or Table Screen can always Stand for them.</small></span></label></div>
- <div class="card stack"><h2 class="gname">Coruscant Shift</h2>
+  <label class="tog"><input type="checkbox" name="proxyDraw" ${p.proxyDraw?'checked':''}><span>Allow Draw for Them<small>The host or Table Screen can always Stand for them.</small></span></label>`,'gname')}
+ ${fold('shift','Coruscant Shift','',`
   ${start('shift')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="shiftRaise" value="0" ${p.shiftRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
-  <label class="tog"><input type="radio" name="shiftRaise" value="1" ${p.shiftRaise?'checked':''}><span>One Raise<small>One per betting step, up to 3 chips each.</small></span></label></div>
- ${p.lionRaise===undefined?'':`<div class="card stack"><h2 class="gname">Red Lion Shift</h2>
+  <label class="tog"><input type="radio" name="shiftRaise" value="1" ${p.shiftRaise?'checked':''}><span>One Raise<small>One per betting step, up to 3 chips each.</small></span></label>`,'gname')}
+ ${p.lionRaise===undefined?'':fold('redlion','Red Lion Shift','',`
   ${start('redlion')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="lionRaise" value="0" ${p.lionRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
-  <label class="tog"><input type="radio" name="lionRaise" value="1" ${p.lionRaise?'checked':''}><span>One Raise<small>One per bet, up to half the buy-in in total.</small></span></label></div>`}
- ${p.spikeRaise===undefined?'':`<div class="card stack"><h2 class="gname">Corellian Spike</h2>
+  <label class="tog"><input type="radio" name="lionRaise" value="1" ${p.lionRaise?'checked':''}><span>One Raise<small>One per bet, up to half the buy-in in total.</small></span></label>`,'gname')}
+ ${p.spikeRaise===undefined?'':fold('spike','Corellian Spike','',`
   ${start('spike')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="spikeRaise" value="0" ${p.spikeRaise?'':'checked'}><span>Match or Junk<small>Nobody can raise.</small></span></label>
-  <label class="tog"><input type="radio" name="spikeRaise" value="1" ${p.spikeRaise?'checked':''}><span>One Raise<small>One per round, up to half the buy-in in total.</small></span></label></div>`}
- <button class="btn primary save" type="submit">Save Game Settings</button></form>`}
+  <label class="tog"><input type="radio" name="spikeRaise" value="1" ${p.spikeRaise?'checked':''}><span>One Raise<small>One per round, up to half the buy-in in total.</small></span></label>`,'gname')}
+ <div class="savebar"><button class="btn primary save" type="submit">Save Game Settings</button></div></form>`}
 function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
  const nClear=Object.values(c).filter(v=>v==='clear').length, nRemove=Object.values(c).filter(v=>v==='remove').length;
  const seg=p=>{const v=c[p.id]||'keep';return `<div class="seg3" role="group" aria-label="${esc(p.name)}">${[['keep','Keep'],['clear','Clear Data'],['remove','Remove']].map(([k,l])=>`<button class="${v===k?'on '+k:''}" data-a="cl-set" data-id="${p.id}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`};
@@ -489,7 +506,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.21';   /* tools/build.py writes the app version here */
+const VERSION='0.4.22';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -507,7 +524,7 @@ function render(){
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
  const was=app.querySelector('.tabs'),left=was?was.scrollLeft:0;
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span>${PREVIEW_TAG}</h1><button class="btn burger rl ${S.reloading?'spin':''}" data-a="reload" aria-label="Reload" title="Reload" aria-busy="${!!S.reloading}">${RELOAD_SVG}</button><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
- <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}${verV()}`;drawQrs();
+ <h2 class="sect">${(tabs.find(t=>t[0]===S.tab)||tabs[0])[1]}</h2>${body}${verV()}`;drawQrs();sumUp();
  const row=app.querySelector('.tabs'),on=row&&row.querySelector('.on');   /* keep the row where it was, with the chosen button in full view */
  if(row){row.scrollLeft=left;if(on){const a=row.getBoundingClientRect(),b=on.getBoundingClientRect();
   if(b.right>a.right-16)row.scrollLeft+=b.right-a.right+16;else if(b.left<a.left+16)row.scrollLeft-=a.left+16-b.left}}
@@ -520,7 +537,7 @@ function render(){
 const followDate=e=>{const el=e.target,f=el.form;if(!f||!['site','ann'].includes(f.dataset.f)||el.name!=='annDate'||!el.value)return;
  const u=f.elements.annUntil;if(!u||el.value===el.dataset.was)return;
  u.value=el.value;el.dataset.was=el.value};
-app.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='ann')S.annOpen=e.target.open;if(k==='siteann')S.siteAnnOpen=e.target.open},true);
+app.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='ann')S.annOpen=e.target.open;if(k==='siteann')S.siteAnnOpen=e.target.open;if(k in SUMS)(S.open=S.open||{})[k]=e.target.open},true);
 /* Show To: the player list opens only for Selected players, and counts the ticks */
 app.addEventListener('change',e=>{const el=e.target,f=el.form;if(!f||!['annTo','annPid'].includes(el.name))return;
  const box=f.querySelector('.annpick');box.hidden=f.elements.annTo.value!=='selected';box.querySelector('.anncount').textContent=`(${box.querySelectorAll('input:checked').length} selected)`});

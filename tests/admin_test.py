@@ -91,11 +91,19 @@ async def main():
             get = "fetch('/admin-api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'settings'})}).then(r=>r.json())"
             a0 = await ad.evaluate(get)
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=gameset]"); await ad.wait_for_selector("form[data-f=games]")
-            await ad.fill("input[name=chips]", "6"); await ad.check("input[name=proxyDraw]"); await ad.check("input[name=shiftRaise][value='1']"); await ad.check("input[name=lionRaise][value='1']"); await ad.check("input[name=spikeRaise][value='1']")
+            await ad.screenshot(path=str(SHOTS / "5a-game-settings-closed.png"))
+            if await ad.locator(".sfold[open]").count() or await ad.evaluate("[...document.querySelectorAll('.sfs')].some(e=>!e.textContent||/NaN|undefined|null/.test(e.textContent))"): ERRORS.append("settings cards should start closed, each saying what is in it")
+            await ad.click(".sfold[data-k=kessel] summary"); await ad.fill("input[name=chips]", "6"); await ad.check("input[name=proxyDraw]"); await ad.click(".sfold[data-k=kessel] summary")
+            if "6 chips" not in await ad.inner_text(".sfold[data-k=kessel] .sfs") or await ad.locator(".pill.new:visible").count() != 1: ERRORS.append("a closed card does not show its unsaved change")
+            await ad.set_viewport_size({"width": 395, "height": 755}); await ad.evaluate("scrollTo(0,0)"); await ad.wait_for_timeout(150); await ad.screenshot(path=str(SHOTS / "5c-phone-closed.png"))
+            await ad.evaluate("document.querySelectorAll('.sfold').forEach(d=>{d.open=true})"); await ad.wait_for_timeout(200); await ad.screenshot(path=str(SHOTS / "5d-phone-open.png"))
+            if not await ad.evaluate("(r=>r.top>0&&r.bottom<=innerHeight)(document.querySelector('.save').getBoundingClientRect())"): ERRORS.append("Save is not within reach at the top of a long page")
+            await ad.set_viewport_size({"width": 1100, "height": 900}); await ad.check("input[name=shiftRaise][value='1']"); await ad.check("input[name=lionRaise][value='1']"); await ad.check("input[name=spikeRaise][value='1']")
             before = a0["gameDefaults"]
             if before["shift"]["deals"] != 1 or before["shift"]["dealsTable"] != 2 or before["redlion"]["buyIn"] != 100 or before["spike"]["rules"] != "full": ERRORS.append(f"new game defaults do not match the games {before}")
             await ad.fill("input[name='shift.dealsTable']", "3"); await ad.select_option("select[name='redlion.betting']", "false"); await ad.fill("input[name='redlion.buyIn']", "200")
             await ad.select_option("select[name='spike.rules']", "basic"); await ad.fill("input[name='spike.startCredits']", "2000"); await ad.select_option("select[name='spike.colours']", "green")
+            await ad.evaluate("document.querySelectorAll('.sfold').forEach(d=>{d.open=false})")   # closed cards are saved too
             await ad.click("form[data-f=games] [type=submit]"); await ad.wait_for_timeout(500); a1 = await ad.evaluate(get)
             want = json.loads(json.dumps(before)); want["shift"]["dealsTable"] = 3; want["redlion"].update(betting=False, buyIn=200); want["spike"].update(rules="basic", startCredits=2000, colours="green")
             if a1["gameDefaults"] != want: ERRORS.append(f"new game defaults not saved {a1['gameDefaults']}")
@@ -141,7 +149,7 @@ async def main():
             await ad.fill("input[name=annMap]", "https://maps.apple.com/?q=The+Red+Lion")
             ERRORS[:] = [e for e in ERRORS if "400 (Bad Request)" not in e]
             await ad.fill("input[name=annFrom]", ""); await ad.fill("input[name=annUntil]", ""); await ad.click("form[data-f=site] [type=submit]"); await ad.wait_for_timeout(400)
-            await ad.uncheck("input[name=onlineOn]")
+            await ad.click(".sfold[data-k=online] summary"); await ad.uncheck("input[name=onlineOn]")
             if not await ad.locator("input[name=offMsg]").is_visible(): ERRORS.append("off message not showing")
             await ad.click("form[data-f=site] [type=submit]"); await ad.wait_for_timeout(400)
             await np_.goto(BASE + "/?api=/api"); await np_.wait_for_selector(".banner.off"); await np_.click("[data-a=go-host]"); await np_.wait_for_timeout(300)

@@ -2,7 +2,7 @@
 and checks that site settings reach the app. Screenshots go to tests/shots/admin/.
 Run: python3 tests/admin_test.py
 """
-import asyncio, pathlib, subprocess
+import asyncio, json, pathlib, subprocess
 from datetime import datetime, timedelta, timezone
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -92,8 +92,21 @@ async def main():
             a0 = await ad.evaluate(get)
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=gameset]"); await ad.wait_for_selector("form[data-f=games]")
             await ad.fill("input[name=chips]", "6"); await ad.check("input[name=proxyDraw]"); await ad.check("input[name=shiftRaise][value='1']"); await ad.check("input[name=lionRaise][value='1']"); await ad.check("input[name=spikeRaise][value='1']")
+            before = a0["gameDefaults"]
+            if before["shift"]["deals"] != 1 or before["shift"]["dealsTable"] != 2 or before["redlion"]["buyIn"] != 100 or before["spike"]["rules"] != "full": ERRORS.append(f"new game defaults do not match the games {before}")
+            await ad.fill("input[name='shift.dealsTable']", "3"); await ad.select_option("select[name='redlion.betting']", "false"); await ad.fill("input[name='redlion.buyIn']", "200")
+            await ad.select_option("select[name='spike.rules']", "basic"); await ad.fill("input[name='spike.startCredits']", "2000"); await ad.select_option("select[name='spike.colours']", "green")
             await ad.click("form[data-f=games] [type=submit]"); await ad.wait_for_timeout(500); a1 = await ad.evaluate(get)
+            want = json.loads(json.dumps(before)); want["shift"]["dealsTable"] = 3; want["redlion"].update(betting=False, buyIn=200); want["spike"].update(rules="basic", startCredits=2000, colours="green")
+            if a1["gameDefaults"] != want: ERRORS.append(f"new game defaults not saved {a1['gameDefaults']}")
+            await ad.wait_for_timeout(2500)
             await ad.screenshot(path=str(SHOTS / "5b-game-settings.png"), full_page=True)
+            # a phone that opens the Datapad starts new games with them, on Table Top and online, and keeps what it changes itself
+            dctx = await b.new_context(viewport={"width": 395, "height": 755}); dp = await page(dctx, "defaults")
+            await dp.goto(BASE + "/?api=/api"); await dp.wait_for_function("window.__ks.net.site"); D = "(d=>({tt:[d.shift.deals,d.redlion.buyIn,d.redlion.betting,d.spike.rules,d.spike.startCredits],on:[d.on.shift.deals,d.on.redlion.buyIn,d.on.spike.colours,d.on.spike.rules],k:d.settings.chips}))(window.__ks.draft)"
+            got = await dp.evaluate(D)
+            if got != {"tt": [3, 200, False, "basic", 2000], "on": [1, 200, "green", "basic"], "k": 6}: ERRORS.append(f"new games do not start with the defaults {got}")
+            await dctx.close()
             if a1["announcement"] != a0["announcement"] or a1["online"] != a0["online"]: ERRORS.append("Game Settings changed a site setting")
             if a1["defaults"] != dict(a0["defaults"], chips=6) or a1["play"] != {"proxyDraw": True, "shiftRaise": True, "lionRaise": True, "spikeRaise": True}: ERRORS.append(f"game settings not saved {a1}")
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=site]")

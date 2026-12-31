@@ -113,7 +113,7 @@ function more(mine){
    In Red Lion Shift and Corellian Spike one game is one deal, so its deals are not counted separately.
    Corellian Spike has no target: exactly 0 counts as on target, and its named hands and Sabacc Pots are counted. */
 function shiftInsights(nights,game,pid){
- const mine=nights.filter(n=>gameOf(n)===game).map(n=>({n,i:n.players.findIndex(p=>p.pid===pid)})).filter(x=>x.i>=0)
+ const mine=nights.filter(n=>game==='all'||gameOf(n)===game).map(n=>({n,i:n.players.findIndex(p=>p.pid===pid)})).filter(x=>x.i>=0)
   .sort((a,b)=>Date.parse(a.n.ended_at)-Date.parse(b.n.ended_at));
  const out={nights:mine.length,nightsWon:0,creditsNet:0,averageNet:0,best:null,games:0,gamesWon:0,deals:0,dealsWon:0,onTarget:0,revealed:0,averageOff:null,folds:0,matches:0,biggestPotWon:0,
   streaks:{deals:runs(),games:runs(),nights:runs()},how:{},targets:[],rivals:[],hands:[],bestHand:null,sabaccPots:0};
@@ -126,7 +126,7 @@ function shiftInsights(nights,game,pid){
   if(!out.best||net>out.best.net)out.best={id:n.id,net,date:n.ended_at};
   others.forEach(j=>{const r=rival(j);r.met++;if(n.players[i].credits>n.players[j].credits)r.nights.w++;else if(n.players[i].credits<n.players[j].credits)r.nights.l++});
   (n.games||[]).forEach(g=>{
-   const sat=g.sat||[];if(sat[i])return;
+   const seen=j=>(g.history||[]).some(d=>(d.rows||[]).some(x=>x.i===j)),sat=(g.sat&&g.sat.length)?g.sat:n.players.map((p,j)=>!seen(j));if(sat[i])return;   /* old Kessel records don't say who sat out */
    const w=g.winners||[],won=w.includes(i);out.games++;if(won){out.gamesWon++;out.biggestPotWon=Math.max(out.biggestPotWon,Math.floor(g.pot/w.length)+(g.sabacc||0));if(g.sabacc)out.sabaccPots++}
    step(out.streaks.games,won);out.matches+=g.matches||0;
    others.forEach(j=>{if(sat[j])return;const r=rival(j);if(won&&!w.includes(j))r.games.w++;else if(w.includes(j)&&!won)r.games.l++});
@@ -150,7 +150,16 @@ function shiftInsights(nights,game,pid){
  return out;
 }
 
-const api={nightRecord,summary,insights,shiftInsights,gameOf,placeOf,handType};
+/* v0.4.21: every game together, with only the numbers that mean the same in each of them, and a line per game */
+function allInsights(nights,pid,games){
+ const x=shiftInsights(nights,'all',pid),out={};
+ for(const k of ['nights','nightsWon','games','gamesWon','creditsNet','averageNet','best','biggestPotWon','rivals'])out[k]=x[k];
+ out.streaks={games:x.streaks.games,nights:x.streaks.nights};
+ out.byGame=games.map(g=>{const y=shiftInsights(nights,g,pid);return {game:g,nights:y.nights,nightsWon:y.nightsWon,games:y.games,gamesWon:y.gamesWon,creditsNet:y.creditsNet}});
+ return out;
+}
+
+const api={allInsights,nightRecord,summary,insights,shiftInsights,gameOf,placeOf,handType};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccNights=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

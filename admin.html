@@ -405,6 +405,12 @@ function siteV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading�
 function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,p=s.play||{};
  const num=(k,l,min,max,step)=>`<label>${l}<input type="number" inputmode="numeric" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
  const sub=(t,where)=>`<div class="gsub"><h3>${t}</h3><span class="pill">${where}</span></div>`,both='Online and Table Top';
+ /* the other games: what their hosts can choose, named game.setting so the save can sort them out */
+ const start=k=>{const g=(s.gameDefaults||{})[k];if(!g)return '';
+  const nm=(f,l,min,max,step)=>`<label>${l}<input type="number" inputmode="numeric" name="${k}.${f}" value="${g[f]}" min="${min}" max="${max}" step="${step}"></label>`;
+  const pick=(f,l,opts)=>`<label>${l}<select name="${k}.${f}">${opts.map(([v,t])=>`<option value="${v}" ${String(g[f])===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+  return `${sub('New Games Start With',both)}
+  <div class="set4">${nm('startCredits','Starting Credits',100,100000,50)}${nm('buyIn','Buy-In per Game',25,10000,25)}${g.rules?pick('rules','Rules',[['full','Full Rules'],['basic','Basic Rules']]):''}${pick('betting','Betting',[['true','On'],['false','Off']])}${k==='shift'?nm('chips','Chips per Game',5,20,1)+nm('deals','Deals Each, Online',1,5,1)+nm('dealsTable','Deals Each, Table Top',1,5,1):''}${pick('colours','Card Colours',[['gold','Gold and Silver'],['green','Green and Red']])}</div>`};
  return `<form class="stack" data-f="games">
  <div class="card stack"><h2 class="gname">Kessel Sabacc</h2>
   ${sub('New Games Start With',both)}
@@ -412,14 +418,17 @@ function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loadi
   ${sub('Offline Players','Online Only')}
   <label class="tog"><input type="checkbox" name="proxyDraw" ${p.proxyDraw?'checked':''}><span>Allow Draw for Them<small>The host or Table Screen can always Stand for them.</small></span></label></div>
  <div class="card stack"><h2 class="gname">Coruscant Shift</h2>
+  ${start('shift')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="shiftRaise" value="0" ${p.shiftRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
   <label class="tog"><input type="radio" name="shiftRaise" value="1" ${p.shiftRaise?'checked':''}><span>One Raise<small>One per betting step, up to 3 chips each.</small></span></label></div>
  ${p.lionRaise===undefined?'':`<div class="card stack"><h2 class="gname">Red Lion Shift</h2>
+  ${start('redlion')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="lionRaise" value="0" ${p.lionRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
   <label class="tog"><input type="radio" name="lionRaise" value="1" ${p.lionRaise?'checked':''}><span>One Raise<small>One per bet, up to half the buy-in in total.</small></span></label></div>`}
  ${p.spikeRaise===undefined?'':`<div class="card stack"><h2 class="gname">Corellian Spike</h2>
+  ${start('spike')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="spikeRaise" value="0" ${p.spikeRaise?'':'checked'}><span>Match or Junk<small>Nobody can raise.</small></span></label>
   <label class="tog"><input type="radio" name="spikeRaise" value="1" ${p.spikeRaise?'checked':''}><span>One Raise<small>One per round, up to half the buy-in in total.</small></span></label></div>`}
@@ -480,7 +489,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.20';   /* tools/build.py writes the app version here */
+const VERSION='0.4.21';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -536,7 +545,8 @@ app.addEventListener('submit',async e=>{
   if(kind==='site'){const c=S.data.settings;
    S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},defaults:c.defaults,play:c.play});flash('Site settings saved.');render()}
   if(kind==='games'){const c=S.data.settings,n=k=>Number(fd.get(k));
-   S.data.settings=await call('settings.save',{announcement:c.announcement,online:c.online,
+   const gd={};for(const [k,v] of fd.entries()){const [g,f]=k.split('.');if(f)(gd[g]=gd[g]||{})[f]=f==='betting'?v==='true':['rules','colours'].includes(f)?v:Number(v)}
+   S.data.settings=await call('settings.save',{announcement:c.announcement,online:c.online,...(Object.keys(gd).length?{gameDefaults:gd}:{}),
     defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1',...(fd.has('lionRaise')?{lionRaise:fd.get('lionRaise')==='1'}:{}),...(fd.has('spikeRaise')?{spikeRaise:fd.get('spikeRaise')==='1'}:{})}});flash('Game settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;

@@ -2,7 +2,7 @@
 
 A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and also **Coruscant Shift**, **Red Lion Shift** and **Corellian Spike**.
 
-**Current version:** v0.4.20. Two ways to play:
+**Current version:** v0.4.21. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -28,6 +28,7 @@ A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You p
 - Cards are entered with their number and shape (v0.4.1), so the Datapad counts the shapes for a tie.
 - **Red Lion Shift** (v0.4.5) is the owner's pub version and always its own game: two cards each, the target dice, then three draws (add, swap or stay). The dealer rolls two Spike dice after the first and second draws; if they match, every hand is binned and the same number of cards is dealt again. The target never changes, there is no betting or folding, and the closest total takes the pot. Ties: most cards of the target shape, then most cards, then the highest card (plus or minus alike), then a card draw. Rules in `src/redlion.js`, screens in `src/redlionui.js` (saved with `variant:'redlion'`). Its tile art, `src/art/red-lion-tile.svg`, is adapted from "Lion Rampant" by Sodacan (Wikimedia Commons, CC BY-SA 3.0), so the credit in its Guide must stay.
 - **Corellian Spike** (v0.4.15, online from v0.4.20) follows the printed Galaxy's Edge sheet: two cards each, three rounds of gain (draw one, or discard one and then draw), swap, stand or junk, and the Spike dice after every round. The Datapad names each hand and settles ties. **Full Rules** with Betting On adds one bet a round and a Sabacc Pot (half the buy-in) that only a winning total of exactly 0 takes. **Basic Rules** is the owner's simpler version: add, swap or stay, two dice rolls, closest to 0 wins. Rules in `src/spike.js`, screens in `src/spikeui.js`, online play in `src/shiftnet.js`. The page offers it online only once the `game` server lists it. Its One Raise choice is `settings.play.spikeRaise` in the admin portal.
+- **Set in the admin portal** (v0.4.21): what new games of each game start with. Kessel uses `settings.defaults`; the others use `settings.gameDefaults`, kept within the limits in `server/core.js`. More Stats opens on **All**, which adds the games together from `allInsights` in `server/nights.js`.
 - The rules are in `src/shift.js` and the screens in `src/shiftui.js`, apart from Kessel's `src/engine.js`. Saved nights carry `v:3` and `variant:'shift'`, so older pages leave them alone. These nights are never sent to the server and don't count towards profile stats yet.
 
 ## Home Screen app (v0.2.21)

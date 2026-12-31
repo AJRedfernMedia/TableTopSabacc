@@ -23,6 +23,10 @@ def night(pid, n, day):
             "players": [P(pid, "AJ", "#e8b964", me), P(BOB, "Bob", "#38cbbb", 900, "refund"), P(None, "Cat", "#e0525a", 1100)],
             "winner": 0 if me > 1100 else 2, "games": [{"winners": [hist[-1]["rows"][0]["i"] if hist[-1]["rows"][0]["win"] else 1], "pot": 700, "history": hist}],
             "pids": [pid, BOB]}
+def other(pid, n, day, game, w):   # a night of another game, one game long
+    x = night(pid, n, day); x["settings"].update(game=game, betting=True, deals=1)
+    x["games"] = [{"no": 1, "winners": [w], "pot": 1050, "history": [{"round": 1, "how": "close", "target": {"v": 5, "suit": "c"}, "rows": [{"i": i, "win": i == w, "off": i, "total": 5 - i, "cards": []} for i in range(3)]}]}]
+    return x
 async def main():
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(PORT)], stdout=subprocess.PIPE); srv.stdout.readline()
     try:
@@ -40,8 +44,23 @@ async def main():
             pid = await pg.evaluate("window.__ks.net.profile.pid")
             for n, day in enumerate([10, 12, 14, 16], 1):
                 urllib.request.urlopen(urllib.request.Request(f"http://localhost:{PORT}/__night", data=json.dumps(night(pid, n, day)).encode(), method="POST")).read()
+            for x in [other(pid, 5, 18, "shift", 0), other(pid, 6, 20, "shift", 1), other(pid, 7, 22, "redlion", 0)]:
+                urllib.request.urlopen(urllib.request.Request(f"http://localhost:{PORT}/__night", data=json.dumps(x).encode(), method="POST")).read()
             await pg.click("[data-a=st-open]"); await pg.wait_for_selector(".sttabs")
             await pg.wait_for_timeout(3000)
+            # All Games opens first, adds up its parts and leads to each game
+            a = await pg.evaluate("window.__ks.net.nights.all"); by = a["byGame"]; k = await pg.evaluate("window.__ks.net.nights.insights")
+            for f in ["nights", "nightsWon", "games", "gamesWon", "creditsNet"]:
+                if a[f] != sum(g[f] for g in by): ERRORS.append(f"all games {f} does not add up")
+            if a["nights"] != 7 or k["nights"] != 4 or by[0]["nights"] != 4: ERRORS.append("Kessel nights are not kept apart")
+            if a["biggestPotWon"] != 1050: ERRORS.append("biggest pot across games")
+            for t in ["over", "rivals"]:
+                await pg.click(f"[data-a=st-tab][data-t={t}]"); await pg.wait_for_timeout(150); await pg.screenshot(path=str(SHOTS / f"all-{t}.png"))
+                over = await pg.evaluate("[...document.querySelectorAll('.stbody *,.gshort,.gshort *')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className).slice(0,5)")
+                if over: ERRORS.append(f"all {t} overflow {over}")
+            await pg.click("[data-a=st-tab][data-t=over]"); await pg.click(".bgrow[data-g=shift]")
+            if not await pg.evaluate("document.querySelector('[data-a=st-game][data-g=shift]').classList.contains('on')"): ERRORS.append("By Game row did not open that game")
+            await pg.click("[data-a=st-game][data-g=kessel]")
             for t in ["over", "hands", "cards", "rivals"]:
                 await pg.click(f"[data-a=st-tab][data-t={t}]"); await pg.wait_for_timeout(150)
                 await pg.screenshot(path=str(SHOTS / f"{t}.png"), full_page=False)

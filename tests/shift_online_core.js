@@ -100,6 +100,10 @@ async function play(game,settings,ps){
   w=await call(ps[0],'lobby.settings',{sid:w.session.id,settings:{rules:'basic',startCredits:100,buyIn:100}});ok(w.session.settings.rules==='basic'&&w.session.settings.startCredits===100,'  Basic Rules only need the buy-in');
   const v14=await raw(ps[1],'session.join',{code:w.session.code,games:['shift','redlion']});ok(v14.status===409&&v14.body.code==='update'&&/Corellian Spike/.test(v14.body.error),'  a page that can’t show it is told to update');
   const nl14=(await raw(ps[0],'nights.list',{games:['shift','redlion']})).body;ok(!nl14.others.spike&&!nl14.nights.some(n=>n.game==='spike'),'  and is not sent its nights');
+  await admin.handle({op:'settings.save',gameDefaults:{spike:{buyIn:1000,startCredits:500,rules:'odd',betting:'x'},shift:{chips:99,deals:0,dealsTable:9}}},boss);let gd=(await core.site()).gameDefaults;
+  ok(gd.spike.buyIn<=gd.spike.startCredits&&gd.spike.rules==='full'&&gd.spike.betting===true&&gd.shift.chips===20&&gd.shift.deals===1&&gd.shift.dealsTable===5&&gd.redlion.buyIn===100&&!('raise' in gd.shift),'new game defaults are kept within the games\u2019 limits '+JSON.stringify(gd));
+  const gs=JSON.stringify(gd);await admin.handle({op:'settings.save',play:{}},boss);ok(JSON.stringify((await core.site()).gameDefaults)===gs,'an older admin page leaves them alone');
+  await admin.handle({op:'settings.save',gameDefaults:{spike:{},shift:{}}},boss);
   await admin.handle({op:'settings.save',play:{spikeRaise:true}},boss);await admin.handle({op:'settings.save',play:{shiftRaise:false}},boss);
   const p3=ps.slice(0,3);w=await call(p3[0],'session.create',{settings:{game:'spike'}});const sid=w.session.id;ok(w.session.settings.raise===true&&(await core.site()).play.spikeRaise===true,'  it has its own One Raise setting, kept by an older admin page');
   for(const p of p3.slice(1))await call(p,'session.join',{code:w.session.code});await call(p3[0],'lobby.start',{sid});

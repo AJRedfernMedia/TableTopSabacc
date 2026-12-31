@@ -11,6 +11,8 @@ const roomGame=()=>net.view&&net.view.session.settings.game||'kessel';
 const nameOf=id=>gameName({variant:id});
 /* one deal each to start with, because up to six people take a turn as dealer */
 draft.on={shift:Object.assign({},SE.DEFAULTS,{deals:1}),redlion:Object.assign({},LE.DEFAULTS),spike:Object.assign({},KE.DEFAULTS)};
+try{useDefaults(JSON.parse(localStorage.getItem(DEF_KEY))||{})}catch(e){}
+const touch=k=>{(draft.touched||(draft.touched={}))[k]=true};
 const setsFor=(id,s,p)=>(({shift:shiftBody,spike:spikeBody})[id]||lionBody)(s,p);
 const setsLine=s=>s.game==='shift'?`${s.betting?'Halcyon Rules, Betting On':'Printed Rules, Betting Off'} · ${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.deals,'deal')} each${s.betting?` · ${plural(s.chips,'chip')}`:''}`
  :s.game==='spike'?`${KE.full(s)?`Full Rules, Betting ${s.betting?'On':'Off'}`:'Basic Rules'} · ${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in${KE.sabIn(s)?` + ${fmt(KE.half(s))} Sabacc Pot`:''}`
@@ -160,9 +162,25 @@ function shAlert(prev,next){
 /* ---------- More Stats for the other games ---------- */
 const SH_STAT_TABS=[['over','Overview'],['wins','Wins'],['rivals','Rivals']];
 const statGames=()=>{const o=net.nights&&net.nights.others;return o?GAMES.filter(g=>g.id==='kessel'||o[g.id]):[]};
-/* the switch at the top: every game keeps its own numbers */
-function statSwitch(){const l=statGames(),on=l.some(g=>g.id===net.stGame)?net.stGame:'kessel';
- return l.length>1?`<div class="tabs ggame">${l.map(g=>`<button class="${g.id===on?'on':''}" data-a="st-game" data-g="${g.id}" aria-pressed="${g.id===on}">${g.name}</button>`).join('')}</div>`:''}
+/* the switch at the top: every game keeps its own numbers, and All puts them together (once the server sends it) */
+const SHORT={all:'All',kessel:'Kessel',shift:'Coruscant',redlion:'Red Lion',spike:'Spike'};
+const statTabs=()=>{const l=statGames().map(g=>g.id);return l.length>1&&net.nights.all?['all',...l]:l};
+const statGame=()=>{const l=statTabs();return l.includes(net.stGame)?net.stGame:l.includes('all')?'all':'kessel'};
+function statSwitch(){const l=statTabs(),on=statGame();
+ return l.length>1?`<div class="tabs ggame gshort">${l.map(g=>`<button class="${g===on?'on':''}" data-a="st-game" data-g="${g}" aria-pressed="${g===on}" aria-label="${g==='all'?'All Games':nameOf(g)}">${SHORT[g]}</button>`).join('')}</div>`:''}
+/* every game together: only what means the same in all of them */
+function allStatsV(){
+ const x=net.nights.all,tab=net.stTab==='rivals'?'rivals':'over',B=v=>`<b>${v}</b>`,cell=(b,l)=>`<div>${b}<span>${l}</span></div>`;
+ const tabs=`<div class="tabs gtabs sttabs">${[['over','Overview'],['rivals','Rivals']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
+ const run=(k,l)=>`<div class="skrow"><span>${l}</span><b>${x.streaks[k].best}</b><b class="cur">${x.streaks[k].current}</b></div>`;
+ const body=!x.nights?'<p class="muted stnone">No finished nights yet. Your stats fill in once you’ve ended a night, online or on a Table Top phone you’re linked to.</p>'
+ :tab==='rivals'?rivalsV(x):`<div class="stats">${cell(B(`${x.nightsWon}/${x.nights}`),'Nights Won')}${cell(B(`${x.gamesWon}/${x.games}`),'Games Won')}${cell(signed(x.creditsNet),'Credits Overall')}
+  ${cell(signed(x.averageNet),'Average per Night')}${cell(signed(x.best.net),'Best Night')}${cell(B(fmt(x.biggestPotWon)),'Biggest Pot Won')}</div>
+  <div class="stcard"><h4>Wins by Game</h4><div class="bgrow sh"><span></span><em>Nights</em><em>Games</em><em>Credits</em></div>${x.byGame.map(g=>`<button class="bgrow" data-a="st-game" data-g="${g.game}"><span>${nameOf(g.game)}</span>${g.nights?`<b>${g.nightsWon}/${g.nights}</b><b>${g.gamesWon}/${g.games}</b>${signed(g.creditsNet)}`:'<em class="npl">Not Played Yet</em>'}</button>`).join('')}</div>
+  <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${run('games','Games in a Row')}${run('nights','Nights in a Row')}</div>`;
+ return tabs+`<div class="stbody">${body}</div>`;
+}
+const rivalsV=x=>x.rivals.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${x.rivals.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}"><div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div><div class="rvg">${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`:'<p class="muted stnone">No other players yet.</p>';
 const HOW_NAME={close:'Closest to the Target',suits:'Tie: Most of the Shape',cards:'Tie: Most Cards',high:'Tie: Higher Card',draw:'Tie: Card Draw',fold:'Everyone Else Folded',hand:'Best Hand',junk:'Everyone Else Junked'};
 function shStatsV(id){
  const x=net.nights.others[id],spk=id==='spike',lion=spk||id==='redlion',tab=SH_STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over',unit=lion?'game':'deal';
@@ -179,7 +197,7 @@ function shStatsV(id){
   body=(how.length?`<div class="stcard"><h4>How You Won</h4><p class="muted small">From ${plural(x.dealsWon,unit)} won.</p>${how.map(([k,n])=>`<div class="hbar how sab"><span>${HOW_NAME[spk&&k==='fold'?'junk':k]||k}</span><i style="--w:${Math.max(4,Math.round(100*n/top))}%"></i><b>${n}</b></div>`).join('')}</div>`:'<p class="muted stnone">No wins yet.</p>')+
    ((x.hands||[]).length?`<div class="stcard"><h4>Your Hands</h4><p class="muted small">Every named hand you’ve revealed, best first.</p>${x.hands.map(h=>`<div class="hbar how sab"><span>${esc(h.hand)}</span><i style="--w:${Math.max(4,Math.round(100*h.count/Math.max(...x.hands.map(z=>z.count))))}%"></i><b>${h.won}/${h.count}</b></div>`).join('')}<p class="muted small">The numbers show games won out of times revealed.</p></div>`:'')+
    (x.targets.length?`<div class="stcard"><h4>Wins by Target</h4><p class="muted small">How often you win at each number on the gold die.</p>${x.targets.map(t=>`<div class="tgrow">${goldDie(sgn(t.v))}<span class="tgb"><i style="--w:${Math.round(100*t.won/t.played)}%"></i></span><b>${t.won}/${t.played}</b><small>${pct(t.won,t.played)}</small></div>`).join('')}</div>`:'')}
- else body=x.rivals.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${x.rivals.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}"><div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div><div class="rvg">${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`:'<p class="muted stnone">No other players yet.</p>';
+ else body=rivalsV(x);
  return tabs+`<div class="stbody">${body}</div>`;
 }
 /* one saved Shift night: each game opens to show its deals */
@@ -195,7 +213,7 @@ function shNightGames(n,P,nm){
 function shiftNetHandle(a,el){
  const on=(id,s)=>{const v=el.dataset.v;if(a.endsWith('-step'))stepShift(s,el.dataset.k,+el.dataset.d);else {s[el.dataset.k]=v==='true'?true:v==='false'?false:v;if(s.rules&&s.startCredits<KE.stake(s))s.startCredits=s.buyIn*2}return s};
  switch(a){
- case 'ho-step':case 'ho-set':on(draft.variant,draft.on[draft.variant]);return true;
+ case 'ho-step':case 'ho-set':touch(draft.variant);on(draft.variant,draft.on[draft.variant]);return true;
  case 'lb-step':case 'lb-set':call('lobby.settings',{settings:on(roomGame(),clone(net.view.session.settings))});return false;
  case 'set-open':draft.open=!draft.open;return true;
  case 'st-game':net.stGame=el.dataset.g;return true;

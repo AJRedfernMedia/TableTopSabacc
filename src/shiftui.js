@@ -257,8 +257,8 @@ function shiftHandle(a,el,seat,u){
  switch(a){
  case 'game':draft.variant=el.dataset.g;return true;
  case 'game-ok':draft.open=false;if(draft.host){view='host';return true}ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
- case 'sh-step':stepShift(draft[draft.variant],el.dataset.k,+el.dataset.d);return true;
- case 'sh-set':{const v=el.dataset.v;const s=draft[draft.variant];s[el.dataset.k]=v==='true'?true:v==='false'?false:v;if(s.rules&&s.startCredits<KE.stake(s))s.startCredits=s.buyIn*2;return true}
+ case 'sh-step':touch(draft.variant);stepShift(draft[draft.variant],el.dataset.k,+el.dataset.d);return true;
+ case 'sh-set':{touch(draft.variant);const v=el.dataset.v;const s=draft[draft.variant];s[el.dataset.k]=v==='true'?true:v==='false'?false:v;if(s.rules&&s.startCredits<KE.stake(s))s.startCredits=s.buyIn*2;return true}
  case 'sh-names':view='names';return true;
  case 'gg':u.gg=el.dataset.g;u.tab='play';return true;
  case 'sh-dice':if(dispatch({type:'DICE'})&&mode!=='online'){tumble(0);tumble(1)}return false;   /* online, every phone rolls when the answer arrives (shAlert) */

@@ -88,6 +88,14 @@ function createCore(store,E,opts={}){
   if(RULES[k].stake)s.startCredits=Math.max(s.startCredits,RULES[k].stake(s));   /* Corellian Spike also needs enough for the Sabacc Pot */
   return s;
  }
+ /* v0.4.21: what new games of each of the other games start with, set in the admin portal. Coruscant Shift has
+    two numbers of deals, because a Table Top game starts with more of them than one on everybody's phones */
+ function gameDefaults(x){
+  const out={};
+  for(const k in OTHER){if(!RULES[k])continue;const v=x&&typeof x[k]==='object'&&x[k]||{},s=cleanAny(Object.assign({},v,{game:k}));delete s.game;delete s.raise;
+   if(k==='shift')s.dealsTable=v.dealsTable==null?2:cleanAny({game:k,deals:v.dealsTable}).deals;out[k]=s}
+  return out;
+ }
  /* a move in one of the other games: only the fields those games use */
  function cleanOther(a,seat){
   const b={type:String(a&&a.type||'')};
@@ -108,7 +116,7 @@ function createCore(store,E,opts={}){
   if(a.i===0||a.i===1)b.i=a.i;
   return b;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise),spikeRaise:!!(s.play&&s.play.spikeRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),gameDefaults:gameDefaults(s.gameDefaults),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise),spikeRaise:!!(s.play&&s.play.spikeRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
@@ -637,6 +645,7 @@ function createCore(store,E,opts={}){
    mustPlay(me);
    const all=store.nightsFor?await store.nightsFor(me.id,400):[], rows=all.filter(n=>canShow(me,gameOf(n)));
    return {nights:rows.slice(0,100).map(n=>N.summary(n,me.id)),insights:N.insights(rows,me.id),
+    all:N.allInsights(rows,me.id,['kessel',...Object.keys(OTHER).filter(g=>canShow(me,g))]),   /* every game together */
     others:Object.fromEntries(Object.keys(OTHER).filter(g=>canShow(me,g)).map(g=>[g,N.shiftInsights(rows,g,me.id)]))};
   },
   async 'nights.get'(req,me){
@@ -736,7 +745,7 @@ function createCore(store,E,opts={}){
    return {status:500,body:{error:'Something went wrong on the server.',code:'server'}};
   }
  }
- return {handle,endNight,ALPHA,ONLINE_MS,site,cleanSettings,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
+ return {handle,endNight,ALPHA,ONLINE_MS,site,cleanSettings,gameDefaults,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
 }
 
 /* ---------- an in-memory store, for local tests ---------- */

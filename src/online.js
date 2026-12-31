@@ -7,7 +7,7 @@ const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('s
 const API=DEV||SUPA.url+'/functions/v1/game';
 const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
 const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
-const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, DEF_KEY='sabacc-new-games'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -110,9 +110,16 @@ function siteBanner(){const s=net.site;if(!s)return '';
 const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 /* site settings and the announcement. The profile goes with the request, because some announcements are only for some players. */
 let siteNo=0;
+/* what new games start with comes from the admin portal, and is kept on the phone for Table Top without a signal.
+   A game whose settings have been changed on this phone keeps those */
+function useDefaults(d){
+ const T=draft.touched||(draft.touched={});if(d.kessel&&!T.kessel)draft.settings=Object.assign({},d.kessel);
+ for(const k of ['shift','redlion','spike']){if(!d[k]||T[k])continue;const {dealsTable,...s}=d[k];
+  Object.assign(draft[k],s,dealsTable?{deals:dealsTable}:{});Object.assign(draft.on[k],s)}
+}
 function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}ttSync();try{localStorage.setItem(DEF_KEY,JSON.stringify({kessel:x.defaults,...x.gameDefaults}))}catch(e){}useDefaults({kessel:x.defaults,...x.gameDefaults});render()}).catch(()=>{});
 }
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
@@ -235,7 +242,7 @@ async function openStats(){
 }
 const wl=(x,l)=>`<div class="wl"><span>${l}</span><b class="pos">${x.w}</b><i>–</i><b class="neg">${x.l}</b></div>`;
 function statsV(){
- const other=net.stGame&&net.stGame!=='kessel'&&statGames().some(g=>g.id===net.stGame);
+ const cur=statGame(),other=cur!=='kessel';
  const ins=(net.nights&&net.nights.insights)||{}, tab=STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over';
  const tabs=`<div class="tabs gtabs sttabs">${STAT_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  const none=t=>`<p class="muted stnone">${t}</p>`;
@@ -269,7 +276,7 @@ function statsV(){
    <div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div>
    <div class="rvg">${wl(r.rounds,'Rounds')}${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`
    :none('No other players yet.')}
- return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${statSwitch()}${other?shStatsV(net.stGame):`${tabs}<div class="stbody">${body}</div>`}
+ return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${statSwitch()}${cur==='all'?allStatsV():other?shStatsV(cur):`${tabs}<div class="stbody">${body}</div>`}
  <div class="row"><button class="btn ghost" data-a="nh-back">Back</button><button class="btn" data-a="nh-open">Nights History</button></div></div>`;
 }
 async function openNight(id){

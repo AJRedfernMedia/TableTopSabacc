@@ -124,10 +124,10 @@ function shiftV(seat){
    return pane(dealer,`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':`${Suits(t.suit)} break a tie. Look at your five cards.`}</p>`,
     `<button class="btn primary" data-a="sh-saw" ${roll?'disabled':''}>Choose My Cards</button>`)}
   if(q.ready)return pane(tb,`<p class="say">Locked In: Keeping ${q.keep}</p><p class="muted">${SE.drawn(q)?`You draw ${plural(SE.drawn(q),'card')} in the Sabacc Shift.`:'You keep all five, so you draw no cards.'}</p>${waitLine(waitFor(wait))}`,'<button class="btn ghost" data-a="sh-change">Change</button>');
-  if(standIn(seat))return pane(tb,`<p class="say">Keep All Five for ${name(seat)}</p><p class="muted">Leave ${name(seat)}’s cards face down. Only ${name(seat)} can choose which to swap.</p>`,'<button class="btn primary" data-a="sh-keepall">Keep All 5</button>');
+  if(standIn(seat))return pane(tb,`<p class="say">Keep All Five for ${name(seat)}</p><p class="muted">Leave ${name(seat)}’s cards face down. Only ${name(seat)} can choose which to swap.</p>`,`<button class="btn primary" data-a="sh-keepall">${moveLab('stand','Keep All 5')}</button>`);
   const n=picked(seat,null);
   return pane(tb,`<p class="say">How Many Cards Are You Keeping?</p>${numKeys(upTo(SE.HAND),n)}<p class="hint">Put them face down. Once kept, a card can’t go back.</p>${nextLine(on?'Bet or Fold':'Stay or Fold')}`,
-   `<button class="btn primary" data-a="sh-keep" ${n==null?'disabled':''}>${n==null?'Pick a Number':n===SE.HAND?'Keep All 5':`Keep ${n}, Draw ${SE.HAND-n}`}</button>`,'');
+   `<button class="btn primary" data-a="sh-keep" ${n==null?'disabled':''}>${n==null?'Pick a Number':n===SE.HAND?moveLab('stand','Keep All 5'):moveLab('trade',`Keep ${n}, Draw ${SE.HAND-n}`)}</button>`,'');
  }
  if(ph==='bet1'||ph==='bet2'){
   const left=SE.toCome(g),after=ph==='bet1'?'Sabacc Shift':on?'Reveal':'Improve';
@@ -135,7 +135,8 @@ function shiftV(seat){
   const kept=ph==='bet1'?`You kept ${plural(q.keep,'card')}.`:on?`You have ${plural(SE.held(q),'card')}.`:`You drew ${plural(SE.drawn(q),'new card')}.`;
   if(act!==seat){const done=q.acted&&SE.owed(g,seat)<1;
    return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${done?(on?'You’re in.':'You’re staying in.'):kept}</p>${nxt}`)}
-  const btns=(a,l,small)=>`<div class="row acts"><button class="btn" data-a="sh-fold">Fold</button><button class="btn primary" data-a="sh-stay">${l}${small?` <small>${small}</small>`:''}</button></div>`;
+  /* only the card moves have pictures: a bet stays as words and numbers */
+  const btns=(a,l,small)=>{const p=l==='Stay In';return `<div class="row acts"><button class="btn" data-a="sh-fold">${moveLab(p&&'junk','Fold')}</button><button class="btn primary" data-a="sh-stay">${moveLab(p&&'stand',l,small)}</button></div>`};
   if(standIn(seat))return pane(tb,`<p class="say">${on?'Fold':'Stay In or Fold'} for ${name(seat)}</p><p class="muted">${on?'Chips can’t be bet for someone who is offline.':kept}</p>${nxt}`,on?`<button class="btn primary" data-a="sh-fold">Fold for ${name(seat)}</button>`:btns('','Stay In'));
   if(!on)return pane(tb,`<p class="say">Stay In or Fold?</p><p class="muted">${kept}${ph==='bet1'&&SE.drawn(q)?` Stay in to draw ${SE.drawn(q)} more.`:''}</p>${nxt}`,btns('','Stay In'));
   const more=SE.raiseCap(st),owe=SE.owed(g,seat);
@@ -151,15 +152,15 @@ function shiftV(seat){
  if(ph==='shift'){
   const n=SE.drawn(q);
   if(q.ready)return pane(tb,`<p class="say">${n?`You Drew ${plural(n,'New Card')}`:'You Kept All Five'}</p><p class="muted">Look, but keep them hidden. ${waitFor(wait)}</p>`);
-  return pane(tb,`<p class="say flash">Sabacc Shift!</p><p class="muted">Discard the ${plural(n,'card')} you didn’t keep, then draw <b>${n} new</b>.</p>${nextLine(on?'Improve':'Stay or Fold')}`,`<button class="btn primary" data-a="sh-drawn">I’ve Drawn ${n}</button>`);
+  return pane(tb,`<p class="say flash">Sabacc Shift!</p><p class="muted">Discard the ${plural(n,'card')} you didn’t keep, then draw <b>${n} new</b>.</p>${nextLine(on?'Improve':'Stay or Fold')}`,`<button class="btn primary" data-a="sh-drawn">${moveLab('trade',`I’ve Drawn ${n}`)}</button>`);
  }
  if(ph==='improve'){
   const d=SE.drawn(q);
   if(q.ready)return pane(tb,`<p class="say">Locked In: ${plural(SE.held(q),'Card')}</p><p class="muted">${on?'Bet or fold comes next.':'The reveal comes next.'}</p>${waitLine(waitFor(wait))}`,d?'<button class="btn ghost" data-a="sh-change">Change</button>':'');
-  if(standIn(seat))return pane(tb,`<p class="say">Finish the Hand for ${name(seat)}</p><p class="muted">${q.keep?'Discard all the new cards.':'Add one new card, then discard the rest.'}</p>`,`<button class="btn primary" data-a="sh-addmin">${q.keep?'Add None':'Add 1'}</button>`);
+  if(standIn(seat))return pane(tb,`<p class="say">Finish the Hand for ${name(seat)}</p><p class="muted">${q.keep?'Discard all the new cards.':'Add one new card, then discard the rest.'}</p>`,`<button class="btn primary" data-a="sh-addmin">${q.keep?moveLab('stand','Add None'):moveLab(d>1?'part':'gain','Add 1')}</button>`);
   const n=picked(seat,null);
   return pane(tb,`<p class="say">How Many New Cards Are You Adding?</p>${numKeys(upTo(d),n,k=>!q.keep&&!k)}<p class="hint">${q.keep?'Add any that help, then discard the rest.':'You kept none, so add at least one. Discard the rest.'}</p>${nextLine(on?'Bet or Fold':'Reveal')}`,
-   `<button class="btn primary" data-a="sh-add" ${n==null?'disabled':''}>${n==null?'Pick a Number':n?`Add ${n}, Discard ${d-n}`:'Add None'}</button>`,'');
+   `<button class="btn primary" data-a="sh-add" ${n==null?'disabled':''}>${n==null?'Pick a Number':n?moveLab(d>n?'part':'gain',`Add ${n}, Discard ${d-n}`):moveLab('stand','Add None')}</button>`,'');
  }
  if(ph==='reveal')return shiftRevealV(seat,wait);
  if(ph==='draw')return shiftTieV(seat,pane);
@@ -242,10 +243,10 @@ function shiftGuide(tab){
  return `<div class="guide rulecards shcol-gold">
   ${card(goldDie('+5'),'1. The Aim','Get your cards as close as you can to the number on the gold die.'+rx('Example','The target is +5. Cards of +7 and −2 make exactly +5.'))}
   ${card(shCard(3,'t'),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
-  ${card(shCard(5,'s'),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be Careful','Once you keep a card, you can’t take it back.'))}
-  ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. '+((view==='game'&&st&&st.variant==='shift'?st.settings.raise:raiseRule())?'Everyone else matches it, raises it or folds. Only one raise is allowed in each betting step, and everyone still in must match it or fold. The bet can never go above 3 chips each, so a bet of 3 can’t be raised.':'Everyone else matches it or folds. Nobody can raise.'))+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
-  ${card(shCard(-4,'c'),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
-  ${card(shCard(2,'t'),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
+  ${card(shCard(5,'s'),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rxi('stand','Keep All 5','You draw no cards.')+rxi('trade','Keep Fewer','You’ll swap the rest for new cards.')+rx('Be Careful','Once you keep a card, you can’t take it back.'))}
+  ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. '+((view==='game'&&st&&st.variant==='shift'?st.settings.raise:raiseRule())?'Everyone else matches it, raises it or folds. Only one raise is allowed in each betting step, and everyone still in must match it or fold. The bet can never go above 3 chips each, so a bet of 3 can’t be raised.':'Everyone else matches it or folds. Nobody can raise.')+' If you fold, you’re out until the next deal and lose the chips you put in.')+rx('Betting Off','Choose one:')+rxi('stand','Stay In','Carry on with this deal.')+rxi('junk','Fold','You’re out until the next deal.'))}
+  ${card(shCard(-4,'c'),'5. Sabacc Shift','Discard the cards you didn’t keep, then draw the same number of new ones.'+rxi('trade','I’ve Drawn','Tap this once you have your new cards.'))}
+  ${card(shCard(2,'t'),'6. Improve','You need at least one card in the end. Look at your new cards, then choose:'+rxi('gain','Add Them All','Every new card helps.')+rxi('part','Add Some','Keep the ones that help and discard the rest.')+rxi('stand','Add None','Discard all the new cards.'))}
   ${card(suitDie('s'),'7. Second Choice',rx('Betting On','Bet or fold again after you improve.')+rx('Betting Off','Stay in or fold after you draw, before you improve.'))}
   ${card(goldDie('0'),'8. The Reveal','Everyone enters their cards and the closest total wins. Enter one card at a time: Tap its number, then the matching card.'+rx('A Tie','The most cards with the silver die’s shape wins. Zeros count as every shape. The Datapad counts them for you.')+rx('Still a Tie','Each tied player draws a card. The highest wins.'))}
   ${card(goldDie('+10'),'9. Winning','The game ends when everyone has dealt the set number of times.'+rx('Betting On (Halcyon Rules)','The most chips wins the credits pot.')+rx('Betting Off (Printed Rules)','The most deals won wins the credits pot.'))}</div>`;

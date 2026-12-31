@@ -45,10 +45,10 @@ function lionV(seat){
   const nx=g.order.slice(g.pos+1).find(i=>!g.ps[i].fold),nxt=nextLine(nx!=null?(nx===seat?'Your Turn':name(nx)):g.draw>=LE.DRAWS?'Reveal':st.settings.betting?'Bet or Fold':'Spike Dice');
   if(act!==seat){const m=q.did[g.draw-1];
    return pane(targetBox(),`<p class="say">${name(act)} Is Choosing</p><p class="muted">${m?`${lionMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
-  if(standIn(seat))return pane(targetBox(),`<p class="say">Stay for ${name(seat)}</p><p class="muted">Cards can’t be drawn for someone who is offline.</p>${nxt}`,'<button class="btn primary" data-a="rl-move" data-m="stay">Stay</button>');
-  const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
+  if(standIn(seat))return pane(targetBox(),`<p class="say">Stay for ${name(seat)}</p><p class="muted">Cards can’t be drawn for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="rl-move" data-m="stay">${moveLab('stand','Stay')}</button>`);
+  const b=(m,i,l,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${moveIcon(i)}<span class="bl">${l}</span></button>`;
   return pane(targetBox(),`<p class="say">Add, Swap or Stay?</p><p class="muted">${g.draw===LE.DRAWS?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,
-   `<div class="row acts rl3">${b('add','Add','Draw 1')}${b('swap','Swap','Bin 1, Draw 1')}${b('stay','Stay','Keep All','primary')}</div>`);
+   `<div class="row acts mvs">${b('add','gain','Add')}${b('swap','trade','Swap')}${b('stay','stand','Stay','primary')}</div>`);
  }
  if(ph==='spike'){
   const roll=tumbling(seat),done=g.spike&&!roll,hit=done&&LE.matched(g),nxt=nextLine(`Draw ${g.draw+1}`),lab='<p class="lab">Spike Dice</p>';
@@ -91,7 +91,7 @@ function lionGuide(tab){
   ${gCard(goldDie('−5'),'1. The Aim','Get the total of your cards as close as you can to the number on the gold die.'+rx('Example','The target is −5. Cards of −8 and +3 make exactly −5.'))}
   ${gCard(shCard(3,'t'),'2. The Deal','Everyone pays the buy-in and gets two cards, face down. The dealer changes every game, moving to the left.'+rx('Two Players','The dealer can deal the cards in any order.'))}
   ${gCard(suitDie('t'),'3. The Target','The dealer rolls the gold and silver dice. The target stays the same all game.'+rx('Gold Die','The number to aim for.')+rx('Silver Die','The shape that breaks a tie.'))}
-  ${gCard(shCard(-4,'s'),'4. Draw','There are three draws. The player to the dealer’s left goes first and the dealer goes last. On your turn, pick one:'+rx('Add','Draw a card, so you have one more.')+rx('Swap','Discard a card, then draw a new one.')+rx('Stay','Keep your cards as they are.'))}
+  ${gCard(shCard(-4,'s'),'4. Draw','There are three draws. The player to the dealer’s left goes first and the dealer goes last. On your turn, pick one:'+rxi('gain','Add','Draw a card, so you have one more.')+rxi('trade','Swap','Discard a card, then draw a new one.')+rxi('stand','Stay','Keep your cards as they are.'))}
   ${gCard('<span class="tchip g"></span>','5. Bet or Fold','After the first and second draws, before the Spike dice. The player to the dealer’s left goes first:'+rx('Bet','Put in 25 credits or more, up to half the buy-in. It can’t be more than every player still in can afford.')+rx('Match','Put in the same, and stay in.')+((view==='game'&&st&&isLion(st)?st.settings.raise:raiseRule('redlion'))?rx('Raise','Make the bet bigger. Only one raise is allowed each time, and the total can’t go above half the buy-in.'):'')+rx('Fold','Discard your cards. You’re out until the next game, and what you put in stays in the pot.')+rx('Last One In','If everyone else folds, you win the pot without showing your cards.')+rx('Betting Off','Skip this step. Nobody bets or folds.'))}
   ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'6. Spike Dice','After the first and second draws, the dealer rolls the two Spike dice.'+rx('A Match','Everyone bins their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')+rx('How Often','A match comes up about once in every six rolls.'))}
   ${gCard(goldDie('0'),'7. The Reveal','After the third draw, everyone still in enters their cards. The closest total wins the pot. Enter one card at a time: Tap its number, then the matching card.')}

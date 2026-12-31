@@ -69,7 +69,7 @@ async def main():
             await host.click(f"[data-a=seat-up][data-pid='{ids[-1]}']"); await host.wait_for_timeout(400)
             order = [m["name"] for m in (await netv(host))["members"] if m["role"] == "player"]
             print("order after move up", order)
-            await host.click("[data-a=lstep][data-k=chips][data-d='-1']"); await host.wait_for_timeout(300)
+            await host.click("[data-a=set-open]"); await host.click("[data-a=lstep][data-k=chips][data-d='-1']"); await host.wait_for_timeout(300)
             await host.click("[data-a=start]"); await settle(pages)
             st = await state(host); print("players", [p["name"] for p in st["players"]], "chips", st["settings"]["chips"])
             seat_page = {}
@@ -185,7 +185,12 @@ async def main():
             print("host now", [m["name"] for m in (await netv(host))["members"] if m["host"]], "msg", await host.evaluate("window.__ks.net.msg"))
             await shot(host, "17b-after-give")
             # end night by new host
-            newhost = [p for p in [seat_page[x] for x in range(N) if x != away] + [table] if (await netv(p))["me"]["host"]]
+            newhost = []
+            for _ in range(16):   # the new host's phone hears about it at its next check
+                newhost = [p for p in [seat_page[x] for x in range(N) if x != away] + [table] if (await netv(p))["me"]["host"]]
+                if newhost: break
+                await host.wait_for_timeout(300)
+            if not newhost: ERRORS.append("nobody saw that they are the new host")
             if newhost:
                 pg = newhost[0]
                 await pg.click("[data-a=menu]"); await pg.click("[data-a=endnight]"); await pg.click("[data-a=yes]"); await settle(pages)

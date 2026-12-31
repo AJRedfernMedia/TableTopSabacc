@@ -190,6 +190,7 @@ function shiftNetHandle(a,el){
  switch(a){
  case 'ho-step':case 'ho-set':on(draft.variant,draft.on[draft.variant]);return true;
  case 'lb-step':case 'lb-set':call('lobby.settings',{settings:on(roomGame(),clone(net.view.session.settings))});return false;
+ case 'set-open':draft.open=!draft.open;return true;
  case 'st-game':net.stGame=el.dataset.g;return true;
  case 'rl-table-go':dispatch({type:'GO',seat:st.game.dealer});return false;
  }

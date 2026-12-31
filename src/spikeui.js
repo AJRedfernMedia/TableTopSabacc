@@ -45,12 +45,12 @@ function spikeV(seat){
   const nx=g.order.slice(g.pos+1).find(i=>!g.ps[i].fold),nxt=nextLine(nx!=null?(nx===seat?'Your Turn':name(nx)):st.settings.betting?'Bets':g.draw>KE.lastDice(st.settings)?'Reveal':'Spike Dice');
   if(act!==seat){const m=q.did[g.draw-1];
    return pane(aimBox(),`<p class="say">${name(act)} Is Choosing</p><p class="muted">${m?`${spikeMoved(m)} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
-  const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
-  if(isBasic())return pane(aimBox(),`<p class="say">Add, Swap or Stay?</p><p class="muted">${last?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,`<div class="row acts rl3">${b('gain','Add','Draw 1')}${b('trade','Swap','Bin 1, Draw 1')}${b('stand','Stay','Keep All','primary')}</div>`);
-  /* both ways to gain show at once, because the choice to discard comes before the draw */
   const v=(m,l)=>`<button class="btn" data-a="rl-move" data-m="${m}">${moveIcon(m)}<span>${l}</span></button>`;
+  /* in Basic Rules, a swap is a discard and then a draw, so it shares that picture */
+  if(isBasic())return pane(aimBox(),`<p class="say">Choose Your Move</p>${nxt}`,`<div class="row acts mvs">${v('gain','Add')}${v('trade','Swap')}${v('stand','Stay')}</div>`);
+  /* both ways to gain show at once, because the choice to discard comes before the draw */
   return pane(aimBox(),`<p class="say">Choose Your Move</p>${nxt}`,
-   `<fieldset class="gset"><legend>Gain</legend><div class="row acts">${v('gain','Draw')}${v('trade','Discard First')}</div></fieldset><div class="row acts">${v('swap','Swap')}${v('stand','Stand')}${v('junk','Junk')}</div>`);
+   `<fieldset class="gset"><legend>Gain</legend><div class="row acts mvs">${v('gain','Draw')}${v('trade','Discard First')}</div></fieldset><div class="row acts mvs">${v('swap','Swap')}${v('stand','Stand')}${v('junk','Junk')}</div>`);
  }
  if(ph==='spike'){
   const roll=tumbling(seat),hit=g.spike&&!roll&&KE.matched(g),nxt=nextLine(after),lab='<p class="lab">Spike Dice</p>';

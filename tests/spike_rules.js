@@ -13,8 +13,9 @@ const toReveal=(m=['stand','stand','stand'],o)=>m.reduce((s,x)=>round(s,x),dealt
 const sum=s=>s.players.reduce((a,p)=>a+p.credits,0)+(s.game&&!s.game.over?s.game.pot+s.game.sabacc:s.night.sabacc||0);
 const C=l=>l.map(v=>({v})),r=(...l)=>K.rank(C(l)),beats=(a,b)=>K.better(r(...a),r(...b))>0;
 /* every named hand, best first */
-const L=[['Pure Sabacc',[0,0]],['Full Sabacc',[10,10,-10,-10,0]],['Fleet',[2,2,-2,-2,0]],['Yee-Haa',[5,-5,0]],['Rhylet',[2,2,2,-3,-3]],['Squadron',[7,7,-7,-7]],['Gee Whiz',[1,2,3,4,-10]],['Straight Khyron',[3,-4,-5,6]],['Bantha’s Wild',[3,3,3,-9]],['Rule of Two',[4,-4,9,-9]],['Sabacc',[8,-8]],['Sabacc',[1,4,-5]],['Nulrhek',[1,0]]];
+const L=[['Pure Sabacc',[0,0]],['Full Sabacc',[10,10,-10,-10,0]],['Fleet',[2,2,-2,-2,0]],['Yee-Haa',[5,-5,0]],['Rhylet',[2,2,2,-3,-3]],['Squadron',[7,7,-7,-7]],['Gee Whiz',[1,2,3,4,-10]],['Straight Khyron',[3,-4,-5,6]],['Banthas Wild',[3,3,3,-9]],['Rule of Two',[4,-4,9,-9]],['Sabacc',[8,-8]],['Sabacc',[1,4,-5]],['Nulrhek',[1,0]]];
 L.forEach(([n,c],k)=>ok(`${k+1}. ${n}`,r(...c).name===n&&r(...c).r===k+1&&(!k||beats(L[k-1][1],c))));
+ok('three and a pair of mixed signs is Banthas Wild',r(4,4,-4,-2,-2).name==='Banthas Wild'&&r(5,-5,5,-3,-2).name==='Banthas Wild'&&r(3,3,-5,5,-6).name==='Rule of Two'&&r(3,3,-6).name==='Sabacc'&&r(-4,-4,-4,6,6).name==='Rhylet');
 ok('Gee Whiz also counts turned round',r(-1,-2,-3,-4,10).name==='Gee Whiz');
 ok('the lower pair wins',beats([2,-2],[9,-9])&&beats([3,-3,0],[4,-4,0])&&beats([2,-2,9,-9],[3,-3,4,-4]));
 ok('same pair: most cards',beats([2,2,-4],[2,-2]));
@@ -40,7 +41,12 @@ s=act(toReveal(),...hand(0,5,-5),...hand(1,2,-1));ok('zero takes both pots',s.ga
 s=act(toReveal(),...hand(0,5,-3),...hand(1,2,-1));ok('not zero: Game Pot only',s.game.winners[0]===1&&s.game.took===0&&s.night.sabacc===100&&sum(s)===2000);
 s=act(toReveal(),...hand(0,5,-5),...hand(1,-5,5));ok('a full tie needs a card draw',s.game.phase==='tie');
 s=act(s,{type:'HIGH',seat:1});ok('the draw can win both pots',s.game.took===100&&s.game.results.how==='draw');
-s=all(dealt({betting:false}),i=>mv(i,'stand'));ok('Betting Off goes straight to the dice',s.game.phase==='spike');
+s=all(dealt({betting:false}),i=>mv(i,'stand'));ok('Betting Off goes straight to the dice, with no Sabacc Pot',s.game.phase==='spike'&&s.game.sabacc===0&&s.players[0].credits===900);
+s=dealt({},3);s=act(s,mv(1,'junk'));ok('junk on your turn',s.game.ps[1].fold&&K.actor(s.game)===2);s=act(s,mv(2,'junk'));ok('last one in wins at once',s.game.phase==='result'&&s.game.winners[0]===0&&s.game.took===0);
+s=dealt({rules:'basic'});ok('Basic Rules: no bets, junk, top discard or Sabacc Pot',!s.settings.betting&&no(s,mv(1,'junk'))&&no(s,mv(1,'swap'))&&s.game.sabacc===0);
+s=round(round(s));s=all(s,i=>mv(i,'stand'));ok('Basic Rules: two dice rolls, then the reveal',s.game.phase==='reveal'&&s.game.rolls.length===2);
+let y=act(s,...hand(0,3,-3),...hand(1,9,-9));ok('Basic Rules: the higher card wins a tie, with no hand names',y.game.winners[0]===1&&y.game.results.rows[0].hand===null);
+y=act(s,...hand(0,3,-3),...hand(1,-3,3));ok('Basic Rules: a full tie draws a card',y.game.phase==='tie');
 s=dealt();s.players[0].credits=20;s=all(s,i=>mv(i,'stand'));ok('no bet if someone has under 25',s.game.phase==='spike'&&s.game.noBet);
 s=dealt();s.players[0].credits=149;ok('needs the full 150 to play',!K.canPlay(s,0)&&(s.players[0].credits=150)&&K.canPlay(s,0));
 let x=dealt({},3);x=act(all(x,i=>mv(i,'stand')),{type:'FOLD',seat:1},bet(2,50),bet(0,50));ok('three players: one out, two carry on',x.game.phase==='spike'&&K.live(x.game).join()==='2,0');

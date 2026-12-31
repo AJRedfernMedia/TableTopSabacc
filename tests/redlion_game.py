@@ -43,7 +43,7 @@ async def main():
             await pg.wait_for_timeout(150)
             while await pg.locator("[data-a=splash-x]").count(): await pg.locator("[data-a=splash-x]").first.click()
         await pg.click("[data-a=play]"); await shot("01-choose")
-        check(await pg.locator(".vc .vt>b").all_inner_texts() == ["Kessel Sabacc", "Coruscant Shift", "Red Lion Shift"] and await pg.locator(".vc.on .vt>b").all_inner_texts() == ["Kessel Sabacc"], "listed last under Shift, Kessel still picked")
+        check(await pg.locator(".vc .vt>b").all_inner_texts() == ["Kessel Sabacc", "Coruscant Shift", "Red Lion Shift", "Corellian Spike"] and await pg.locator(".vc.on .vt>b").all_inner_texts() == ["Kessel Sabacc"], "listed under Shift, Kessel still picked")
         await pg.click("[data-g=redlion]"); await pg.click("[data-a=game-ok]"); await shot("02-settings")
         await pg.click("[data-a=set-open]"); await shot("02-settings-open")
         await pg.click('[data-a=sh-step][data-k=buyIn][data-d="1"]'); check("125" in await pg.inner_text(".set2"), "buy-in changes"); await pg.click('[data-a=sh-step][data-k=buyIn][data-d="-1"]')

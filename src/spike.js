@@ -4,24 +4,29 @@
    reduce(state, action) is pure, and random values (who deals first,
    the Spike dice) arrive inside the action.
 
-   One game is one deal: Two cards each, then three rounds of a draw
-   (gain, trade, swap or stand), a bet and the Spike dice. If the dice match,
-   everyone still in replaces their whole hand with the same number of cards.
-   The best hand takes the Game Pot. If it totals exactly zero it takes the
-   Sabacc Pot too, which otherwise carries over to the next game.
-   With Betting Off nobody bets or junks. Both pots stay.
+   One game is one deal: Two cards each, then three rounds.
+   settings.rules:
+   full   The printed Galaxy's Edge sheet. Each round is a turn (gain, trade,
+          swap, stand or junk) and the dice. If the dice match, everyone still in
+          replaces their whole hand with the same number of cards. The best
+          named hand wins. With Betting On there is also a bet before the dice,
+          and a Sabacc Pot that only a winning hand of exactly zero takes. It
+          carries over until then. Betting Off plays the sheet exactly.
+   basic  AJ's version: Gain, trade or stand, dice after the first two rounds
+          only, and no named hands or bets. Closest to zero wins, then most
+          cards, then the highest card.
    ============================================================ */
 (function(root){
 "use strict";
 const S=typeof module!=='undefined'&&module.exports?require('./shift.js'):root.ShiftEngine;
-const VERSION='0.1.0', DEAL=2, ROUNDS=3, MOVES=['gain','trade','swap','stand'], UNIT=25;
+const VERSION='0.1.0', DEAL=2, ROUNDS=3, MOVES=['gain','trade','swap','stand','junk'], BASIC=['gain','trade','stand'], UNIT=25;
 const {total,owed,toCome}=S;
 const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
 const isN=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
 const units=n=>Math.max(0,Math.floor(n/UNIT)*UNIT);
 /* half the buy-in, in 25s: what each player puts in the Sabacc Pot, and the most anyone can bet in a round */
 const half=st=>Math.max(UNIT,units(st.buyIn/2)), betMax=s=>half(s.settings);
-const stake=st=>st.buyIn+half(st);
+const full=st=>st.rules!=='basic', sabIn=st=>full(st)&&st.betting?half(st):0, stake=st=>st.buyIn+sabIn(st);
 const canPlay=(s,i)=>s.players[i].credits>=stake(s.settings)&&!s.players[i].left;
 const live=g=>g.order.filter(i=>!g.ps[i].fold);
 const actor=g=>g.phase==='draw'||g.phase==='bet'?g.order[g.pos]:null;
@@ -33,7 +38,7 @@ const canAdd=(q,v)=>isN(v,-10,10)&&q.cards.filter(c=>c.v===v).length<(v?3:2);
 
 /* ---------- hands ----------
    In order, best first. A pair, three or four of a kind means the same number, plus or minus */
-const HANDS=['Pure Sabacc','Full Sabacc','Fleet','Yee-Haa','Rhylet','Squadron','Gee Whiz','Straight Khyron','Bantha’s Wild','Rule of Two','Sabacc','Sabacc','Nulrhek'];
+const HANDS=['Pure Sabacc','Full Sabacc','Fleet','Yee-Haa','Rhylet','Squadron','Gee Whiz','Straight Khyron','Banthas Wild','Rule of Two','Sabacc','Sabacc','Nulrhek'];
 function rank(cards){
  const v=cards.map(c=>c.v),t=v.reduce((a,b)=>a+b,0),z=v.filter(x=>!x).length,n={};
  v.forEach(x=>{if(x)n[Math.abs(x)]=(n[Math.abs(x)]||0)+1});
@@ -45,7 +50,8 @@ function rank(cards){
  if(z===2&&v.length===2)return is(1);
  if(z&&four.length)return four[0]===10?is(2):is(3,low(four));
  if(z&&two.length)return is(4,low(two.slice(0,1)));
- if(three.length&&two.length>1)return is(5,low(three));
+ /* Rhylet: three cards of one sign and a pair of the other. Any other three and pair is Banthas Wild */
+ if(three.length&&two.length>1&&three.some(x=>[1,-1].some(k=>v.filter(y=>y===k*x).length===3)))return is(5,low(three));
  if(four.length)return is(6,low(four));
  if(v.length===5&&nums.join()==='1,2,3,4,10')return is(7);
  if(run)return is(8,[-run]);
@@ -57,9 +63,13 @@ function rank(cards){
 /* above 0 if a beats b, 0 if only a card draw can split them */
 function better(a,b){if(a.r!==b.r)return b.r-a.r;for(let i=0;i<a.tie.length;i++)if(a.tie[i]!==b.tie[i])return a.tie[i]-b.tie[i];return 0}
 
+/* Basic Rules: closest to zero, then most cards, then the highest card (plus or minus alike), then the next highest */
+function rankBasic(cards){const v=cards.map(c=>c.v),t=v.reduce((a,b)=>a+b,0);return {r:1,name:null,total:t,tie:[-Math.abs(t),v.length].concat(v.map(Math.abs).sort((a,b)=>b-a))}}
+const rankFor=(st,cards)=>(full(st)?rank:rankBasic)(cards);
+const lastDice=st=>full(st)?ROUNDS:ROUNDS-1;
 const dealerFrom=(s,from,inn)=>{const n=inn.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(inn[i])return i}return from};
 function newGame(s,last){
- const st=s.settings,inn=s.players.map((p,i)=>canPlay(s,i)),n=inn.filter(Boolean).length,sab=half(st);
+ const st=s.settings,inn=s.players.map((p,i)=>canPlay(s,i)),n=inn.filter(Boolean).length,sab=sabIn(st);
  s.players.forEach((p,i)=>{if(inn[i])p.credits-=st.buyIn+sab});
  s.game={no:s.night.games.length+1,n,pot:st.buyIn*n,sabacc:(s.night.sabacc||0)+sab*n,carried:s.night.sabacc||0,took:0,coin:null,dealer:null,round:1,phase:'coin',order:[],pos:0,draw:0,
   spike:null,rolls:[],tied:null,events:[],results:null,winners:null,over:false,history:[],bet:null,raised:null,noBet:false,
@@ -81,12 +91,13 @@ function startBet(s){
 function nextBet(s){
  const g=s.game,l=live(g);if(l.length===1)return award(s,l[0],'fold');
  const n=toCome(g)[0];if(n==null)toDice(g);else g.pos=g.order.indexOf(n)}
+function afterDraw(s){const g=s.game;g.pos=0;if(s.settings.betting)startBet(s);else if(g.draw>lastDice(s.settings)){g.phase='reveal';unready(g)}else toDice(g)}
 function afterDice(g){if(g.draw>=ROUNDS){g.phase='reveal';unready(g)}else startDraw(g)}
 function pay(s,i,n){s.players[i].credits-=n;s.game.pot+=n;s.game.ps[i].paid+=n}
 const matched=g=>!!g.spike&&g.spike[0]===g.spike[1];
 const allReady=g=>live(g).every(i=>g.ps[i].ready);
 function score(s){
- const g=s.game,h=i=>rank(g.ps[i].cards);let top=live(g)[0];
+ const g=s.game,h=i=>rankFor(s.settings,g.ps[i].cards);let top=live(g)[0];
  live(g).forEach(i=>{if(better(h(i),h(top))>0)top=i});
  const l=live(g).filter(i=>!better(h(i),h(top)));
  if(l.length===1)return award(s,l[0],'hand');
@@ -95,8 +106,8 @@ function score(s){
 /* how: 'fold' (everyone else junked), 'hand' (the best hand), 'draw' (the card draw) */
 function award(s,w,how){
  const g=s.game,seen=q=>how!=='fold'&&!q.fold;
- const rows=g.order.map(i=>{const q=g.ps[i],k=seen(q)?rank(q.cards):null;return {i,win:i===w,fold:!!q.fold,cards:clone(q.cards),n:q.keep,total:k?k.total:null,rank:k?k.r:null,hand:k?k.name:null,did:q.did.slice(),paid:q.paid}});
- g.took=how!=='fold'&&rank(g.ps[w].cards).total===0?g.sabacc:0;s.night.sabacc=g.sabacc-g.took;
+ const rows=g.order.map(i=>{const q=g.ps[i],k=seen(q)?rankFor(s.settings,q.cards):null;return {i,win:i===w,fold:!!q.fold,cards:clone(q.cards),n:q.keep,total:k?k.total:null,rank:k&&k.name?k.r:null,hand:k?k.name:null,did:q.did.slice(),paid:q.paid}});
+ g.took=how!=='fold'&&total(g.ps[w])===0?g.sabacc:0;s.night.sabacc=g.sabacc-g.took;
  g.results={rows,how,took:g.took};g.phase='result';g.winners=[w];g.over=true;
  s.players[w].credits+=g.pot+g.took;s.players[w].wins++;g.order.forEach(i=>s.players[i].played=(s.players[i].played||0)+1);
  g.history.push({round:1,dealer:g.dealer,how,rolls:clone(g.rolls),took:g.took,rows:clone(rows)});
@@ -116,6 +127,7 @@ function reduce(s0,a){
  if(a.type==='START'){
   const n={v:3,variant:'spike',version:VERSION,mode:a.mode||'duo',screen:'game',settings:clone(a.settings),
    players:a.players.map(p=>({name:p.name,pid:p.pid||null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[],sabacc:0},game:null,ended:null};
+  if(!full(n.settings))n.settings.betting=false;   /* Basic Rules never bet */
   newGame(n);return n}
  if(!s)return s0;
  if(a.type==='END_NIGHT')return s.screen==='final'?s0:endNight(s);
@@ -126,10 +138,11 @@ function reduce(s0,a){
  case 'COIN_OK':if(ph!=='coin'||g.coin==null)return s0;deal(s,g.coin);return s;
  case 'DEALT':if(ph!=='deal')return s0;startDraw(g);return s;
  case 'MOVE':
-  if(ph!=='draw'||actor(g)!==a.seat||!MOVES.includes(a.m))return s0;
+  if(ph!=='draw'||actor(g)!==a.seat||!(full(s.settings)?MOVES:BASIC).includes(a.m))return s0;
   q.did.push(a.m);if(a.m==='gain')q.keep++;
+  if(a.m==='junk'){q.fold=true;if(live(g).length===1){award(s,live(g)[0],'fold');return s}}
   do g.pos++;while(g.pos<g.order.length&&g.ps[g.order[g.pos]].fold);
-  if(g.pos>=g.order.length){g.pos=0;if(s.settings.betting)startBet(s);else toDice(g)}
+  if(g.pos>=g.order.length)afterDraw(s);
   return s;
  case 'STAY':{   /* the first bet, or matching it. With no bet yet, a.n of 0 is a check */
   if(ph!=='bet'||actor(g)!==a.seat)return s0;
@@ -162,7 +175,7 @@ function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(
 function viewFor(s,seats){
  const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});
  return v}
-const api={VERSION,DEAL,ROUNDS,MOVES,UNIT,HANDS,half,stake,betMax,betCap,raiseCap,owed,toCome,live,actor,matched,total,rank,better,canAdd,canPlay,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1000,buyIn:100,betting:true,raise:false,colours:'gold'}};
+const api={VERSION,DEAL,ROUNDS,MOVES,UNIT,HANDS,full,sabIn,lastDice,rankFor,half,stake,betMax,betCap,raiseCap,owed,toCome,live,actor,matched,total,rank,better,canAdd,canPlay,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1000,buyIn:100,rules:'full',betting:true,raise:false,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SpikeEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

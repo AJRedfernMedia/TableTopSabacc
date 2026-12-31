@@ -31,7 +31,7 @@ async def main():
                 if shot: await ad.screenshot(path=str(SHOTS / shot))
                 await touch("touchEnd"); await ad.wait_for_timeout(500)
             async def tab(t): await ad.click("[data-a=menu]"); await ad.click(f"[data-a=tab][data-t={t}]"); await ad.wait_for_timeout(400)
-            want = {"overview": "overview", "players": "players", "games": "games", "data": "players", "settings": "settings", "log": "log"}
+            want = {"overview": "overview", "players": "players", "games": "games", "data": "players", "gameset": "settings", "settings": "settings", "log": "log"}
             for t, op in want.items():
                 await tab(t); calls.clear(); await ad.click("[data-a=reload]"); await ad.wait_for_timeout(500)
                 check(f"{t}: button", op in calls and await ad.locator(".spin").count() == 0)
@@ -50,10 +50,10 @@ async def main():
             check("new player shows after reload", await ad.locator("td .name:has-text('Zed')").count() == 1)
             await ad.evaluate("scrollTo(0,300)"); calls.clear(); await pull(200); check("pull while scrolled down only scrolls", not calls)
             # unsaved changes are never lost without asking
-            await tab("settings"); await ad.fill("input[name=chips]", "9"); await ad.click("[data-a=reload]"); await ad.wait_for_selector(".ov"); await ad.screenshot(path=str(SHOTS / "3-unsaved.png"))
+            await tab("gameset"); await ad.fill("input[name=chips]", "9"); await ad.click("[data-a=reload]"); await ad.wait_for_selector(".ov"); await ad.screenshot(path=str(SHOTS / "3-unsaved.png"))
             await ad.click(".ov [data-x=no]"); check("Cancel keeps the change", await ad.input_value("input[name=chips]") == "9")
             await ad.click("[data-a=reload]"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_timeout(400); check("Reload drops it", await ad.input_value("input[name=chips]") != "9")
-            await ad.select_option("select[name=annTo]", index=1); await ad.click("[data-a=reload]"); check("Show To counts as a change", await ad.locator(".ov").count() == 1); await ad.click(".ov [data-x=no]")
+            await tab("settings"); await ad.click("form[data-f=site] summary"); await ad.select_option("select[name=annTo]", index=1); await ad.click("[data-a=reload]"); check("Show To counts as a change", await ad.locator(".ov").count() == 1); await ad.click(".ov [data-x=no]")
             # slow reload: spins, forms locked, second press ignored
             await tab("settings")
             async def slow(r): await asyncio.sleep(.5); await r.continue_()

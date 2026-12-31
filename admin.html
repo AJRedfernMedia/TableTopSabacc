@@ -111,7 +111,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .logrow{padding:8px 0;border-bottom:1px solid #ffffff14}.logrow b{font-weight:600}
 /* Game Settings and Site Settings: toggles with a short note under the name, and where each group applies on the right */
 .tog small{display:block;font-size:13px;line-height:1.35;color:var(--mute);margin-top:1px}.offmsg[hidden]{display:none}.save{width:100%;min-height:48px}
-.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{position:relative;top:-1.5px}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input{margin:0}.tog+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
+.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{position:relative;top:-1.5px}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input,.annd .tog input{margin:0}.tog+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
@@ -381,7 +381,7 @@ function annToV(a){if(!a.to)return '';const list=S.data.annPlayers||[],on=new Se
  return `<label>Show To<select name="annTo">${[['all','Everyone, including guests'],['players','All players with a profile'],['selected','Selected players']].map(([k,l])=>`<option value="${k}" ${a.to===k?'selected':''}>${l}</option>`).join('')}</select></label>
   <fieldset class="annpick" ${a.to==='selected'?'':'hidden'}><legend>Choose Players <span class="anncount">(${on.size} selected)</span></legend><div>${list.map(p=>`<label class="tog"><input type="checkbox" name="annPid" value="${esc(p.id)}" ${on.has(p.id)?'checked':''}><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.setUp===false?'<span class="small muted">Not set up yet</span>':''}</label>`).join('')||'<p class="small muted" style="margin:0">No players yet.</p>'}</div>
   <p class="small muted" style="margin:0">Only these players are sent the announcement. They see it on any device where they are signed in to their profile.</p></fieldset>`}
-function annFields(a){return `  <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show the announcement</label>
+function annFields(a){return `  <label class="tog"><input type="checkbox" name="annOn" ${a.on?'checked':''}>Show Announcement</label>
   ${a.on?`<p class="small annst" style="margin:0"><span class="pill">${esc(annState(a))}</span>${a.to?` <span class="pill">${esc(annWho(a))}</span>`:''}</p>`:''}
   ${annToV(a)}
   <label>Title<input name="annTitle" value="${esc(a.title!=null?a.title:(a.text||''))}" maxlength="60" placeholder="For example: Next Pub Night"></label>
@@ -392,12 +392,12 @@ function annFields(a){return `  <label class="tog"><input type="checkbox" name="
   <div class="set4 dates"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}"></label></div>
   <p class="small muted" style="margin:0">Setting the Date also sets Show Until to that day. Change Show Until afterwards if you want it different. Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p>`}
 /* Site Settings: things for the whole site. Game Settings: one card per game, and only settings that game really uses. */
-const annCard=a=>`<details class="card annd" style="margin-top:0" ${S.annOpen?'open':''} data-k="ann"><summary><h2>Announcement</h2><span class="pill">${esc(a.on?annState(a):'Off')}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="stack" style="margin-top:10px">${annFields(a)}</div></details>`;
+const annCard=a=>`<details class="card annd" style="margin-top:0" ${S.siteAnnOpen?'open':''} data-k="siteann"><summary><h2>Announcement</h2><span class="pill">${esc(a.on?annState(a):'Off')}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="stack" style="margin-top:10px">${annFields(a)}</div></details>`;
 function siteV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const on=s.online.on!==false;
  return `<form class="stack" data-f="site">
  ${annCard(s.announcement||{})}
  <div class="card stack"><h2>Online Play</h2>
-  <label class="tog"><input type="checkbox" name="onlineOn" ${on?'checked':''}><span>Allow Online Games<small>For every game. Off stops new games and joins. Games under way carry on, and Table Top always works.</small></span></label>
+  <label class="tog"><input type="checkbox" name="onlineOn" ${on?'checked':''}><span>Allow Online Games<small>For every game. Off stops new games and joins, but not Table Top or games under way.</small></span></label>
   <label class="offmsg" ${on?'hidden':''}>Message Players See<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
  <button class="btn primary save" type="submit">Save Site Settings</button></form>`}
 function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,p=s.play||{};
@@ -501,7 +501,7 @@ function render(){
 const followDate=e=>{const el=e.target,f=el.form;if(!f||!['site','ann'].includes(f.dataset.f)||el.name!=='annDate'||!el.value)return;
  const u=f.elements.annUntil;if(!u||el.value===el.dataset.was)return;
  u.value=el.value;el.dataset.was=el.value};
-app.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.k==='ann')S.annOpen=e.target.open},true);
+app.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='ann')S.annOpen=e.target.open;if(k==='siteann')S.siteAnnOpen=e.target.open},true);
 /* Show To: the player list opens only for Selected players, and counts the ticks */
 app.addEventListener('change',e=>{const el=e.target,f=el.form;if(!f||!['annTo','annPid'].includes(el.name))return;
  const box=f.querySelector('.annpick');box.hidden=f.elements.annTo.value!=='selected';box.querySelector('.anncount').textContent=`(${box.querySelectorAll('input:checked').length} selected)`});

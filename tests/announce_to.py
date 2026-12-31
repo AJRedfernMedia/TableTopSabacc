@@ -75,10 +75,10 @@ async def main():
             check("no sideways scroll", await ad.evaluate("document.documentElement.scrollWidth<=innerWidth"))
             await ad.locator("details.annd").screenshot(path=str(SHOTS / "admin-overview.png"))
             await ad.click(f + "[type=submit]"); await ad.wait_for_timeout(400)
-            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); g = "form[data-f=settings] "; await ad.wait_for_selector(g + "[name=annTo]")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); g = "form[data-f=site] "; await ad.wait_for_selector(g + "[name=annTo]", state="attached")
             await ad.wait_for_timeout(300)
             check("Site Settings shows the same choice", await ad.input_value(g + "[name=annTo]") == "selected" and await ad.locator(g + "[name=annPid]:checked").count() == 2)
-            await ad.locator(g + ".card").first.screenshot(path=str(SHOTS / "admin-settings.png"))
+            await ad.click(g + "summary"); await ad.locator(g + ".card").first.screenshot(path=str(SHOTS / "admin-settings.png"))
             await ad.click(g + "[type=submit]"); await ad.wait_for_timeout(400)
             check("saving Site Settings keeps it", adm("settings")["announcement"]["to"] == "selected" and len(adm("settings")["announcement"]["pids"]) == 2)
             # phones: Ann sees it, signing out removes it, a guest who makes a profile sees a players announcement

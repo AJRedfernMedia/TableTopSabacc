@@ -109,6 +109,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .tog{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px}.tog input{width:22px;height:22px;flex:none;accent-color:var(--teal)}
 .set4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .logrow{padding:8px 0;border-bottom:1px solid #ffffff14}.logrow b{font-weight:600}
+/* Game Settings and Site Settings: toggles with a short note under the name, and where each group applies on the right */
+.tog small{display:block;font-size:13px;line-height:1.35;color:var(--mute);margin-top:1px}.offmsg[hidden]{display:none}.save{width:100%;min-height:48px}
+.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{position:relative;top:-1.5px}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input{margin:0}.tog+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
@@ -247,6 +250,7 @@ async function load(tab){
   if(S.tab==='players'){S.data.players=(await call('players',{q:S.q})).players;if(S.sel&&S.sel.kind==='player'){const x=S.sel;x.data=await call('player',{id:x.id});if(x.code&&!x.data.player.code)x.code=null;   /* used, cancelled or run out since */
     if(x.night)x.night=(await call('night',{id:x.night.id})).night}}
   if(S.tab==='games'){if(S.which==='nights'){S.data.nights=(await call('nights')).nights;if(S.gnight)S.gnight=(await call('night',{id:S.gnight.id})).night}else S.data.games=(await call('games',{which:S.which})).games}
+  if(S.tab==='gameset')S.data.settings=await call('settings');
   if(S.tab==='settings'){S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
   if(S.tab==='log')S.data.log=(await call('log')).entries;
   if(S.tab==='data'){S.data.all=(await call('players',{q:''})).players;
@@ -387,22 +391,29 @@ function annFields(a){return `  <label class="tog"><input type="checkbox" name="
   <label>Notes (optional)<textarea name="annNotes" maxlength="300" rows="3" placeholder="For example: 8pm at The Red Lion. Bring your own cards.">${esc(a.notes||'')}</textarea></label>
   <div class="set4 dates"><label>Show From<input type="date" name="annFrom" value="${esc(a.from||'')}"></label><label>Show Until<input type="date" name="annUntil" value="${esc(a.until||'')}"></label></div>
   <p class="small muted" style="margin:0">Setting the Date also sets Show Until to that day. Change Show Until afterwards if you want it different. Leave Show From blank to show it straight away, and Show Until blank to show it until you switch it off. Both days are included, UK time.</p>`}
-function settingsV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,a=s.announcement||{};
- const num=(k,l,min,max,step)=>`<label>${l}<input type="number" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
- return `<form class="stack" data-f="settings">
- <div class="card stack"><h2>Announcement</h2><p class="muted" style="margin:0">Shown at the top of the start screen, to everyone or only the players you choose.</p>
-${annFields(a)}</div>
- <div class="card stack"><h2>Online Play</h2><p class="muted" style="margin:0">Switching it off stops new games and new joins. Games already running carry on, and Table Top always works.</p>
-  <label class="tog"><input type="checkbox" name="onlineOn" ${s.online.on!==false?'checked':''}>Online play is on</label>
-  <label>Message When It’s Off<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
- <div class="card stack"><h2>Default Game Settings</h2><p class="muted" style="margin:0">Used for new games, online and Table Top, until a player changes them.</p>
-  <div class="set4">${num('startCredits','Starting Credits',100,100000,50)}${num('buyIn','Buy-In per Game',25,10000,25)}${num('chips','Chips per Game',1,20,1)}${num('tokens','Shift Cards Each',1,6,1)}</div></div>
- <div class="card stack"><h2>Playing for Offline Players</h2><p class="muted" style="margin:0">When a player’s phone is offline, the host or Table Screen can play for them. Stand is always allowed. Shift Cards never are.</p>
-  <label class="tog"><input type="checkbox" name="proxyDraw" ${s.play&&s.play.proxyDraw?'checked':''}>Also allow Draw for an offline player</label></div>
- <div class="card stack"><h2>Coruscant Shift Betting</h2><p class="muted" style="margin:0">How betting works after the first player bets. This applies to new games only, online and on Table Top. A game already under way keeps the rule it started with.</p>
-  <label class="tog"><input type="radio" name="shiftRaise" value="0" ${s.play&&s.play.shiftRaise?'':'checked'}><span><b>Match or Fold.</b><br><span class="muted small">Everyone else matches the bet or folds. Nobody can raise.</span></span></label>
-  <label class="tog"><input type="radio" name="shiftRaise" value="1" ${s.play&&s.play.shiftRaise?'checked':''}><span><b>One Raise.</b><br><span class="muted small">One player can raise the bet, once in each betting step. Everyone still in then matches it or folds. The bet, including the raise, is never more than 3 chips each.</span></span></label></div>
- <div class="row"><button class="btn primary" type="submit">Save Settings</button></div></form>`}
+/* Site Settings: things for the whole site. Game Settings: one card per game, and only settings that game really uses. */
+const annCard=a=>`<details class="card annd" style="margin-top:0" ${S.annOpen?'open':''} data-k="ann"><summary><h2>Announcement</h2><span class="pill">${esc(a.on?annState(a):'Off')}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="stack" style="margin-top:10px">${annFields(a)}</div></details>`;
+function siteV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const on=s.online.on!==false;
+ return `<form class="stack" data-f="site">
+ ${annCard(s.announcement||{})}
+ <div class="card stack"><h2>Online Play</h2>
+  <label class="tog"><input type="checkbox" name="onlineOn" ${on?'checked':''}><span>Allow Online Games<small>For every game. Off stops new games and joins. Games under way carry on, and Table Top always works.</small></span></label>
+  <label class="offmsg" ${on?'hidden':''}>Message Players See<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label></div>
+ <button class="btn primary save" type="submit">Save Site Settings</button></form>`}
+function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,p=s.play||{};
+ const num=(k,l,min,max,step)=>`<label>${l}<input type="number" inputmode="numeric" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
+ const sub=(t,where)=>`<div class="gsub"><h3>${t}</h3><span class="pill">${where}</span></div>`,both='Online and Table Top';
+ return `<form class="stack" data-f="games">
+ <div class="card stack"><h2 class="gname">Kessel Sabacc</h2>
+  ${sub('New Games Start With',both)}
+  <div class="set4">${num('startCredits','Starting Credits',100,100000,50)}${num('buyIn','Buy-In per Game',25,10000,25)}${num('chips','Chips per Game',1,20,1)}${num('tokens','Shift Cards Each',1,6,1)}</div>
+  ${sub('Offline Players','Online Only')}
+  <label class="tog"><input type="checkbox" name="proxyDraw" ${p.proxyDraw?'checked':''}><span>Allow Draw for Them<small>The host or Table Screen can always Stand for them.</small></span></label></div>
+ <div class="card stack"><h2 class="gname">Coruscant Shift</h2>
+  ${sub('After the First Bet',both)}
+  <label class="tog"><input type="radio" name="shiftRaise" value="0" ${p.shiftRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
+  <label class="tog"><input type="radio" name="shiftRaise" value="1" ${p.shiftRaise?'checked':''}><span>One Raise<small>One per betting step, up to 3 chips each.</small></span></label></div>
+ <button class="btn primary save" type="submit">Save Game Settings</button></form>`}
 function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
  const nClear=Object.values(c).filter(v=>v==='clear').length, nRemove=Object.values(c).filter(v=>v==='remove').length;
  const seg=p=>{const v=c[p.id]||'keep';return `<div class="seg3" role="group" aria-label="${esc(p.name)}">${[['keep','Keep'],['clear','Clear Data'],['remove','Remove']].map(([k,l])=>`<button class="${v===k?'on '+k:''}" data-a="cl-set" data-id="${p.id}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`};
@@ -470,8 +481,8 @@ function drawQrs(){const els=[...app.querySelectorAll('[data-qr]')];if(!els.leng
  qrLib.then(()=>els.forEach(el=>{try{const q=window.qrcode(0,'M');q.addData(el.dataset.qr);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}})).catch(()=>{})}
 function render(){
  if(S.stage!=='app'){app.innerHTML=authV()+verV();const c=app.querySelector('input[name=email],input[name=code]');if(c)c.focus();return}
- const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['settings','Site Settings'],['log','Admin Log']];
- const body={overview:overviewV,players:playersV,games:gamesV,data:dataV,settings:settingsV,log:logV}[S.tab]();
+ const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['gameset','Game Settings'],['settings','Site Settings'],['log','Admin Log']];
+ const body={overview:overviewV,players:playersV,games:gamesV,data:dataV,gameset:gameSetV,settings:siteV,log:logV}[S.tab]();
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
   <a class="mi" href="./">Back to Datapad</a>
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
@@ -487,13 +498,17 @@ function render(){
 /* ---------- forms and buttons ---------- */
 /* setting or changing the event Date sets Show Until to the same day; change Show Until afterwards to override it.
    iOS Safari's date picker may only fire change, so listen for both. */
-const followDate=e=>{const el=e.target,f=el.form;if(!f||!['settings','ann'].includes(f.dataset.f)||el.name!=='annDate'||!el.value)return;
+const followDate=e=>{const el=e.target,f=el.form;if(!f||!['site','ann'].includes(f.dataset.f)||el.name!=='annDate'||!el.value)return;
  const u=f.elements.annUntil;if(!u||el.value===el.dataset.was)return;
  u.value=el.value;el.dataset.was=el.value};
 app.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.k==='ann')S.annOpen=e.target.open},true);
 /* Show To: the player list opens only for Selected players, and counts the ticks */
 app.addEventListener('change',e=>{const el=e.target,f=el.form;if(!f||!['annTo','annPid'].includes(el.name))return;
  const box=f.querySelector('.annpick');box.hidden=f.elements.annTo.value!=='selected';box.querySelector('.anncount').textContent=`(${box.querySelectorAll('input:checked').length} selected)`});
+/* the message only matters while online play is off */
+app.addEventListener('change',e=>{if(e.target.name==='onlineOn')e.target.form.querySelector('.offmsg').hidden=e.target.checked});
+/* a field that needs fixing inside a closed panel: open it, so the browser can show what is wrong */
+app.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
 app.addEventListener('input',followDate);app.addEventListener('change',followDate);
 app.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
@@ -507,9 +522,12 @@ app.addEventListener('submit',async e=>{
    S.newp=null;const code=await call('player.code',{id});S.sel={kind:'player',id,data:await call('player',{id}),code};flash('Player created.');load('players')}
   if(kind==='ann'){const c=S.data.settings;   /* only the announcement changes; the other settings are sent back as they are */
    S.data.settings=await call('settings.save',{announcement:annOf(fd),online:c.online,defaults:c.defaults,play:c.play});flash('Announcement saved.');render()}
-  if(kind==='settings'){const n=k=>Number(fd.get(k));
-   S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
-    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1'}});flash('Settings saved.');render()}
+  /* each page changes only its own settings; the rest are sent back as they are */
+  if(kind==='site'){const c=S.data.settings;
+   S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},defaults:c.defaults,play:c.play});flash('Site settings saved.');render()}
+  if(kind==='games'){const c=S.data.settings,n=k=>Number(fd.get(k));
+   S.data.settings=await call('settings.save',{announcement:c.announcement,online:c.online,
+    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1'}});flash('Game settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;
 });

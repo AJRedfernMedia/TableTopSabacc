@@ -31,7 +31,9 @@ const face=c=>c.s?sgn(c.v)+suitSvg(c.s):c.v===0?'0'+icon('v-sylop'):sgn(c.v);
 const shCard=(v,s)=>{const c=typeof v==='object'?v:{v,s:s||null};return `<span class="shc ${cardCls(c.v)}">${face(c)}</span>`};
 const cardSay=c=>c.v===0?'zero':`${sgn(c.v)} ${SE.SUIT_NAME[c.s]}`;
 const cardSet=()=>'shcol-'+(st&&st.settings.colours==='green'?'green':'gold');
-function targetLine(seat){const t=st.game.target;return t?`<div class="tline">Target ${goldDie(sgn(t.v))}${suitDie(t.suit)}</div>`:''}
+/* the target stays in the top-right box once play starts, so what comes next is a line in the middle */
+function targetBox(){const t=st.game.target;return `<span class="nw"><em>Target</em><span class="tline l">${goldDie(sgn(t.v))}${suitDie(t.suit)}</span></span>`}
+const nextLine=x=>x?`<p class="then">Next: <b>${x}</b></p>`:'',waitLine=x=>`<p class="then">${x}</p>`;
 
 /* ---------- Choose Your Game, and the Coruscant Shift settings ---------- */
 function chooseV(){
@@ -83,46 +85,46 @@ function shiftV(seat){
  if(ph==='over')return overV(seat);
  const wait=SE.live(g).filter(i=>!g.ps[i].ready), pane=(side,mid,foot,cls)=>`<div class="pane sh ${cardSet()}">${shHead(seat,side)}<div class="grow ${cls==null?'ctr':cls}">${mid}</div>${foot||''}</div>`;
  const dealer=obTop('Dealer',seat===g.dealer?'You':name(g.dealer),col(g.dealer),ph==='deal'?'Dealing':'Rolls the dice');
- if(q.out)return pane(dealer,`${targetLine()}<p class="muted">You’re out of chips, so you sit out the rest of this game.</p>`);
+ if(q.out)return pane(g.target?targetBox():dealer,`<p class="muted">You’re out of chips, so you sit out the rest of this game.</p>`);
  if(ph==='deal')return pane(dealer,'<p class="muted">Your cards are being dealt.</p>')+shiftDealV(seat);
  if(ph==='roll')return pane(dealer,seat===g.dealer?'<p class="say">Roll for the target</p><p class="muted">The gold die is the number to aim for. The silver die is the shape that breaks a tie.</p>':`<p class="say">${name(g.dealer)} rolls next</p><p class="muted">Look at your five cards, but keep them hidden.</p>`,
   seat===g.dealer?'<button class="btn primary" data-a="sh-dice">Roll the Dice</button>':'');
- if(q.fold)return pane(obTop('Your Hand','Folded','var(--mute)','Next deal soon'),`${targetLine()}<p class="say">You folded</p><p class="muted">Put all your cards on the discard pile.</p>`);
- const t=g.target;
+ if(q.fold)return pane(targetBox(),`<p class="say">You folded</p><p class="muted">Put all your cards on the discard pile.</p>${waitLine('Next deal soon')}`);
+ const t=g.target,tb=targetBox();
  if(ph==='select'){
   const roll=tumbling(seat);
   if(roll||ui[seat].saw!==`${g.no}.${g.round}`){
    const v=roll?sgn(SE.GOLD[rnd(6)]):sgn(t.v),s=roll?SE.SUITS[rnd(3)]:t.suit;
    return pane(dealer,`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':`${Suits(t.suit)} break a tie. Look at your five cards.`}</p>`,
     `<button class="btn primary" data-a="sh-saw" ${roll?'disabled':''}>Choose My Cards</button>`)}
-  if(q.ready)return pane(obTop('Your Hand',`Keeping ${q.keep}`,'var(--good)',waitFor(wait)),`${targetLine()}<p class="say">Locked in: Keeping ${q.keep}</p><p class="muted">${SE.drawn(q)?`You draw ${plural(SE.drawn(q),'card')} in the Sabacc Shift.`:'You keep all five, so you draw no cards.'}</p>`,'<button class="btn ghost" data-a="sh-change">Change</button>');
+  if(q.ready)return pane(tb,`<p class="say">Locked in: Keeping ${q.keep}</p><p class="muted">${SE.drawn(q)?`You draw ${plural(SE.drawn(q),'card')} in the Sabacc Shift.`:'You keep all five, so you draw no cards.'}</p>${waitLine(waitFor(wait))}`,'<button class="btn ghost" data-a="sh-change">Change</button>');
   const n=picked(seat,null);
-  return pane(obTop('Your Hand','Choosing','',on?'Next: Bet or Fold':'Next: Stay or Fold'),`${targetLine()}<p class="say">How many cards are you keeping?</p>${numKeys(upTo(SE.HAND),n)}<p class="hint">Put them face down. Once kept, a card can’t go back.</p>`,
+  return pane(tb,`<p class="say">How many cards are you keeping?</p>${numKeys(upTo(SE.HAND),n)}<p class="hint">Put them face down. Once kept, a card can’t go back.</p>${nextLine(on?'Bet or Fold':'Stay or Fold')}`,
    `<button class="btn primary" data-a="sh-keep" ${n==null?'disabled':''}>${n==null?'Pick a Number':n===SE.HAND?'Keep All 5':`Keep ${n}, Draw ${SE.HAND-n}`}</button>`,'');
  }
  if(ph==='bet1'||ph==='bet2'){
   const left=g.order.slice(g.pos+1).filter(i=>!g.ps[i].fold),after=ph==='bet1'?'Sabacc Shift':on?'Reveal':'Improve';
-  const side=obTop('Now Playing',act===seat?'You':name(act),col(act),`Next: ${left.length?(left[0]===seat?'You':name(left[0])):after}`);
+  const nxt=nextLine(left.length?(left[0]===seat?'Your turn':name(left[0])):after);
   const kept=ph==='bet1'?`You kept ${plural(q.keep,'card')}.`:on?`You have ${plural(SE.held(q),'card')}.`:`You drew ${plural(SE.drawn(q),'new card')}.`;
   if(act!==seat){const done=g.order.indexOf(seat)<g.pos;
-   return pane(side,`${targetLine()}<p class="muted">${done?(on?'You’re in.':'You’re staying in.'):kept} ${name(act)} is choosing.</p>`)}
+   return pane(tb,`<p class="say">${name(act)} is choosing</p><p class="muted">${done?(on?'You’re in.':'You’re staying in.'):kept}</p>${nxt}`)}
   const btns=(a,l,small)=>`<div class="row acts"><button class="btn" data-a="sh-fold">Fold</button><button class="btn primary" data-a="sh-stay">${l}${small?` <small>${small}</small>`:''}</button></div>`;
-  if(!on)return pane(side,`${targetLine()}<p class="say">Stay in or fold?</p><p class="muted">${kept}${ph==='bet1'&&SE.drawn(q)?` Stay in to draw ${SE.drawn(q)} more.`:''}</p>`,btns('','Stay In'));
-  if(g.bet!=null)return pane(side,`${targetLine()}<p class="say">${g.bet?`Match ${plural(g.bet,'chip')} or fold?`:'Stay in or fold?'}</p><p class="muted">${g.bet?`${kept} Fold and you lose the chips you’ve already put in.`:'There are no chips left to bet with.'}</p>`,btns('',g.bet?`Match ${g.bet}`:'Stay In',g.bet?(g.bet===1?'chip':'chips'):''));
+  if(!on)return pane(tb,`<p class="say">Stay in or fold?</p><p class="muted">${kept}${ph==='bet1'&&SE.drawn(q)?` Stay in to draw ${SE.drawn(q)} more.`:''}</p>${nxt}`,btns('','Stay In'));
+  if(g.bet!=null)return pane(tb,`<p class="say">${g.bet?`Match ${plural(g.bet,'chip')} or fold?`:'Stay in or fold?'}</p><p class="muted">${g.bet?`${kept} Fold and you lose the chips you’ve already put in.`:'There are no chips left to bet with.'}</p>${nxt}`,btns('',g.bet?`Match ${g.bet}`:'Stay In',g.bet?(g.bet===1?'chip':'chips'):''));
   const cap=SE.betCap(g),n=Math.min(cap,picked(seat,1));
-  if(!cap)return pane(side,`${targetLine()}<p class="say">Stay in or fold?</p><p class="muted">Someone has no chips left, so there is no bet this time.</p>`,btns('','Stay In'));
-  return pane(side,`${targetLine()}<p class="say">Bet or fold?</p><div class="betbox"><button data-a="sh-n" data-n="${n-1}" aria-label="Bet less" ${n<=1?'disabled':''}>−</button><b>${n}</b><button data-a="sh-n" data-n="${n+1}" aria-label="Bet more" ${n>=cap?'disabled':''}>+</button></div>`,btns('',`Bet ${n}`,n===1?'chip':'chips'));
+  if(!cap)return pane(tb,`<p class="say">Stay in or fold?</p><p class="muted">Someone has no chips left, so there is no bet this time.</p>${nxt}`,btns('','Stay In'));
+  return pane(tb,`<p class="say">Bet or fold?</p><div class="betbox"><button data-a="sh-n" data-n="${n-1}" aria-label="Bet less" ${n<=1?'disabled':''}>−</button><b>${n}</b><button data-a="sh-n" data-n="${n+1}" aria-label="Bet more" ${n>=cap?'disabled':''}>+</button></div>${nxt}`,btns('',`Bet ${n}`,n===1?'chip':'chips'));
  }
  if(ph==='shift'){
   const n=SE.drawn(q);
-  if(q.ready)return pane(obTop('Sabacc Shift','Done','var(--good)',waitFor(wait)),`${targetLine()}<p class="say">${n?`You drew ${plural(n,'new card')}`:'You kept all five'}</p><p class="muted">Look, but keep them hidden. ${waitFor(wait)}</p>`);
-  return pane(obTop('Sabacc Shift',`Swap ${n}`,'var(--sand)',on?'Next: Improve':'Next: Stay or Fold'),`${targetLine()}<p class="say flash">Sabacc Shift!</p><p class="muted">Discard the ${plural(n,'card')} you didn’t keep, then draw <b>${n} new</b>.</p>`,`<button class="btn primary" data-a="sh-drawn">I’ve Drawn ${n}</button>`);
+  if(q.ready)return pane(tb,`<p class="say">${n?`You drew ${plural(n,'new card')}`:'You kept all five'}</p><p class="muted">Look, but keep them hidden. ${waitFor(wait)}</p>`);
+  return pane(tb,`<p class="say flash">Sabacc Shift!</p><p class="muted">Discard the ${plural(n,'card')} you didn’t keep, then draw <b>${n} new</b>.</p>${nextLine(on?'Improve':'Stay or Fold')}`,`<button class="btn primary" data-a="sh-drawn">I’ve Drawn ${n}</button>`);
  }
  if(ph==='improve'){
   const d=SE.drawn(q);
-  if(q.ready)return pane(obTop('Your Hand',plural(SE.held(q),'card'),'var(--good)',waitFor(wait)),`${targetLine()}<p class="say">Locked in: ${plural(SE.held(q),'card')}</p><p class="muted">${on?'Bet or fold comes next.':'The reveal comes next.'}</p>`,d?'<button class="btn ghost" data-a="sh-change">Change</button>':'');
+  if(q.ready)return pane(tb,`<p class="say">Locked in: ${plural(SE.held(q),'card')}</p><p class="muted">${on?'Bet or fold comes next.':'The reveal comes next.'}</p>${waitLine(waitFor(wait))}`,d?'<button class="btn ghost" data-a="sh-change">Change</button>':'');
   const n=picked(seat,null);
-  return pane(obTop('Improve',`Kept ${q.keep}`,'',on?'Next: Bet or Fold':'Next: Reveal'),`${targetLine()}<p class="say">How many new cards are you adding?</p>${numKeys(upTo(d),n,k=>!q.keep&&!k)}<p class="hint">${q.keep?'Add any that help, then discard the rest.':'You kept none, so add at least one. Discard the rest.'}</p>`,
+  return pane(tb,`<p class="say">How many new cards are you adding?</p>${numKeys(upTo(d),n,k=>!q.keep&&!k)}<p class="hint">${q.keep?'Add any that help, then discard the rest.':'You kept none, so add at least one. Discard the rest.'}</p>${nextLine(on?'Bet or Fold':'Reveal')}`,
    `<button class="btn primary" data-a="sh-add" ${n==null?'disabled':''}>${n==null?'Pick a Number':n?`Add ${n}, Discard ${d-n}`:'Add None'}</button>`,'');
  }
  if(ph==='reveal')return shiftRevealV(seat,wait);
@@ -141,7 +143,7 @@ function shiftDealV(seat){
 }
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n;
- const head=shHead(seat,`<span class="nw"><em>Target</em><span class="tline l">${goldDie(sgn(t.v))}${suitDie(t.suit)}</span></span>`);
+ const head=shHead(seat,targetBox());
  if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`off by ${off}`:'on target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
  /* one card at a time (AJ's choice, v0.4.6): its number, then the matching card from six. A zero needs one tap */
  const k=q.cards.length,free=v=>v?SE.SUITS.some(x=>SE.canAdd(q,v,x)||SE.canAdd(q,-v,x)):SE.canAdd(q,0),pk=full?null:picked(seat,null);
@@ -155,7 +157,7 @@ function shiftRevealV(seat,wait){
 }
 function shiftTieV(seat,pane){
  const g=st.game,t=g.target,q0=g.ps[g.tied[0]];
- return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} have ${plural(q0.suits,SE.SUIT_NAME[t.suit])} each, so each draws a card. The highest card wins. Draw again if they match.</p>`,
+ return pane(targetBox(),`<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} have ${plural(q0.suits,SE.SUIT_NAME[t.suit])} each, so each draws a card. The highest card wins. Draw again if they match.</p>`,
   highRow(seat));
 }
 const highRow=seat=>`<div class="row acts">${st.game.tied.map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`;

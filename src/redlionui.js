@@ -39,22 +39,22 @@ function lionV(seat){
   return pane(obTop('Next','Draw 1','',q.ready?waitFor(wait):`${LE.DRAWS} draws to go`),`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':q.ready?waitFor(wait):`${Suits(t.suit)} break a tie. The target stays the same all game.`}</p>`,
    `<button class="btn primary" data-a="rl-aimed" ${roll||q.ready?'disabled':''}>${q.ready?'Ready':'I’m Ready'}</button>`)}
  if(ph==='draw'){
-  const nx=g.order[g.pos+1],side=obTop('Now Playing',act===seat?'You':name(act),col(act),`Next: ${nx!=null?(nx===seat?'You':name(nx)):g.draw<LE.DRAWS?'Spike Dice':'Reveal'}`);
+  const nx=g.order[g.pos+1],nxt=nextLine(nx!=null?(nx===seat?'Your turn':name(nx)):g.draw<LE.DRAWS?'Spike Dice':'Reveal');
   if(act!==seat){const m=q.did[g.draw-1];
-   return pane(side,`${targetLine()}<p class="muted">${m?`${lionMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'} ${name(act)} is choosing.</p>`)}
+   return pane(targetBox(),`<p class="say">${name(act)} is choosing</p><p class="muted">${m?`${lionMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
   const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
-  return pane(side,`${targetLine()}<p class="say">Add, swap or stay?</p><p class="muted">${g.draw===LE.DRAWS?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>`,
+  return pane(targetBox(),`<p class="say">Add, swap or stay?</p><p class="muted">${g.draw===LE.DRAWS?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,
    `<div class="row acts rl3">${b('add','Add','Draw 1')}${b('swap','Swap','Bin 1, draw 1')}${b('stay','Stay','Keep all','primary')}</div>`);
  }
  if(ph==='spike'){
-  const roll=tumbling(seat),done=g.spike&&!roll,hit=done&&LE.matched(g),next=`Then: Draw ${g.draw+1}`;
-  if(!g.spike)return pane(obTop('Spike Dice',deals?'You roll':`${name(g.dealer)} rolls`,col(g.dealer),next),`${targetLine()}<p class="say">Will the dice match?</p><p class="muted">If they do, everyone bins their hand and is dealt the same number of new cards.</p>`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
+  const roll=tumbling(seat),done=g.spike&&!roll,hit=done&&LE.matched(g),nxt=nextLine(`Draw ${g.draw+1}`),lab='<p class="lab">Spike Dice</p>';
+  if(!g.spike)return pane(targetBox(),`${lab}<p class="say">${deals?'Will the dice match?':`${name(g.dealer)} rolls the dice`}</p><p class="muted">${deals?'If they do':'If they match'}, everyone bins their hand and is dealt the same number of new cards.</p>${nxt}`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
   const [a,b]=roll?[1+rnd(6),1+rnd(6)]:g.spike;
-  return pane(obTop('Spike Dice',roll?'Rolling':hit?'Match':'No Match',hit?'var(--sand)':done?'var(--good)':'',next),`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}<span class="stg">Target<span class="tline">${goldDie(sgn(t.v))}${suitDie(t.suit)}</span></span></div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Bin Your Hand!</p><p class="muted">Discard every card and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}`,
+  return pane(targetBox(),`${lab}<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}</div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Bin Your Hand!</p><p class="muted">Discard every card and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}${roll||hit||!deals?nxt:''}`,
    roll?'':hit?`<button class="btn primary" data-a="rl-go" ${q.ready?'disabled':''}>${q.ready?'Ready':'I’ve Got My New Cards'}</button>`:deals?`<button class="btn primary" data-a="rl-go">Start Draw ${g.draw+1}</button>`:'');
  }
  if(ph==='reveal')return shiftRevealV(seat,wait);
- if(ph==='tie')return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">Same ${SE.SUIT_NAME[t.suit]} count, same number of cards and the same card values, so each draws a card. The highest card wins. Draw again if they match.</p>`,highRow(seat));
+ if(ph==='tie')return pane(targetBox(),`<p class="say flash">Still a tie!</p><p class="muted">Same ${SE.SUIT_NAME[t.suit]} count, same number of cards and the same card values, so each draws a card. The highest card wins. Draw again if they match.</p>`,highRow(seat));
  return '';
 }
 const LION_HOW={suits:t=>`Most ${suitWord(t.suit,2)}.`,cards:()=>'Most cards.',high:()=>'Higher card.',draw:()=>'Won the card draw.'};

@@ -69,6 +69,7 @@ async def main():
                 await tap(d, "rl-spike"); await pg.evaluate("RedLionEngine.withRandom=window.__w;0")
                 await pg.wait_for_timeout(950)
                 hit = sp[r][0] == sp[r][1]
+                if k == 0: check(await pg.locator(S(0) + ".ob .tline .dd").count() == 2 and await pg.locator(S(0) + ".grow .dd").count() == 0, "the target is in the top-right box, away from the Spike dice")
                 if k == 0: await shot(f"12-spike-{'match' if hit else 'none'}"); check(await pg.is_disabled(S(d) + "[data-a=undo]"), "Spike dice can't be undone")
                 n = [q["keep"] for q in (await st())["game"]["ps"]]
                 if hit: await tap(o, "rl-go"); await tap(d, "rl-go")

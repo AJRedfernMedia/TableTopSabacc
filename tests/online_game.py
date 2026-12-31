@@ -45,7 +45,7 @@ async def main():
                 if i == 0: await shot(pg, "1-profile")
                 await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(300)
             # host creates
-            await host.click("[data-a=go-host]"); await shot(host, "2-host")
+            await host.click("[data-a=go-host]"); await host.click("[data-a=game-ok]"); await shot(host, "2-host")
             await host.click("[data-a=host-go]"); await host.wait_for_selector(".lobby")
             code = (await netv(host))["session"]["code"]; sid = (await netv(host))["session"]["id"]
             print("code", code)

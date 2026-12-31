@@ -64,8 +64,8 @@ function award(s,w,how){
 function reduce(s0,a){
  const s=clone(s0),g=s&&s.game;
  if(a.type==='START'){
-  const n={v:3,variant:'redlion',version:VERSION,mode:'duo',screen:'game',settings:clone(a.settings),
-   players:a.players.map(p=>({name:p.name,pid:null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
+  const n={v:3,variant:'redlion',version:VERSION,mode:a.mode||'duo',screen:'game',settings:clone(a.settings),
+   players:a.players.map(p=>({name:p.name,pid:p.pid||null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
   newGame(n);return n}
  if(!s)return s0;
  if(a.type==='END_NIGHT'){
@@ -108,7 +108,11 @@ function withRandom(s,a,rnd){
 }
 /* undo never takes back dice, so neither the target nor the Spike dice can be rolled again */
 function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
-const api={VERSION,DEAL,DRAWS,MOVES,live,actor,matched,values,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1000,buyIn:100,colours:'gold'}};
+/* what one phone may see online: the number of cards in every hand is public, but cards stay hidden until everyone locks in */
+function viewFor(s,seats){
+ const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});
+ return v}
+const api={VERSION,DEAL,DRAWS,MOVES,live,actor,matched,values,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1000,buyIn:100,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RedLionEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

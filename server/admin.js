@@ -37,8 +37,9 @@ function createAdmin(store,E,core){
   const ps=s.members.filter(m=>m.role==='player'),tb=s.members.filter(m=>m.role==='table');
   let where=s.status==='lobby'?'In the lobby':s.status==='ended'?'Ended':'Playing';
   if(st&&st.screen==='final')where='Night over';
+  else if(g&&st.variant)where=`Game ${g.no}${st.variant==='shift'?` · Deal ${g.round}`:g.draw?` · Draw ${g.draw}`:''} · ${({coin:'spin for dealer',deal:'dealing',roll:'rolling for the target',aim:'target rolled',select:'choosing cards',bet1:'first choice',shift:'Sabacc Shift',improve:'improving',bet2:'second choice',draw:st.variant==='shift'?'card draw':'drawing',spike:'Spike dice',tie:'card draw',reveal:'revealing',result:'results',over:'game over'})[g.phase]||g.phase}`;
   else if(g)where=`Game ${g.no} · Round ${g.round} · ${({pick:'choosing tokens',coin:'spin to start',deal:'dealing',play:`turn ${g.turn}/3`,preveal:'ready to reveal',reveal:g.results?'results':'revealing',over:'game over'})[g.phase]||g.phase}`;
-  return {id:s.id,code:s.code,status:s.status,where,created:s.created_at,updated:s.updated_at,hostPid:s.host||null,
+  return {id:s.id,code:s.code,status:s.status,game:N.gameOf(s),where,created:s.created_at,updated:s.updated_at,hostPid:s.host||null,
    host:s.host?(s.members.find(m=>m.pid===s.host)||{name:names[s.host]||'Unknown'}).name:'Nobody',
    players:ps.map(m=>({pid:m.pid,name:m.name,colour:m.colour,credits:st?((st.players.find(x=>x.pid===m.pid)||{}).credits??null):null})),
    tables:tb.map(m=>({pid:m.pid,name:m.name})),pot:g?g.pot:null,canEndNight:!!(st&&st.screen!=='final')};
@@ -46,6 +47,7 @@ function createAdmin(store,E,core){
  /* what a night added to each player's stats: nights, games, rounds and credits */
  function nightStats(n){
   const out={};
+  if(N.gameOf(n)!=='kessel')return out;   /* Shift nights never counted towards the profile totals */
   (n.players||[]).forEach((p,i)=>{if(!p.pid)return;
    const d={nights:1,nights_won:n.winner===i?1:0,credits_net:p.net||0,games:p.played||0,games_won:p.wins||0,rounds:0,rounds_won:0};
    (n.games||[]).forEach(g=>(g.history||[]).forEach(r=>(r.rows||[]).forEach(x=>{if(x.i===i){d.rounds++;if(x.win)d.rounds_won++}})));
@@ -109,7 +111,7 @@ function createAdmin(store,E,core){
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
     moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p)},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
-    nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id)};
+    nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id)}};
   },
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the invite code and lasts SETUP_DAYS */
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8), setUp=isSetUp(p), minutes=setUp?60:SETUP_DAYS*24*60;
@@ -360,7 +362,7 @@ function createAdmin(store,E,core){
    /* text: one line for pages from before v0.2.79, which show only this */
    const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
    ann.text=str([ann.title,ann.date?longDay(ann.date):''].filter(Boolean).join(': ')||ann.notes,240);
-   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw)}};
+   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw),shiftRaise:req.play&&'shiftRaise' in req.play?!!req.play.shiftRaise:(await core.site()).play.shiftRaise}};   /* an admin page from before v0.4.10 leaves the betting rule as it is */
    if(next.announcement.on&&!next.announcement.title&&!next.announcement.notes)fail('Give the announcement a title, or switch it off.');
    for(const k in next)await store.setSetting(k,next[k]);
    await logIt(admin,'Changed site settings',next);

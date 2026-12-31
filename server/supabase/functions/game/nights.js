@@ -18,19 +18,21 @@ function nightRecord(kind,ref,s,pids,startedAt,endedAt){
   winner:lead.length===1?lead[0]:null,note:s.ended||null,pids:players.map(p=>p.pid).filter(Boolean)};
 }
 
+/* which game a night was: only Kessel nights (no game in their settings) count in the Kessel stats */
+const gameOf=n=>(n&&n.settings&&n.settings.game)||'kessel';
 const placeOf=(n,i)=>1+n.players.filter(p=>p.credits>n.players[i].credits).length;
 
 /* one line in a list of nights, seen by player `pid` (or by the admin, with no pid) */
 function summary(n,pid){
  const me=pid?n.players.findIndex(p=>p.pid===pid):-1;
- return {id:n.id,kind:n.kind,started:n.started_at,ended:n.ended_at,games:(n.games||[]).length,winner:n.winner,me,
+ return {id:n.id,kind:n.kind,game:gameOf(n),started:n.started_at,ended:n.ended_at,games:(n.games||[]).length,winner:n.winner,me,
   place:me<0?null:placeOf(n,me),net:me<0?null:n.players[me].net,
   players:n.players.map(p=>({name:p.name,colour:p.colour,avatar:p.avatar,credits:p.credits,net:p.net,wins:p.wins}))};
 }
 
 /* stats worked out from a player's nights */
 function insights(nights,pid){
- const mine=nights.map(n=>({n,i:n.players.findIndex(p=>p.pid===pid)})).filter(x=>x.i>=0);
+ const mine=nights.filter(n=>gameOf(n)==='kessel').map(n=>({n,i:n.players.findIndex(p=>p.pid===pid)})).filter(x=>x.i>=0);
  const out={nights:mine.length,nightsWon:0,best:null,worst:null,averageNet:0,tokensPlayed:0,favouriteToken:null,favouriteCount:0,
   sabaccs:0,pureSabaccs:0,handsRevealed:0,biggestPotWon:0,bestStreak:0};
  if(!mine.length)return out;
@@ -107,7 +109,43 @@ function more(mine){
  return {streaks,hands,bestHand:best&&{hand:best.t,date:best.date,id:best.id},bestByNight:byNight.reverse().slice(0,12).map(({r,...x})=>x),cards,rivals:rv};
 }
 
-const api={nightRecord,summary,insights,placeOf,handType};
+/* v0.4.10: the same idea for Coruscant Shift and Red Lion Shift, always kept apart from the Kessel numbers.
+   In Red Lion Shift one game is one deal, so its deals are not counted separately. */
+function shiftInsights(nights,game,pid){
+ const mine=nights.filter(n=>gameOf(n)===game).map(n=>({n,i:n.players.findIndex(p=>p.pid===pid)})).filter(x=>x.i>=0)
+  .sort((a,b)=>Date.parse(a.n.ended_at)-Date.parse(b.n.ended_at));
+ const out={nights:mine.length,nightsWon:0,creditsNet:0,averageNet:0,best:null,games:0,gamesWon:0,deals:0,dealsWon:0,onTarget:0,revealed:0,averageOff:null,folds:0,matches:0,biggestPotWon:0,
+  streaks:{deals:runs(),games:runs(),nights:runs()},how:{},targets:[],rivals:[]};
+ const tg={},rivals={};let offs=0;
+ mine.forEach(({n,i})=>{
+  const net=n.players[i].net,others=n.players.map((p,j)=>j).filter(j=>j!==i),t=Date.parse(n.ended_at)||0;
+  const rival=j=>{const p=n.players[j],k=p.pid||('name:'+(p.name||'').toLowerCase()),r=rivals[k]||(rivals[k]={name:p.name,colour:p.colour,avatar:p.avatar||null,linked:!!p.pid,met:0,last:0,games:{w:0,l:0},nights:{w:0,l:0}});
+   if(t>=r.last){r.last=t;r.name=p.name;r.colour=p.colour;r.avatar=p.avatar||null}return r};
+  out.creditsNet+=net;if(n.winner===i)out.nightsWon++;step(out.streaks.nights,n.winner===i);
+  if(!out.best||net>out.best.net)out.best={id:n.id,net,date:n.ended_at};
+  others.forEach(j=>{const r=rival(j);r.met++;if(n.players[i].credits>n.players[j].credits)r.nights.w++;else if(n.players[i].credits<n.players[j].credits)r.nights.l++});
+  (n.games||[]).forEach(g=>{
+   const sat=g.sat||[];if(sat[i])return;
+   const w=g.winners||[],won=w.includes(i);out.games++;if(won){out.gamesWon++;out.biggestPotWon=Math.max(out.biggestPotWon,Math.floor(g.pot/w.length))}
+   step(out.streaks.games,won);out.matches+=g.matches||0;
+   others.forEach(j=>{if(sat[j])return;const r=rival(j);if(won&&!w.includes(j))r.games.w++;else if(w.includes(j)&&!won)r.games.l++});
+   (g.history||[]).forEach(d=>{
+    const me=(d.rows||[]).find(x=>x.i===i);if(!me)return;
+    out.deals++;step(out.streaks.deals,!!me.win);if(me.fold)out.folds++;
+    if(me.win){out.dealsWon++;out.how[d.how]=(out.how[d.how]||0)+1}
+    if(me.off!=null){out.revealed++;offs+=me.off;if(!me.off)out.onTarget++}
+    const v=d.target&&d.target.v;if(v!=null){const x=tg[v]||(tg[v]={v,played:0,won:0});x.played++;if(me.win)x.won++}
+   });
+  });
+ });
+ if(mine.length)out.averageNet=Math.round(out.creditsNet/mine.length);
+ if(out.revealed)out.averageOff=Math.round(10*offs/out.revealed)/10;
+ out.targets=Object.values(tg).sort((a,b)=>b.v-a.v);
+ out.rivals=Object.values(rivals).sort((a,b)=>b.met-a.met||b.last-a.last).slice(0,30).map(({last,...r})=>r);
+ return out;
+}
+
+const api={nightRecord,summary,insights,shiftInsights,gameOf,placeOf,handType};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccNights=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -141,17 +141,21 @@ const timeOf=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:
 const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const kindName=k=>k==='online'?'Online':'Table Top';
+const GAME_NAMES={kessel:'Kessel Sabacc',shift:'Coruscant Shift',redlion:'Red Lion Shift'},gameTag=g=>GAME_NAMES[g||'kessel']||g;
+const sgn=n=>n>0?'+'+n:n<0?'−'+-n:'0',SHAPE={c:['circle','●'],t:['triangle','▲'],s:['square','■']},raiseName=s=>s.raise?'One Raise':'Match or Fold';
+/* a Coruscant Shift or Red Lion Shift deal: the target, then each player's cards and total */
+const shDeal=(r,lion,nm)=>`<div class="rnd"><h4>${lion?'':`Deal ${r.round}: `}Target ${sgn(r.target.v)}, ${SHAPE[r.target.suit][0]}s</h4>${r.rows.slice().sort((a,b)=>b.win-a.win).map(x=>`<div class="small ${x.win?'w':''}">${nm(x.i)}: ${x.fold?'Folded':x.total==null?'Everyone else folded':`${x.cards.map(c=>c.v?sgn(c.v)+SHAPE[c.s][1]:'0').join('  ')} = <b>${sgn(x.total)}</b>, ${x.off?`off by ${x.off}`:'on target'}`}${x.win?' · Won':''}</div>`).join('')}</div>`;
 /* one night from the Nights History, in full */
 function nightCard(n,back){
  const P=i=>n.players[i]||{name:'?',colour:'#fff'}, nm=i=>`<b style="color:${esc(P(i).colour)}">${esc(P(i).name)}</b>`, st=n.settings||{};
  const order=n.players.map((p,i)=>i).sort((a,b)=>n.players[b].credits-n.players[a].credits);
  const stand=`<table>${order.map(i=>{const p=n.players[i];return `<tr><td class="muted">${ordinal(1+n.players.filter(q=>q.credits>p.credits).length)}</td><td>${nm(i)}${n.winner===i?' <span class="pill live">Won the night</span>':''}</td><td class="num">${plural(p.wins||0,'game')} won</td><td class="num">${fmt(p.credits)} cr</td><td class="num">${signed(p.net)}</td></tr>`}).join('')}</table>`;
  const games=(n.games||[]).map(g=>`<details class="gcard"><summary><b>Game ${g.no}</b> <span class="muted small">Won by ${(g.winners||[]).map(nm).join(' and ')||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
-  ${(g.history||[]).map(r=>`<div class="rnd"><h4>Round ${r.round}</h4>${(r.tokens||[]).map(t=>`<div class="small">${nm(t.by)} played ${esc(TOKEN_NAMES[t.token]||t.token)}${t.target!=null?` on ${nm(t.target)}`:''}</div>`).join('')}
+  ${(g.history||[]).map(r=>st.game?shDeal(r,st.game==='redlion',nm):`<div class="rnd"><h4>Round ${r.round}</h4>${(r.tokens||[]).map(t=>`<div class="small">${nm(t.by)} played ${esc(TOKEN_NAMES[t.token]||t.token)}${t.target!=null?` on ${nm(t.target)}`:''}</div>`).join('')}
    <table>${(r.rows||[]).map(x=>`<tr><td>${nm(x.i)}</td><td>${esc(x.label||'')}</td><td class="small ${x.win?'pos':'muted'}">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`}</td><td class="num small muted">${plural(x.chips,'chip')} left</td></tr>`).join('')}</table></div>`).join('')||'<p class="muted small">Round details weren’t kept for this game.</p>'}
   ${g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:''}</details>`).join('');
  return `<div class="card stack"><div class="row"><h2>${esc(dayOf(n.ended_at))}</h2><button class="btn sm" data-a="${back?'g-night-x':'p-night-x'}" style="margin-left:auto">${back||'Back to Player'}</button></div>
-  <p class="muted small" style="margin:0">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')} · Starting credits ${fmt(st.startCredits)}, buy-in ${fmt(st.buyIn)}, ${plural(st.chips||0,'chip')}, ${plural(st.tokens||0,'Shift Card')} each</p>
+  <p class="muted small" style="margin:0">${gameTag(st.game)} · ${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')} · Starting credits ${fmt(st.startCredits)}, buy-in ${fmt(st.buyIn)}${st.game==='shift'?`, ${plural(st.deals,'deal')} each, ${st.betting?`Betting On (${raiseName(st)}), ${plural(st.chips,'chip')}`:'Betting Off'}`:st.game?'':`, ${plural(st.chips||0,'chip')}, ${plural(st.tokens||0,'Shift Card')} each`}</p>
   ${n.note?`<p class="muted small" style="margin:0">${esc(n.note)}</p>`:''}
   <h3>Final Standings</h3>${stand}<h3>Games</h3>${games||'<p class="muted" style="margin:0">No games were finished this night.</p>'}
   <div class="acts"><button class="btn danger" data-a="n-delete">Delete Night</button></div></div>`;
@@ -174,8 +178,9 @@ function deepStats(d){
   <table><tr><th></th><th class="num">Games Won</th><th class="num">Nights Won</th></tr>
   <tr><td>Table Top</td><td class="num">${s.ttGamesWon||0}/${s.ttGames||0}</td><td class="num">${s.ttNightsWon||0}/${s.ttNights||0}</td></tr>
   <tr><td>Online</td><td class="num">${on.won}/${on.games}</td><td class="num">${on.nw}/${on.nights}</td></tr></table>
-  <p class="muted small" style="margin:0">Win rates and totals cover every game. The figures from nights only count nights that were ended, from v0.2.9 onwards.</p>
-  <h3>Nights History</h3>${(d.nights||[]).length?`<table>${d.nights.map(n=>`<tr class="click" data-a="p-night" data-id="${esc(n.id)}"><td><b>${esc(dayOf(n.ended))}</b><div class="muted small">${kindName(n.kind)} · ${plural(n.games,'game')}</div></td><td class="small">${n.players.map(p=>`<span style="color:${esc(p.colour)}">${esc(p.name)}</span>`).join(', ')}</td><td class="num">${n.winner!=null&&n.winner===n.me?'<span class="pill live">Won</span>':n.place?ordinal(n.place):''}</td><td class="num">${n.net!=null?signed(n.net):''}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No finished nights yet.</p>'}`;
+  <p class="muted small" style="margin:0">Win rates and totals above cover Kessel Sabacc only. The figures from nights only count nights that were ended, from v0.2.9 onwards.</p>
+  ${['shift','redlion'].map(k=>{const x=(d.others||{})[k];return x&&x.nights?`<h3>${gameTag(k)}</h3><div class="dbox">${kv('Nights Won',`${x.nightsWon}/${x.nights}`)}${kv('Games Won',`${x.gamesWon}/${x.games}`)}${k==='shift'?kv('Deals Won',`${x.dealsWon}/${x.deals}`):''}${kv('On Target',`${x.onTarget} of ${plural(x.revealed,'hand')}`)}${kv('Credits Overall',signed(x.creditsNet))}</div>`:''}).join('')}
+  <h3>Nights History</h3>${(d.nights||[]).length?`<table>${d.nights.map(n=>`<tr class="click" data-a="p-night" data-id="${esc(n.id)}"><td><b>${esc(dayOf(n.ended))}</b><div class="muted small">${n.game&&n.game!=='kessel'?gameTag(n.game)+' · ':''}${kindName(n.kind)} · ${plural(n.games,'game')}</div></td><td class="small">${n.players.map(p=>`<span style="color:${esc(p.colour)}">${esc(p.name)}</span>`).join(', ')}</td><td class="num">${n.winner!=null&&n.winner===n.me?'<span class="pill live">Won</span>':n.place?ordinal(n.place):''}</td><td class="num">${n.net!=null?signed(n.net):''}</td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">No finished nights yet.</p>'}`;
 }
 const when=t=>{if(!t)return 'Never';const d=new Date(t),s=(Date.now()-d)/1000;
  if(s<90)return 'Just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<7*86400){const d=Math.round(s/86400);return d+(d===1?' day ago':' days ago')};
@@ -353,12 +358,12 @@ function newPlayerV(){const n=S.newp;
   <div class="row"><button class="btn" type="button" data-a="np-x">Cancel</button><button class="btn primary" type="submit" style="margin-left:auto">Create and Get Code</button></div></form>`}
 function nightsListV(){const list=S.data.nights;
  if(S.gnight)return nightCard(S.gnight,'Back to Finished Nights');
- const rows=list?list.map(n=>`<div class="card stack click" data-a="g-night" data-id="${esc(n.id)}" style="gap:6px;cursor:pointer"><div class="row"><h3>${esc(dayOf(n.ended))}</h3><span class="pill ${n.kind==='online'?'live':'lobby'}">${kindName(n.kind)}</span><span class="muted small" style="margin-left:auto">${plural(n.games,'game')} · ${esc(when(n.ended))}</span></div>
+ const rows=list?list.map(n=>`<div class="card stack click" data-a="g-night" data-id="${esc(n.id)}" style="gap:6px;cursor:pointer"><div class="row"><h3>${esc(dayOf(n.ended))}</h3><span class="pill ${n.kind==='online'?'live':'lobby'}">${kindName(n.kind)}</span><span class="muted small" style="margin-left:auto">${gameTag(n.game)} · ${plural(n.games,'game')} · ${esc(when(n.ended))}</span></div>
   <div class="small">${n.players.map((p,i)=>`<span style="margin-right:14px"><b style="color:${esc(p.colour)}">${esc(p.name)}</b> <span class="muted">${fmt(p.credits)} cr</span>${n.winner===i?' <span class="pill live">Won</span>':''}</span>`).join('')}</div>
   ${n.note?`<p class="muted small" style="margin:0">${esc(n.note)}</p>`:''}</div>`).join(''):'';
  return list?(rows||'<p class="muted">No finished nights yet.</p>'):'<p class="muted">Loading…</p>'}
 function gamesV(){const list=S.data.games;
- const g=list?list.map(x=>`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${esc(x.where)}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated))}</span></div>
+ const g=list?list.map(x=>`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${gameTag(x.game)} · ${esc(x.where)}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated))}</span></div>
   <div class="small">${x.players.map(p=>`<span style="margin-right:14px"><span class="dot ${p.online?'on':''}"></span><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.credits!=null?` <span class="muted">${fmt(p.credits)} cr</span>`:''}${x.status!=='ended'?`${p.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${p.pid}">Make Host</button>`}${x.status==='lobby'?` <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${p.pid}" data-n="${esc(p.name)}">Remove</button>`:''}`:''}</span>`).join('')}
   ${x.tables.map(t=>`<span style="margin-right:14px"><span class="dot ${t.online?'on':''}"></span>${esc(t.name)}${x.status!=='ended'?`${t.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${t.pid}">Make Host</button>`} <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${t.pid}" data-n="${esc(t.name)}">Remove</button>`:''}</span>`).join('')}</div>
   <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span><span style="margin-left:auto;display:flex;gap:6px">${x.canEndNight?`<button class="btn sm" data-a="g-endnight" data-id="${x.id}" data-code="${esc(x.code)}">End Night</button>`:''}${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}">Close Room</button>`:''}</span></div></div>`).join(''):'';
@@ -394,6 +399,9 @@ ${annFields(a)}</div>
   <div class="set4">${num('startCredits','Starting Credits',100,100000,50)}${num('buyIn','Buy-In per Game',25,10000,25)}${num('chips','Chips per Game',1,20,1)}${num('tokens','Shift Cards Each',1,6,1)}</div></div>
  <div class="card stack"><h2>Playing for Offline Players</h2><p class="muted" style="margin:0">When a player’s phone is offline, the host or Table Screen can play for them. Stand is always allowed. Shift Cards never are.</p>
   <label class="tog"><input type="checkbox" name="proxyDraw" ${s.play&&s.play.proxyDraw?'checked':''}>Also allow Draw for an offline player</label></div>
+ <div class="card stack"><h2>Coruscant Shift Betting</h2><p class="muted" style="margin:0">How betting works after the first player bets. This applies to new games only, online and on Table Top. A game already under way keeps the rule it started with.</p>
+  <label class="tog"><input type="radio" name="shiftRaise" value="0" ${s.play&&s.play.shiftRaise?'':'checked'}><span><b>Match or Fold.</b><br><span class="muted small">Everyone else matches the bet or folds. Nobody can raise.</span></span></label>
+  <label class="tog"><input type="radio" name="shiftRaise" value="1" ${s.play&&s.play.shiftRaise?'checked':''}><span><b>One Raise.</b><br><span class="muted small">One player can raise the bet by 1 to 3 chips, once in each betting step. Everyone still in then matches it or folds.</span></span></label></div>
  <div class="row"><button class="btn primary" type="submit">Save Settings</button></div></form>`}
 function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
  const nClear=Object.values(c).filter(v=>v==='clear').length, nRemove=Object.values(c).filter(v=>v==='remove').length;
@@ -451,7 +459,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.9';   /* tools/build.py writes the app version here */
+const VERSION='0.4.10';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -501,7 +509,7 @@ app.addEventListener('submit',async e=>{
    S.data.settings=await call('settings.save',{announcement:annOf(fd),online:c.online,defaults:c.defaults,play:c.play});flash('Announcement saved.');render()}
   if(kind==='settings'){const n=k=>Number(fd.get(k));
    S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},
-    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw')}});flash('Settings saved.');render()}
+    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1'}});flash('Settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;
 });

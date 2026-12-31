@@ -664,9 +664,13 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
-.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
+.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.solo .tn .nwr{font-size:.9em}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
 .spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
 .row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}
+.lbs{font:600 14px Barlow,sans-serif;color:var(--mute);letter-spacing:0;text-transform:none}.potbar{color:var(--mute);gap:16px!important;margin-top:6px!important}.potbar b{color:var(--ink)}
+.sctk .scp,.scr>.scp{align-items:baseline}.dmark{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:4px;background:var(--oc);color:#151208;font:800 10px/1 var(--disp);vertical-align:1px}
+.stats.in>div{background:#ffffff0a}.hbar.how{grid-template-columns:150px 1fr 26px}.tgrow{display:grid;grid-template-columns:36px 1fr 44px 40px;align-items:center;gap:9px}.tgrow .dd{width:36px;border-radius:8px;font-size:15px;box-shadow:none}.tgb{height:12px;border-radius:6px;background:#ffffff14;overflow:hidden}.tgb i{display:block;height:100%;width:var(--w);background:var(--teal)}.tgrow b{font:700 15px var(--disp);text-align:right}.tgrow small{color:var(--mute);text-align:right}
+.nhc{display:flex;gap:3px;justify-content:flex-end}.nhc .shc{width:22px;height:30px;font-size:11.5px;gap:2px}.tcentre .r3,.tbc .r3{width:100%;text-align:left}.tcentre .bigdice .dd,.tbc .bigdice .dd{width:52px}
 .fan.f2 i:nth-child(1){transform:rotate(-9deg)}.fan.f2 i:nth-child(2){transform:rotate(9deg)}.credit{margin-top:14px;line-height:1.45}.credit a{color:var(--teal)}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 </style>
@@ -688,7 +692,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.9
+   Sabacc Datapad v0.4.10
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -705,7 +709,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.9', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.10', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -783,17 +787,18 @@ function afterChange(prev,next){
  if(mode==='online')alerts(prev,next);
 }
 /* online taps that need no dice or deal: shown at once, then the server's answer replaces them */
-const INSTANT=new Set(['PICK','UNREADY','HAND','CARDS','UNCARDS','DIE','UNLOCK']);
+const INSTANT=new Set(['PICK','UNREADY','HAND','CARDS','UNCARDS','DIE','UNLOCK','CARD','UNCARD']);
+const rulesOf=s=>isShift(s)?ENGINES[s.variant].reduce:reduce;
 function dispatch(a){
  if(mode==='online'){
-  if(INSTANT.has(a.type)&&st){let n=st;try{n=reduce(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
+  if(INSTANT.has(a.type)&&st){let n=st;try{n=rulesOf(st)(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
   sendAct(a);return true}
  const sh=ENGINES[a.type==='START'?a.variant:st&&st.variant],prev=st,ra=sh?sh.withRandom(st,a,rnd):withRandom(st,a),n=(sh?sh.reduce:reduce)(st,ra); if(n===st)return false;
  past.push(st); if(past.length>60)past.shift();
- st=n; if(!sh)ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
+ st=n; ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
 }
 const rolled=()=>(isShift(st)?ENGINES[st.variant].undoesRoll:undoesRoll)(past[past.length-1],st);
-function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(rolled()){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); if(!isShift(st))ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
+function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(rolled()){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
 const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0&&!rolled();
 const TOAST_MS=3000,FX_MS=5000,fxTimers=[];
 function showToast(e){ui.forEach((u,i)=>{u.toast=e;clearTimeout(toastTimers[i]);toastTimers[i]=setTimeout(()=>{u.toast=null;render()},TOAST_MS)})}
@@ -949,7 +954,7 @@ function titleV(){
  </div></div>`;
 }
 function namesV(seat){
- const shift=draft.variant!=='kessel',ol=ONLINE_OK&&!shift, S=tt.set, s1=S.seats[1], k=S.link;
+ const shift=draft.variant!=='kessel',ol=ONLINE_OK&&gameOK(draft.variant), S=tt.set, s1=S.seats[1], k=S.link;
  if(seat===1){   /* Player 2's half: shows their link code to scan, or who they are once set */
   let body;
   if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
@@ -1187,7 +1192,8 @@ function seatHTML(seat){
  else{const p=st.game.phase;h=p==='pick'?pickV(seat):p==='coin'?coinV(seat):p==='play'||p==='deal'?playV(seat)+(p==='deal'?dealV(seat):''):p==='preveal'?prevealV(seat):p==='reveal'?revealV(seat):overV(seat)}
  const sp=st.screen==='game'&&st.game.phase==='reveal'&&st.game.results&&ui[seat].splash?splashV(seat):isShift(st)&&st.game&&st.game.phase==='result'&&ui[seat].splash?shiftSplashV(seat):'';
  const inHd=st.screen==='game'&&(isShift(st)||['coin','deal','play','preveal','reveal','over'].includes(st.game.phase));
- if(layout==='solo'&&st.screen==='game'&&st.game.phase!=='over'){const fx=['play','deal'].includes(st.game.phase)&&fxChips(st.game.fx);h=h.replace('</header>','</header>'+stripV(seat)+(fx?`<div class="bar fxtop">${fx}</div>`:''))}
+ if(layout==='solo'&&isShift(st)&&st.game&&st.game.phase!=='over'){if(st.game.phase!=='result')h=h.replace('</header>','</header>'+shStrip(seat))}
+ else if(layout==='solo'&&st.screen==='game'&&st.game.phase!=='over'){const fx=['play','deal'].includes(st.game.phase)&&fxChips(st.game.fx);h=h.replace('</header>','</header>'+stripV(seat)+(fx?`<div class="bar fxtop">${fx}</div>`:''))}
  return h+(inHd?'':tools(seat))+overlays(seat)+toastV(seat)+fxPopV(seat)+sp;
 }
 function splashV(seat){
@@ -1262,6 +1268,7 @@ function render(){
 
 /*SHIFTUI*/
 /*REDLIONUI*/
+/*SHIFTNET*/
 
 /* ---------- Night Recap: a picture of the night to share ----------
    Drawn on a canvas (1080 x 1350, the shape social apps show in full), then shared through the
@@ -1347,7 +1354,7 @@ function ask(seat,title,text,ok,fn){ui[seat].menu=false;ui[seat].confirm={title,
 function handle(el,seat){
  const a=el.dataset.a,u=ui[seat];
  switch(a){
- case 'play':if(view==='title'){leaveOnline(false);draft.variant='kessel'}ttFresh();view='choose';break;
+ case 'play':if(view==='title'){leaveOnline(false);draft.variant='kessel'}draft.host=false;ttFresh();view='choose';break;
  case 'sh-back':view='shiftset';break;
  case 'resume':leaveOnline(false);view='game';break;
  case 'title':view='title';ui.forEach(x=>x.menu=false);break;
@@ -1358,7 +1365,7 @@ function handle(el,seat){
  case 'step':draft.touched=true;stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
-  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:clone(draft[draft.variant])}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:Object.assign(clone(draft[draft.variant]),draft.variant==='shift'?{raise:raiseRule()}:{})}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a new night?','This replaces the night that is saved on this phone.','Start new night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -1405,7 +1412,7 @@ function handle(el,seat){
  case 'splash-x':u.splash=false;break;
  case 'fx':u.fxpop=el.dataset.k;u.toast=null;clearTimeout(fxTimers[seat]);fxTimers[seat]=setTimeout(()=>{ui[seat].fxpop=null;render()},FX_MS);break;
  case 'fx-x':u.fxpop=null;clearTimeout(fxTimers[seat]);break;
- default:{const h=shiftHandle(a,el,seat,u);if(h===false)return;if(h)break}
+ default:{let h=shiftHandle(a,el,seat,u);if(h==null)h=shiftNetHandle(a,el);if(h===false)return;if(h)break}
   if(onlineHandle(a,el,seat,u)===false)return;
  }
  render();

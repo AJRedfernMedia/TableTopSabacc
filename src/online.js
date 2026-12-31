@@ -7,7 +7,7 @@ const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('s
 const API=DEV||SUPA.url+'/functions/v1/game';
 const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
 const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
-const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -23,7 +23,7 @@ async function ensureTable(){if(net.table)return net.table;const r=await api('pr
 async function api(op,body={},as){
  const p=(as==='none'?null:credFor(as||curAs()))||{};let r;   /* pid and key always come last so nothing in body can replace them */
  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
-  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key}))})}
+  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion']}))})}   /* the games this page can show */
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
@@ -40,7 +40,7 @@ function useView(v){
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
- if(v.state){st=v.state;net.pend.forEach(a=>{try{st=reduce(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ if(v.state){st=v.state;net.pend.forEach(a=>{try{st=rulesOf(st)(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
 }
@@ -112,7 +112,7 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 let siteNo=0;
 function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
 }
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
@@ -177,11 +177,13 @@ function chime(){
    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
 }
 function alerts(prev,next){
- const me=net.view&&net.view.me; if(!me||me.seat<0||!next||!next.game)return;
+ const me=net.view&&net.view.me; if(!me||!next||!next.game||(me.seat<0&&!isShift(next)))return;
  const s=me.seat,g=next.game,pg=prev&&prev.game;
+ const shA=isShift(next)?shAlert(prev,next):null;
  const turnKey=x=>x&&x.phase==='play'?`${x.no}.${x.round}.${x.turn}.${x.pos}`:'';
  let t=null;
- if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, turn ${g.turn} of 3`];
+ if(isShift(next))t=shA;
+ else if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, turn ${g.turn} of 3`];
  else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re Dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
  else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
  if(!t)return;
@@ -233,6 +235,7 @@ async function openStats(){
 }
 const wl=(x,l)=>`<div class="wl"><span>${l}</span><b class="pos">${x.w}</b><i>–</i><b class="neg">${x.l}</b></div>`;
 function statsV(){
+ const other=net.stGame&&net.stGame!=='kessel'&&statGames().some(g=>g.id===net.stGame);
  const ins=(net.nights&&net.nights.insights)||{}, tab=STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over';
  const tabs=`<div class="tabs gtabs sttabs">${STAT_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  const none=t=>`<p class="muted stnone">${t}</p>`;
@@ -266,7 +269,7 @@ function statsV(){
    <div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div>
    <div class="rvg">${wl(r.rounds,'Rounds')}${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`
    :none('No other players yet.')}
- return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${tabs}<div class="stbody">${body}</div>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${statSwitch()}${other?shStatsV(net.stGame):`${tabs}<div class="stbody">${body}</div>`}
  <div class="row"><button class="btn ghost" data-a="nh-back">Back</button><button class="btn" data-a="nh-open">Nights History</button></div></div>`;
 }
 async function openNight(id){
@@ -286,11 +289,11 @@ function nightsV(){
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
   ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Card<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
  const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
-  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
+  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${n.game&&n.game!=='kessel'?nameOf(n.game)+' · ':''}${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
   <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
   <span class="nr">${won?'<em>Won</em>':n.place?`<em class="pl">${ordinal(n.place)}</em>`:''}${n.net!=null?signed(n.net):''}</span></button>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">Nights History</span></header>
- ${grid}
+ ${grid&&list.some(n=>n.game&&n.game!=='kessel')?'<h3>Kessel Sabacc</h3>'+grid+'<h3>All Nights</h3>':grid}
  ${list.length?`<div class="nlist">${rows}</div>`:'<p class="muted">No finished nights yet. Nights you play from now on, online or on a Table Top phone you’re linked to, appear here once the night is ended.</p>'}
  <div class="row"><button class="btn ghost" data-a="nh-back">Back</button></div></div>`;
 }
@@ -302,7 +305,8 @@ function nightV(){
  const stand=order.map(i=>{const p=n.players[i],place=1+n.players.filter(q=>q.credits>p.credits).length;
   return `<div class="srow ${i===n.me?'me':''}"><span class="pl">${ordinal(place)}</span>${avatarIc(p)}<span class="snm" style="color:${p.colour}">${esc(p.name)}${n.winner===i?'<small>Won the night</small>':''}</span>
   <span class="sw2">${plural(p.wins||0,'game')} won</span><span class="sc">${fmt(p.credits)} cr${signed(p.net)}</span></div>`}).join('');
- const games=(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
+ const sg=st.game?nameOf(st.game):'';
+ const games=sg?shNightGames(n,P,nm):(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
   const rounds=(g.history||[]).map(r=>{
    const tk=(r.tokens||[]).map(t=>`<li>${icon(t.token,'ti')}${nm(t.by)} played ${esc((T[t.token]||{name:t.token}).name)}${t.target!=null?` on ${nm(t.target)}`:''}</li>`).join('');
    const rows=(r.rows||[]).map(x=>`<li class="${x.win?'w':''}">${nm(x.i)}<span class="hl">${esc(x.label||'')}</span><span class="ho">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`} · ${plural(x.chips,'chip')} left</span></li>`).join('');
@@ -311,9 +315,9 @@ function nightV(){
   return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
   ${rounds||'<p class="muted small">Round details weren’t kept for this game.</p>'}${cr}</details>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
- <p class="muted">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
+ <p class="muted">${sg?sg+' · ':''}${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
  <div class="sub"><h3>Final Standings</h3>${stand}
- <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <p class="muted small">${sg?setsLine(st)+(st.betting?` · ${raiseName(st)}`:''):`Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each`}</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
  <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }
@@ -337,9 +341,9 @@ function profileV(){
   return `<div class="pane scroll page">
   <header class="who"><span class="nm">Your Profile</span></header>
   <div class="pfcard" style="--oc:${esc(p.colour)}">${avatarIc(p,'av')}<b>${esc(p.name)}</b><button class="btn sm" data-a="pf-page" data-p="edit">Edit Profile</button></div>
-  <div class="sub"><h3>Your Stats</h3>${tiles}
+  <div class="sub"><h3>Your Stats${siteGames().length?' <small class="lbs">Kessel Sabacc</small>':''}</h3>${tiles}
   <div class="pfmenu">
-   ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats','Hands, streaks, Shift Cards and rivals')}
+   ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats',siteGames().length?'Every game: Wins, streaks and rivals':'Hands, streaks, Shift Cards and rivals')}
    ${item('data-a="nh-open"',icon('back','pmi'),'Nights History','Every night you’ve finished')}
   </div></div>
   <div class="sub"><h3>Manage Profile</h3>
@@ -394,13 +398,13 @@ function signOutV(){const so=net.so;
   <button class="btn danger" data-a="so-out">Sign Out</button>${warn}
   <button class="btn ghost" data-a="so-close">Cancel</button></div></div>`}
 function hostV(){
- const r=net.hostRole;
- return `<div class="pane scroll page"><header class="who"><span class="nm">Host a Game</span></header>
+ const r=net.hostRole,k=draft.variant;
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Host ${nameOf(k)}</span></header>
  <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
  <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m Playing</b><span>This phone is my seat</span></button>
  <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
- <h3>Game Settings</h3>${settingsV(draft.settings,'step')}
- <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
+ ${k==='kessel'?`<h3>Game Settings</h3>${settingsV(draft.settings,'step')}`:setsFor(k,draft.on[k],'ho')}
+ <div class="row"><button class="btn ghost" data-a="${siteGames().length?'ho-back':'title'}">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
 }
 function joinV(){
  const c=net.code, r=net.role;
@@ -424,14 +428,14 @@ function lobbyV(){
   ${host?`<span class="lact"><button data-a="seat-up" data-pid="${m.pid}" ${i?'':'disabled'} aria-label="Move up">▲</button><button data-a="seat-down" data-pid="${m.pid}" ${i<order.length-1?'':'disabled'} aria-label="Move down">▼</button>${m.pid!==me.pid?`<button data-a="kick" data-pid="${m.pid}" aria-label="Remove ${esc(m.name)}">✕</button>`:''}</span>`:''}</div>`;
  const s=S.settings;
  return `<div class="pane scroll page lobby">
- <header class="who"><span class="nm">Game Lobby</span><button class="btn ghost sm" data-a="menu">Menu</button></header>
+ <header class="who"><span class="nm">${nameOf(roomGame())} <small class="lbs">Lobby</small></span><button class="btn ghost sm" data-a="menu">Menu</button></header>
  <div class="codebox"><div><span class="tl">Game Code</span>${codeIcons(S.code,'big')}<p class="codet">${esc(S.code)}</p>
   <div class="row"><button class="btn sm" data-a="share">Share Link</button><button class="btn sm" data-a="copy" data-t="${esc(joinLink(S.code))}">Copy Link</button></div></div>
   <div class="qr" data-qr="${esc(joinLink(S.code))}" aria-label="QR code to join"></div></div>
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Card')} each</p>`}
+ ${host?(roomGame()==='kessel'?`<h3>Settings</h3>${settingsV(s,'lstep')}`:setsFor(roomGame(),s,'lb')):`<h3>Settings</h3><p class="muted">${setsLine(s)}</p>${s.game==='shift'?raiseNote(s):''}`}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -471,7 +475,7 @@ function ttBegin(){
 }
 const statMark=s=>{const g=s&&s.game;return s?[s.screen==='final'?'n':'',g&&g.results?`r${g.no}.${g.round}`:'',g&&g.over?`g${g.no}`:''].join(''):''};
 /* a guest seat on a night this version recorded from the start */
-const ttCanClaim=seat=>ONLINE_OK&&seat>=0&&st&&st.players[seat]&&!st.players[seat].pid&&tt.night.log[0]&&tt.night.log[0].type==='START';
+const ttCanClaim=seat=>ONLINE_OK&&seat>=0&&st&&st.players[seat]&&!st.players[seat].pid&&tt.night.log[0]&&tt.night.log[0].type==='START'&&gameOK(st.variant);
 const ttCounts=()=>{const a=tt.night.log[0];return !!(a&&a.players&&a.players.some(p=>p.pid))};
 /* every Table Top move is kept, so the server can replay the night */
 function ttLog(a,prev,next){
@@ -491,7 +495,7 @@ async function ttSend(){
  n.dirty=false;saveTT();
 }
 async function ttSync(){
- if(!ONLINE_OK||!tt.night.dirty||!ttCounts()||mode!=='duo')return;
+ if(!ONLINE_OK||!tt.night.dirty||!ttCounts()||mode!=='duo'||!gameOK(tt.night.log[0].variant))return;
  if(ttSync.run){ttSync.again=true;return}
  ttSync.run=true;
  try{await ttSend()}
@@ -618,7 +622,7 @@ function statusOf(i){
  }
 }
 /* an offline player who is holding the table up: their pick, their turn, or their hand */
-function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;
+function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;if(isShift(st))return shNeeds(i);
  return (g.phase==='pick'&&!q.ready)||(g.phase==='play'&&activeOf(g)===i)||(g.phase==='reveal'&&!g.results&&!!q.hand&&!q.hand.locked)}
 /* a hand locked in for an Impostor roll is face up: Sand and Blood side by side, each Impostor's value as it is chosen */
 function impLine(q,sm){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
@@ -649,6 +653,7 @@ function stripV(seat){
  return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>seatCard(i,false)).join('')}</div>`;
 }
 function centreOf(g,two){
+ if(isShift(st))return shCentre(two);
  const host=net.view.me.host;
  const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
  let centre='';
@@ -671,6 +676,7 @@ function centreOf(g,two){
 function tableV(){
  const g=st.game,v=net.view,S=v.session,host=v.me.host,isT=v.me.role==='table';
  if(st.screen==='final')return finalV(-1);
+ if(isShift(st))return shTableV();
  const centre=centreOf(g);
  return `<div class="pane scroll tview">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
@@ -683,6 +689,7 @@ function tableV(){
 /* a seat on the Table Screen: name, chips and credits across the top, Shift Cards large underneath */
 const turnNo=g=>g.phase==='play'?g.turn:['preveal','reveal','over'].includes(g.phase)?3:0;
 function tableSeat(i){
+ if(isShift(st))return shTableSeat(i);
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, dealer=g.dealer===i&&['deal','play','preveal'].includes(g.phase);
  const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Cards</span>';
@@ -710,21 +717,21 @@ function tableTwoV(){
  const ids=st.players.map((p,i)=>i).filter(i=>fin||!g.ps[i].sitOut);
  const ARC=innerWidth>=innerHeight?ARC_L:ARC_P;
  const nb=Math.ceil(ids.length/2), sides=[['top',ids.slice(nb)],['bot',ids.slice(0,nb)]];
- const centre=fin?'':centreOf(g,true), fx=fin?'':fxChips(g.fx);
- const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results));
+ const centre=fin?'':centreOf(g,true), sh=!fin&&isShift(st), fx=fin||sh?'':fxChips(g.fx);
+ const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results)||g.phase==='result');
  const side=([where,list])=>{
   const tl=where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`):'';
   const body=fin?finalV(-1):`<div class="tinfo">
-   <div class="mc ti"><span class="lb">Game</span><b>${g.no}</b></div>
+   ${sh?shInfo():`<div class="mc ti"><span class="lb">Game</span><b>${g.no}</b></div>
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
-   <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>
+   <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>`}
    <span class="tgap"></span>
    <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>
    <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
    <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}
-   ${long?'':`<div class="tseats k${list.length} ${tshape} ${!fin&&g.phase==='play'?'playing':''}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${tableSeat(i)}</div>`:tableSeat(i)).join('')}</div>`}`;
-  return `<div class="tside ${where} ${tshape}">${body}${toastV(TABLE)}${fxPopV(TABLE)}</div>`};
+   ${long?'':`<div class="tseats k${list.length} ${tshape} ${!fin&&(sh?ENGINES[st.variant].actor(g)!=null:g.phase==='play')?'playing':''}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${tableSeat(i)}</div>`:tableSeat(i)).join('')}</div>`}`;
+  return `<div class="tside ${where} ${tshape} ${sh?'sh '+cardSet():''}">${body}${toastV(TABLE)}${fxPopV(TABLE)}</div>`};
  return sides.map(side).join('<div class="tmidl" aria-hidden="true"></div>');
 }
 function resRows(g){
@@ -743,7 +750,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
- <button class="btn" data-a="rules">Game Guide &amp; Shift Cards</button>
+ <button class="btn" data-a="rules">${roomGame()==='kessel'?'Game Guide &amp; Shift Cards':'Game Guide'}</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
@@ -762,7 +769,7 @@ function soloHTML(){
  if(layout==='table'&&me.role==='table')return `<section class="half solo tsec two" data-seat="${TABLE}">${tableTwoV()}${overlays(TABLE)}</section>`;
  if(layout==='table')return `<section class="half solo tsec" data-seat="${TABLE}" style="--pc:${pc}">${tableV()}${overlays(TABLE)}${toastV(TABLE)}${fxPopV(TABLE)}</section>${me.seat>=0?tabsV():''}`;
  const seat=net.as!=null?net.as:me.seat;
- const live=st.screen==='game'&&st.game&&st.game.phase==='play'&&activeOf(st.game)===seat;
+ const live=st.screen==='game'&&st.game&&(isShift(st)?actorOf()===seat:st.game.phase==='play'&&activeOf(st.game)===seat);
  const banner=net.as!=null?`<div class="proxyb" style="--oc:${col(seat)}"><span>Playing for <b>${name(seat)}</b>, who is offline</span><button class="btn sm" data-a="as-done">Done</button></div>`:'';
  return `${banner}<section class="half solo ${live?'live':''}" data-seat="${seat}" style="--pc:${col(seat)}">${seatHTML(seat)}${alertV()}</section>${me.role==='player'&&net.as==null?tabsV():''}`;
 }
@@ -858,13 +865,15 @@ function onlineInput(el){
 function needProfile(next){if(net.profile)return false;net.next=next;net.pf=null;view='profile';return true}
 function onlineHandle(a,el,seat,u){
  switch(a){
- case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='host';break;
+ case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}{const go=()=>{draft.variant='kessel';draft.host=true;view=siteGames().length?'choose':'host';render()};
+  if(net.site){go();return false}busy(true);loadSite().finally(()=>{busy(false);if(onlineOff())flash(net.site.online.message);else if(view==='title')go()});return false}   /* which games can be hosted comes with the site settings */
+ case 'ho-back':view='choose';break;
  case 'go-join':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='join';break;
  case 'go-profile':if(!ONLINE_OK){view='offline';break}net.pf=null;net.pfPage=null;net.stats=null;net.move=null;view='profile';break;
  case 'rejoin':if(!ONLINE_OK){view='offline';break}rejoin(false);break;
  case 'copy':{const t=el.dataset.t;try{navigator.clipboard.writeText(t).then(()=>flash('Link copied.'),()=>flash(t))}catch(e){flash(t)}return false}
  case 'share':{const link=joinLink(net.view.session.code);
-  if(navigator.share)navigator.share({title:'Kessel Sabacc',text:`Join my Kessel Sabacc game. Code ${net.view.session.code}`,url:link}).catch(()=>{});
+  if(navigator.share)navigator.share({title:nameOf(roomGame()),text:`Join my ${nameOf(roomGame())} game. Code ${net.view.session.code}`,url:link}).catch(()=>{});
   else{try{navigator.clipboard.writeText(link);flash('Link copied.')}catch(e){flash(link)}}return false}
  case 'msg-x':net.msg=null;break;
  case 'alert-x':net.alert=null;break;
@@ -899,7 +908,7 @@ function onlineHandle(a,el,seat,u){
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:clone(draft.settings)},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
@@ -918,7 +927,7 @@ function onlineHandle(a,el,seat,u){
    .then(v=>{net.saved=Object.assign({},net.saved,{as:to});useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'start':call('lobby.start',{});return false;
  case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
-  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can Draw or Stand for you.':'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
+  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can '+({shift:'keep all five cards or fold for you, then enter your cards at the reveal.',redlion:'Stay for you, then enter your cards at the reveal.'}[roomGame()]||'Draw or Stand for you.'):'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
    ()=>{const sid=net.sid;if(!playing)api('session.leave',{sid}).catch(()=>{});leaveOnline(!playing);view='title';render()});break}
  case 'leave-done':leaveOnline(true);view='title';break;
  case 'give-open':u.give=true;break;

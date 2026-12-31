@@ -31,7 +31,7 @@ async def main():
                 if i == 2: print("same name refused:", await pg.inner_text(".msg")); await ctx.close(); continue
                 phones.append(pg)
             tctx = await b.new_context(viewport={"width": 395, "height": 755}, device_scale_factor=2); table = await page(tctx, "table")
-            await table.goto(BASE + "/?api=/api"); await table.click("[data-a=go-host]"); await table.click("[data-a=hrole][data-r=table]")
+            await table.goto(BASE + "/?api=/api"); await table.click("[data-a=go-host]"); await table.click("[data-a=game-ok]"); await table.click("[data-a=hrole][data-r=table]")
             await table.click("[data-a=host-go]"); await table.wait_for_selector(".lobby")
             v = await table.evaluate("window.__ks.net.view"); code = v["session"]["code"]
             print("table hosts without a profile:", v["me"]["role"], v["me"]["host"], "profile:", await table.evaluate("window.__ks.net.profile"))

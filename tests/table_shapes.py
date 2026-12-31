@@ -76,7 +76,7 @@ async def main():
                 await host.goto(BASE)
                 try: await host.wait_for_selector("[data-a=go-host]", timeout=8000)
                 except Exception: await host.screenshot(path="/tmp/hostfail.png"); print("HOST", (await host.evaluate("document.body.innerText"))[:400]); raise
-                await host.click("[data-a=go-host]"); await host.click("[data-a=host-go]"); await host.wait_for_selector(".lobby")
+                await host.click("[data-a=go-host]"); await host.click("[data-a=game-ok]"); await host.click("[data-a=host-go]"); await host.wait_for_selector(".lobby")
                 code = (await host.evaluate("window.__ks.net.view"))["session"]["code"]
                 for i, pg in enumerate(pages[1:], 1):
                     await pg.click("[data-a=go-join]")

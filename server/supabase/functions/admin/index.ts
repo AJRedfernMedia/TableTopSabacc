@@ -6,6 +6,8 @@
 // Deploy with engine.js, nights.js, core.js, admin.js and store.ts beside this file, verify_jwt off
 // (the check below is stricter than the gateway's).
 import "./engine.js";
+import "./shift.js";
+import "./redlion.js";
 import "./nights.js";
 import "./core.js";
 import "./admin.js";

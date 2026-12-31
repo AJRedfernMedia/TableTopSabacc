@@ -6,16 +6,14 @@
 /* "Lion Rampant" by Sodacan, CC BY-SA 3.0, recoloured. The credit is at the end of the Guide. */
 const LION_ART=`/*LIONART*/`;
 const lionBuyIn=()=>{const s=draft.redlion;return `${fmt(s.buyIn)} buy-in · Winner takes the pot`};
-function lionSetV(){
- const s=draft.redlion,x=setBits(s);
- return `<div class="pane page scroll choose"><header class="who"><span class="nm">Red Lion Shift</span></header>
- <p class="nb"><b>How it works:</b> Two cards each, one target and three draws. If the Spike dice match between draws, everyone bins their hand. The closest to the target takes the pot.</p>
+function lionBody(s,p){
+ const x=setBits(s,p);
+ return `<p class="nb"><b>How it works:</b> Two cards each, one target and three draws. If the Spike dice match between draws, everyone bins their hand. The closest to the target takes the pot.</p>
  <h3>Game Settings</h3><div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>
  <p class="muted small">Games are short: One deal each. There is no betting and no folding.</p>
- ${x.colours}
- <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
+ ${x.colours}`;
 }
-const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${net.profile&&ONLINE_OK?'<br>Red Lion Shift nights don’t count towards profile stats yet.':''}</p>`;
+const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${statNote()}</p>`;
 
 const spikeDie=n=>`<span class="die spd">${icon('v-'+n,'vi')}</span>`;
 function lionHead(seat,side){
@@ -42,6 +40,7 @@ function lionV(seat){
   const nx=g.order[g.pos+1],nxt=nextLine(nx!=null?(nx===seat?'Your turn':name(nx)):g.draw<LE.DRAWS?'Spike Dice':'Reveal');
   if(act!==seat){const m=q.did[g.draw-1];
    return pane(targetBox(),`<p class="say">${name(act)} is choosing</p><p class="muted">${m?`${lionMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
+  if(standIn(seat))return pane(targetBox(),`<p class="say">Stay for ${name(seat)}</p><p class="muted">Cards can’t be drawn for someone who is offline.</p>${nxt}`,'<button class="btn primary" data-a="rl-move" data-m="stay">Stay</button>');
   const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
   return pane(targetBox(),`<p class="say">Add, swap or stay?</p><p class="muted">${g.draw===LE.DRAWS?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,
    `<div class="row acts rl3">${b('add','Add','Draw 1')}${b('swap','Swap','Bin 1, draw 1')}${b('stay','Stay','Keep all','primary')}</div>`);

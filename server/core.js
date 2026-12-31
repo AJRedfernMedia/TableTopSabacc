@@ -18,13 +18,28 @@ const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW
 const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','CARDS','UNCARDS','ROLL','DIE','LOCK','UNLOCK']);
 const TABLE_WIDE=new Set(['FLIP','COIN_OK','DEALT','REVEAL','NEXT']);
 const HOST_ONLY=new Set(['NEW_GAME','END_NIGHT']);
-const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false}};
+const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false,shiftRaise:false}};
+
+/* the games with their own rules (v0.4.10). A room's game is settings.game; Kessel Sabacc has none, so older pages see no change.
+   seated: moves a player makes for themselves. dealer: the dealer's moves, which a helper may make. */
+const OTHER={
+ shift:{name:'Coruscant Shift',seated:['KEEP','STAY','RAISE','FOLD','DRAWN','ADD','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE'],
+  defaults:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:1,colours:'gold'},limits:{chips:[5,20],deals:[1,5]}},
+ redlion:{name:'Red Lion Shift',seated:['AIMED','MOVE','GO','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE','SPIKE'],
+  defaults:{startCredits:1000,buyIn:100,colours:'gold'},limits:{}}};
+const WIDE=['FLIP','COIN_OK','NEXT'];
 
 class GameError extends Error{constructor(message,status=400,code='bad'){super(message);this.status=status;this.code=code}}
 const fail=(m,s,c)=>{throw new GameError(m,s,c)};
 
 function createCore(store,E,opts={}){
  const now=opts.now||(()=>Date.now());
+ const need=(k,f)=>root[k]||(typeof require==='function'?require(f):null);
+ const RULES=opts.games||{shift:need('ShiftEngine','../src/shift.js'),redlion:need('RedLionEngine','../src/redlion.js')};
+ const gameOf=x=>{const g=x&&x.settings&&x.settings.game;return g&&OTHER[g]&&RULES[g]?g:null};   /* null: Kessel Sabacc */
+ /* pages from before v0.4.10 don't say which other games they can show, so they are kept out of those rooms */
+ const canShow=(me,game)=>!game||!!(me&&me._games&&me._games.includes(game));
+ const mustShow=(me,row)=>{const g=gameOf(row);if(!canShow(me,g))fail(`This is a ${OTHER[g].name} game. Close the Datapad, open it again to update it, then join.`,409,'update')};
  const N=opts.nights||root.SabaccNights||(typeof require==='function'?require('./nights.js'):null);   /* the Nights History */
  /* keeps a finished night for the Nights History; a failure here never stops the game */
  async function keepNight(kind,ref,s,pids,startedAt){
@@ -56,6 +71,26 @@ function createCore(store,E,opts={}){
   if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;
   return s;
  }
+ /* any game's settings; without a known game they are Kessel's */
+ function cleanAny(x){
+  const k=x&&typeof x.game==='string'&&Object.keys(OTHER).includes(x.game)&&RULES[x.game]?x.game:null;
+  if(!k)return cleanSettings(x);
+  const O=OTHER[k],s=Object.assign({game:k},O.defaults),lim=Object.assign({startCredits:LIMITS.startCredits,buyIn:LIMITS.buyIn},O.limits);
+  for(const f in lim){const v=Math.round(Number(x[f]));if(Number.isFinite(v)&&x[f]!=null)s[f]=Math.min(lim[f][1],Math.max(lim[f][0],v))}
+  for(const f of ['betting','raise'])if(f in s&&typeof x[f]==='boolean')s[f]=x[f];
+  if(['gold','green'].includes(x.colours))s.colours=x.colours;
+  if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;
+  return s;
+ }
+ /* a move in one of the other games: only the fields those games use */
+ function cleanOther(a,seat){
+  const b={type:String(a&&a.type||'')};
+  if(seat!=null)b.seat=seat;
+  for(const k of ['n','v','i'])if(Number.isInteger(a[k]))b[k]=a[k];
+  if(['c','t','s'].includes(a.s))b.s=a.s;
+  if(['add','swap','stay'].includes(a.m))b.m=a.m;
+  return b;
+ }
  function cleanAction(a,seat){
   const b={type:String(a&&a.type||'')};
   if(seat!=null)b.seat=seat;
@@ -67,7 +102,7 @@ function createCore(store,E,opts={}){
   if(a.i===0||a.i===1)b.i=a.i;
   return b;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw)}}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
@@ -81,6 +116,7 @@ function createCore(store,E,opts={}){
   if(typeof req.pid!=='string'||typeof req.key!=='string')fail('Set up your profile first.',401,'auth');
   const p=await store.getProfile(req.pid);
   if(!p||!keyOk(p,await sha(req.key)))fail('This phone’s profile was not recognised. Set it up again.',401,'auth');
+  p._games=Array.isArray(req.games)?req.games.filter(g=>typeof g==='string').slice(0,10):[];   /* for this request only, never saved */
   return p;
  }
  async function loadSession(sid,me){
@@ -88,6 +124,7 @@ function createCore(store,E,opts={}){
   const row=await store.getSession(sid);
   if(!row)fail('That game was not found.',404,'gone');
   if(me&&!row.members.some(m=>m.pid===me.id))fail('You are not in this game.',403,'notmember');
+  if(me)mustShow(me,row);
   return row;
  }
  const member=(row,pid)=>row.members.find(m=>m.pid===pid);
@@ -116,7 +153,11 @@ function createCore(store,E,opts={}){
   const st=row.state, mySeat=seatOf(row,me.id), mem=member(row,me.id), host=isHost(row,me.id);
   /* only the host may play for an offline player, so only the host is sent that player's hand */
   let state=null, absent=[];
-  if(st){
+  const other=gameOf(row);
+  if(st&&other){
+   absent=st.players.map((p,i)=>online(p.pid)?-1:i).filter(i=>i>=0&&i!==mySeat);
+   state=RULES[other].viewFor(st,(mySeat>=0?[mySeat]:[]).concat(host?absent:[]));
+  }else if(st){
    state=E.mergeView(E.publicView(st),E.privateView(st,mySeat));
    absent=st.players.map((p,i)=>online(p.pid)?-1:i).filter(i=>i>=0&&i!==mySeat);
    /* the host entering cards for an absent player needs that player's hand, never their tokens */
@@ -126,11 +167,12 @@ function createCore(store,E,opts={}){
   return {session:{id:row.id,code:row.code,status:row.status,host:row.host,hostOnline:online(row.host),settings:row.settings,version:row.version},
    me:{pid:me.id,role:mem?mem.role:null,seat:mySeat,host},
    members:row.members.map(m=>({pid:m.pid,name:m.name,colour:m.colour,avatar:m.avatar,role:m.role,seat:seatOf(row,m.pid),online:online(m.pid),host:m.pid===row.host})),
-   state,absent,canUndo:host&&row.history.length>0&&!(E.undoesRoll&&E.undoesRoll(row.history[row.history.length-1],row.state))};
+   state,absent,canUndo:host&&row.history.length>0&&!(other?RULES[other]:E).undoesRoll(row.history[row.history.length-1],row.state)};
  }
 
  /* stats: each round, game and night is counted once, even after an undo */
  function statDeltas(prev,next,keys){
+  if(next&&next.variant)return {};   /* the other games never touch the Kessel totals: their stats come from the Nights History */
   const out={}, add=(pid,k,n)=>{if(!pid||!n)return;(out[pid]=out[pid]||{})[k]=(out[pid][k]||0)+n};
   const pg=prev&&prev.game, ng=next&&next.game;
   if(ng&&ng.results){const key=`r${ng.no}.${ng.round}`;
@@ -199,6 +241,14 @@ function createCore(store,E,opts={}){
   if(Array.isArray(a.ids))b.ids=a.ids.filter(x=>typeof x==='string'&&E.T[x]).slice(0,30);
   return b;
  }
+ function cleanOtherTT(game,a){
+  const O=OTHER[game], t=a&&typeof a==='object'?a.type:'';
+  if(![...O.seated,...O.dealer,...WIDE,...HOST_ONLY,'HIGH'].includes(t))fail('This game record could not be checked.',422,'replay');
+  const b=cleanOther(a,Number.isInteger(a.seat)?a.seat:null);
+  for(const k of ['result','a','b'])if(Number.isInteger(a[k]))b[k]=a[k];
+  if(['c','t','s'].includes(a.suit))b.suit=a.suit;
+  return b;
+ }
  const addTo=(a,d)=>{for(const k in d)a[k]=(a[k]||0)+d[k];return a};
  const withTT=d=>{const o={};for(const k in d){o[k]=d[k];o['tt_'+k]=d[k]}return o};
  async function newClaimCode(){return randStr(MOVE_ALPHA,8)}
@@ -210,6 +260,38 @@ function createCore(store,E,opts={}){
  function freeColour(row,pid,want){
   const used=new Set(players(row).filter(m=>m.pid!==pid).map(m=>m.colour));
   return used.has(want)?(E.COLOURS.find(c=>!used.has(c))||want):want;
+ }
+
+ /* a move in Coruscant Shift or Red Lion Shift. The host may stand in for a player who is offline, but never
+    chooses for them beyond the safe option: keep all five cards, fold rather than bet, and stay on a draw */
+ async function actOther(game,a0,next,row,me){
+  const O=OTHER[game],R=RULES[game],st=row.state,g=st.game,type=String(a0.type||'');
+  const seated=O.seated.includes(type),mem=member(row,me.id),host=isHost(row,me.id),mine=seatOf(row,me.id);
+  if(!seated&&!O.dealer.includes(type)&&!WIDE.includes(type)&&!HOST_ONLY.has(type)&&type!=='HIGH')fail('Unknown move.');
+  const pres=await store.presence(row.id),off=i=>now()-(pres[st.players[i].pid]||0)>=ONLINE_MS,nm=i=>st.players[i].name;
+  let seat=null;
+  if(seated){
+   seat=Number.isInteger(a0.seat)?a0.seat:mine;
+   if(seat!==mine){
+    if(!st.players[seat])fail('No such player.');
+    if(!host)fail('Only the host can play for someone else.',403);
+    if(!off(seat))fail(`${nm(seat)} is online, so they need to do this themselves.`,409);
+    const q=g&&g.ps[seat];
+    if(type==='KEEP'&&a0.n!==R.HAND)fail('Only keeping all five cards is allowed when playing for someone who is offline.',403);
+    if(type==='STAY'&&st.settings.betting)fail('Only Fold is allowed when playing for someone who is offline.',403);
+    if(type==='RAISE')fail('Only Fold is allowed when playing for someone who is offline.',403);
+    if(type==='ADD'&&q&&a0.n!==(q.keep?0:1))fail('Cards can’t be added for someone who is offline.',403);
+    if(type==='MOVE'&&a0.m!=='stay')fail('Only Stay is allowed when playing for someone who is offline.',403);
+   }else if(mine<0)fail('You are not playing in this game.',403);
+  }
+  if(HOST_ONLY.has(type)&&!host)fail('Only the host can do that.',403);
+  if(O.dealer.includes(type)&&g&&g.dealer!==mine&&g.dealer!=null&&mem.role!=='table'&&!(host&&off(g.dealer)))fail(`${nm(g.dealer)} is the dealer, so they do this.`,403);
+  if(type==='HIGH'){seat=a0.seat;if(seat!==mine&&!host)fail('Only the winner or the host can say who won.',403)}
+  const ns=R.reduce(st,R.withRandom(st,cleanOther(a0,seat),E.rnd));
+  if(ns===st)fail('That move isn’t allowed right now.',409,'rejected');
+  next.history=row.history.concat([st]).slice(-HISTORY);
+  next.state=ns;
+  if(ns.screen==='final')next.status='ended';
  }
 
  const ops={
@@ -284,7 +366,7 @@ function createCore(store,E,opts={}){
   async 'session.create'(req,me){
    await mustBeOpen();
    if(store.expireOld)await store.expireOld(STALE_MS);
-   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanSettings(req.settings),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
+   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanAny(Object.assign({},req.settings,{raise:(await site()).play.shiftRaise})),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
    const saved=await store.insertSession(row);
    await store.touch(saved.id,me.id);
    return view(saved,me);
@@ -298,6 +380,7 @@ function createCore(store,E,opts={}){
     if(linkLive(t)&&me.kind!=='table')return {link:await linkInfo(t)};
     fail('No game with that code is running.',404,'gone');
    }
+   mustShow(me,found);
    const role=roleFor(me,req.role);
    if(!found.members.some(m=>m.pid===me.id))await mustBeOpen();
    const row=await mutate(found.id,null,next=>{
@@ -361,7 +444,7 @@ function createCore(store,E,opts={}){
    const row=await mutate(req.sid,me,next=>{
     if(!isHost(next,me.id))fail('Only the host can change the settings.',403);
     if(next.status!=='lobby')fail('The game has already started.',409);
-    next.settings=cleanSettings(req.settings);
+    next.settings=cleanAny(Object.assign({},req.settings,{game:gameOf(next)||undefined,raise:!!next.settings.raise}));   /* the game itself is fixed once the room is made */
    });
    return view(row,me);
   },
@@ -371,18 +454,21 @@ function createCore(store,E,opts={}){
     if(next.status!=='lobby')return false;
     const ps=players(next);
     if(ps.length<2)fail('You need at least 2 players.');
-    if(ps.length>MAX_PLAYERS)fail('Kessel Sabacc is for up to 6 players.');
-    next.state=E.reduce(null,{type:'START',mode:'online',version:E.VERSION,settings:next.settings,players:ps.map(m=>({name:m.name,pid:m.pid,colour:m.colour,avatar:m.avatar}))});
+    if(ps.length>MAX_PLAYERS)fail('This game is for up to 6 players.');
+    const k=gameOf(next), R=k?RULES[k]:E;
+    next.state=R.reduce(null,{type:'START',mode:'online',version:R.VERSION,settings:next.settings,players:ps.map(m=>({name:m.name,pid:m.pid,colour:m.colour,avatar:m.avatar}))});
     next.status='playing'; next.history=[];
    });
    return view(row,me);
   },
   async 'game.act'(req,me){
    const a0=req.action||{}, type=String(a0.type||'');
-   if(!SEATED.has(type)&&!TABLE_WIDE.has(type)&&!HOST_ONLY.has(type))fail('Unknown move.');
    let deltas=null;
    const row=await mutate(req.sid,me,async(next,row)=>{
     const st=row.state; if(!st)fail('The game hasn’t started yet.',409);
+    const other=gameOf(row);
+    if(other){await actOther(other,a0,next,row,me);deltas={};return}
+    if(!SEATED.has(type)&&!TABLE_WIDE.has(type)&&!HOST_ONLY.has(type))fail('Unknown move.');
     const mem=member(row,me.id), host=isHost(row,me.id), helper=host||mem.role==='table', mine=seatOf(row,me.id);
     const pres=await store.presence(row.id), off=i=>now()-(pres[st.players[i].pid]||0)>=ONLINE_MS;
     let seat=null;
@@ -415,7 +501,8 @@ function createCore(store,E,opts={}){
    const row=await mutate(req.sid,me,(next,row)=>{
     if(!isHost(row,me.id))fail('Only the host can undo.',403);
     if(!row.history.length)fail('Nothing to undo.');
-    if(E.undoesRoll&&E.undoesRoll(row.history[row.history.length-1],row.state))fail('A dice roll can’t be undone, so it can’t be rolled again.');
+    const R=gameOf(row)?RULES[gameOf(row)]:E;
+    if(R.undoesRoll&&R.undoesRoll(row.history[row.history.length-1],row.state))fail('A dice roll can’t be undone, so it can’t be rolled again.');
     next.state=row.history[row.history.length-1];next.history=row.history.slice(0,-1);
     next.status=next.state&&next.state.screen==='final'?'ended':'playing';
    });
@@ -517,11 +604,13 @@ function createCore(store,E,opts={}){
      next.start_pids=pids; next.seats=pids.slice(); clearLink(next);
     }
     let s;
+    const k=typeof a0.variant==='string'&&Object.keys(OTHER).includes(a0.variant)&&RULES[a0.variant]?a0.variant:null, R=k?RULES[k]:E;
+    if(a0.variant&&a0.variant!=='kessel'&&!k)fail('This game record could not be checked.',422,'replay');
     try{
-     s=E.reduce(null,{type:'START',mode:'duo',version:String(a0.version||E.VERSION).slice(0,20),settings:cleanSettings(a0.settings),players:ps.map((p,i)=>Object.assign({},p,{pid:'seat:'+i}))});
+     s=R.reduce(null,{type:'START',mode:'duo',version:String(a0.version||R.VERSION).slice(0,20),settings:k?cleanAny(Object.assign({},a0.settings,{game:k})):cleanSettings(a0.settings),players:ps.map((p,i)=>Object.assign({},p,{pid:'seat:'+i}))});
      const keys=next.stat_keys.slice(), sum={};
-     for(let k=1;k<acts.length;k++){
-      const ns=E.reduce(s,cleanTT(acts[k]));
+     for(let x=1;x<acts.length;x++){
+      const ns=R.reduce(s,k?cleanOtherTT(k,acts[x]):cleanTT(acts[x]));
       if(ns===s)fail('This game record could not be checked.',422,'replay');
       const d=statDeltas(s,ns,keys); for(const pid in d)addTo(sum[pid]=sum[pid]||{},d[pid]);
       s=ns;
@@ -540,13 +629,14 @@ function createCore(store,E,opts={}){
   /* ---------- Nights History: a player sees the nights they played in ---------- */
   async 'nights.list'(req,me){
    mustPlay(me);
-   const rows=store.nightsFor?await store.nightsFor(me.id,200):[];
-   return {nights:rows.slice(0,100).map(n=>N.summary(n,me.id)),insights:N.insights(rows,me.id)};
+   const all=store.nightsFor?await store.nightsFor(me.id,400):[], rows=all.filter(n=>canShow(me,gameOf(n)));
+   return {nights:rows.slice(0,100).map(n=>N.summary(n,me.id)),insights:N.insights(rows,me.id),
+    others:Object.fromEntries(Object.keys(OTHER).filter(g=>canShow(me,g)).map(g=>[g,N.shiftInsights(rows,g,me.id)]))};
   },
   async 'nights.get'(req,me){
    mustPlay(me);
    const n=store.getNight?await store.getNight(String(req.id||'')):null;
-   if(!n||!(n.pids||[]).includes(me.id))fail('That night was not found.',404,'gone');
+   if(!n||!(n.pids||[]).includes(me.id)||!canShow(me,gameOf(n)))fail('That night was not found.',404,'gone');
    return {night:Object.assign({},n,{me:n.players.findIndex(p=>p.pid===me.id),pids:undefined,ref:undefined})};
   },
   /* a one-time code so a guest can add this night to their profile later */
@@ -597,7 +687,7 @@ function createCore(store,E,opts={}){
    const st=row.state;
    if(!st)fail('This room never started a game, so there’s no night to save.',409);
    if(st.screen==='final')return false;
-   const ns=E.reduce(st,{type:'END_NIGHT'});
+   const k=gameOf(row), ns=(k?RULES[k]:E).reduce(st,{type:'END_NIGHT'});
    if(ns===st)fail('That night couldn’t be ended.',409);
    next.history=row.history.concat([st]).slice(-HISTORY); next.state=ns; next.status='ended';
    next.stat_keys=row.stat_keys.slice(); deltas=statDeltas(st,ns,next.stat_keys);

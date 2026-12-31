@@ -7,12 +7,14 @@
    One game, two sets of rules (settings.betting):
    true   Halcyon rules: chips, 1 to play each deal, and a bet or fold
           after Select and again after Improve. Most chips wins.
+          settings.raise: false, later players only match or fold;
+          true, one player may raise in each betting step.
    false  Printed rules: no chips. Stay in or fold after Select, and
           again after the Shift but before Improve. Most deals won wins.
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.0';
+const VERSION='0.3.0';
 const HAND=5, MAX_BET=3;
 const GOLD=[0,0,5,-5,10,-10];   /* the gold die */
 const SUITS=['c','t','s'];      /* the silver die: circle, triangle, square */
@@ -27,6 +29,12 @@ const drawn=q=>HAND-q.keep;             /* cards discarded in the Sabacc Shift, 
 const held=q=>q.keep+(q.add||0);        /* cards in the final selection */
 /* nobody can be asked for more than the poorest player still in can cover, so there are no side pots */
 const betCap=g=>Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips));
+/* chips the player still has to put in to match this step's bet, and the most anyone could raise it by */
+const owed=(g,i)=>(g.bet||0)-(g.ps[i].put||0);
+const raiseCap=s=>{const g=s.game;return s.settings.betting&&s.settings.raise&&g.bet&&!g.raised?Math.max(0,Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips-owed(g,i)))):0};
+/* everyone who still has to choose in this betting step after the player whose turn it is, in order.
+   After a raise, that includes players who had matched the smaller bet */
+const toCome=g=>{const n=g.order.length,l=[];for(let k=1;k<n;k++){const i=g.order[(g.pos+k)%n],q=g.ps[i];if(!q.fold&&(!q.acted||owed(g,i)>0))l.push(i)}return l};
 /* a card is {v,s}: its number and its shape. The two zeros have no shape (s is null) and count as every one */
 const val=c=>typeof c==='number'?c:c.v;   /* v0.4.0 nights saved the number alone */
 const total=q=>q.cards.reduce((a,c)=>a+val(c),0);
@@ -50,7 +58,7 @@ function newDeal(s,dealer){
 /* moves on to a phase, passing over any step nobody has anything to do in */
 function enter(s,ph){
  const g=s.game,on=s.settings.betting;g.phase=ph;g.pos=0;g.bet=null;
- if(ph==='bet1'||ph==='bet2'){while(g.ps[g.order[g.pos]].fold)g.pos++;return}
+ if(ph==='bet1'||ph==='bet2'){g.raised=null;g.ps.forEach(q=>{q.put=0;q.acted=false});while(g.ps[g.order[g.pos]].fold)g.pos++;return}
  live(g).forEach(i=>{const q=g.ps[i];q.ready=(ph==='shift'||ph==='improve')&&drawn(q)===0;if(ph==='improve'&&q.ready)q.add=0});
  if((ph==='shift'||ph==='improve')&&live(g).every(i=>g.ps[i].ready))enter(s,after(ph,on));
 }
@@ -59,8 +67,8 @@ function allReady(s){const g=s.game;if(live(g).every(i=>g.ps[i].ready))enter(s,a
 function nextTurn(s){
  const g=s.game,l=live(g);
  if(l.length===1){award(s,l[0],'fold');return}
- do g.pos++;while(g.pos<g.order.length&&g.ps[g.order[g.pos]].fold);
- if(g.pos>=g.order.length)enter(s,after(g.phase,s.settings.betting));
+ const next=toCome(g)[0];
+ if(next==null)enter(s,after(g.phase,s.settings.betting));else g.pos=g.order.indexOf(next);
 }
 function score(s){
  const g=s.game,l=live(g),d=i=>Math.abs(total(g.ps[i])-g.target.v),best=Math.min(...l.map(d)),t=l.filter(i=>d(i)===best);
@@ -91,8 +99,8 @@ function finish(s){
 function reduce(s0,a){
  const s=clone(s0),g=s&&s.game;
  if(a.type==='START'){
-  const n={v:3,variant:'shift',version:VERSION,mode:'duo',screen:'game',settings:clone(a.settings),
-   players:a.players.map(p=>({name:p.name,pid:null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
+  const n={v:3,variant:'shift',version:VERSION,mode:a.mode||'duo',screen:'game',settings:clone(a.settings),
+   players:a.players.map(p=>({name:p.name,pid:p.pid||null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
   newGame(n);return n}
  if(!s)return s0;
  if(a.type==='END_NIGHT'){
@@ -111,8 +119,12 @@ function reduce(s0,a){
   if(actor(g)!==a.seat||!mine)return s0;
   if(on){
    if(g.bet==null){const cap=betCap(g);if(!isN(a.n,cap?1:0,cap))return s0;g.bet=a.n}
-   q.chips-=g.bet;g.chipsIn+=g.bet}
-  nextTurn(s);return s;
+   const n=owed(g,a.seat);q.chips-=n;g.chipsIn+=n;q.put=g.bet}
+  q.acted=true;nextTurn(s);return s;
+ /* a.n is how much more than the bet: the raiser matches it first, and everyone else still in must answer */
+ case 'RAISE':{
+  if(actor(g)!==a.seat||!mine||!isN(a.n,1,raiseCap(s)))return s0;
+  const n=owed(g,a.seat)+a.n;g.bet+=a.n;g.raised=a.seat;q.chips-=n;g.chipsIn+=n;q.put=g.bet;q.acted=true;nextTurn(s);return s}
  case 'FOLD':if(actor(g)!==a.seat||!mine)return s0;q.fold=true;nextTurn(s);return s;
  case 'DRAWN':if(ph!=='shift'||!mine||q.ready)return s0;q.ready=true;allReady(s);return s;
  /* the final selection needs at least one card: an empty one would always match a target of 0 */
@@ -137,12 +149,21 @@ function withRandom(s,a,rnd){
 }
 /* undo never takes back the dice, so a target can't be rolled again */
 function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
+/* what one phone may see online: everything on the table, but never another player's hidden choices.
+   seats: the seats whose own details this phone is shown (its player, and for the host anyone who is offline) */
+function viewFor(s,seats){
+ const v=clone(s),g=v&&v.game;if(!g)return v;
+ g.ps.forEach((q,i)=>{if(seats.includes(i))return;
+  if(g.phase==='select')q.keep=null;if(g.phase==='improve')q.add=null;if(g.phase==='reveal')q.cards=[]});
+ return v}
 /* a v0.4.0 night left open at the reveal has cards with no shapes, so those hands are entered again */
 function upgrade(s){
  const g=s.game;if(g&&(g.phase==='suits'||(g.phase==='reveal'&&g.ps.some(q=>q.cards&&q.cards.some(c=>typeof c==='number'))))){
   g.phase='reveal';g.tied=null;g.ps.forEach(q=>{q.cards=[];q.suits=null;q.ready=false})}
+ /* a night left open part-way through a bet before v0.4.10 */
+ if(g&&s.variant==='shift'&&(g.phase==='bet1'||g.phase==='bet2')&&g.raised===undefined){g.raised=null;g.order.forEach((i,k)=>{const q=g.ps[i];q.acted=k<g.pos;q.put=q.acted?g.bet||0:0})}
  return s}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
+const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,owed,raiseCap,toCome,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

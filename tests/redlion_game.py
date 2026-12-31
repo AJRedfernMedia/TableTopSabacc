@@ -100,7 +100,7 @@ async def main():
         await tap((await st())["game"]["dealer"], "dealt"); await tap(0, "menu"); await shot("19-menu"); await tap(0, "rules"); await pg.wait_for_timeout(150); await pg.screenshot(path=str(SHOTS / "rl-20-guide.png")); check("Spike" in await pg.inner_text(S(0) + ".sheet"), "in-game guide is for this game"); await tap(0, "close")
         await tap(0, "menu"); await tap(0, "endnight"); await tap(0, "yes"); await pg.screenshot(path=str(SHOTS / "rl-21-final.png"))
         await tap(0, "recap"); await pg.wait_for_selector(".recapov img"); await pg.wait_for_timeout(300); await pg.screenshot(path=str(SHOTS / "rl-22-recap.png")); await pg.click(".recapov [data-x=close]")
-        check(await pg.evaluate("window.__ks.tt.night.dirty") is False, "nothing queued for the server")
+        check(await pg.evaluate("window.__ks.tt.night.log[0].variant") == "redlion", "the night is recorded for the stats")
         await tap(0, "newnight"); await tap(0, "sh-back"); check("Red Lion Shift" in await pg.inner_text(".choose .who"), "New Night goes back to this game's settings")
         await pg.click("[data-a=play]"); await pg.click("[data-a=title]"); await pg.click("[data-a=go-guide]"); await pg.click("[data-a=gg][data-g=redlion]"); await pg.wait_for_timeout(150)
         for t in ("play", "cards"):

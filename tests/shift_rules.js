@@ -46,16 +46,27 @@ t=act(roll(start()),keep(0,0),keep(1,5),stay(1,1),stay(0),drawn(0));ok('at least
 t=roll(start({chips:3}));t=act(t,keep(0,5),keep(1,5));ok('bet capped by chips left',S.betCap(t.game)===2&&no(t,stay(1,3)));
 t=act(t,stay(1,2),stay(0));ok('no chips left: stay in for nothing',S.betCap(t.game)===0&&no(t,stay(1,1)));t=act(t,stay(1,0),stay(0));
 t=act(t,...hand(0,1,1,1,2,0),...hand(1,9,9,9,8,8));ok('out of chips ends the game early',t.game.over&&t.game.winners.join()==='0'&&t.players[0].credits===1400&&t.players[1].credits===700);
+// ---- One raise per betting step (the admin portal's setting)
+const up=(seat,n)=>({type:'RAISE',seat,n});
+t=act(roll(start({},3)),keep(0,3),keep(1,3),keep(2,3),stay(1,1));ok('no raising unless the setting is on',no(t,up(2,1)));
+t=act(roll(start({raise:true},3)),keep(0,3),keep(1,3),keep(2,3));ok('the first bet is not a raise',no(t,up(1,1)));
+t=act(t,stay(1,1));ok('raise by 1 to 3',no(t,up(2,0))&&no(t,up(2,4)));
+t=act(t,up(2,2));ok('raise takes the match and the extra',t.game.bet===3&&t.game.ps[2].chips===6&&S.actor(t.game)===0);
+ok('one raise only',no(t,up(0,1)));t=act(t,stay(0));ok('the first bettor answers the raise',t.game.phase==='bet1'&&S.actor(t.game)===1&&S.owed(t.game,1)===2);
+let f2=act(t,fold(1));ok('folding to a raise loses the first bet',f2.game.phase==='shift'&&f2.game.ps[1].chips===8);
+t=act(t,stay(1));ok('everyone matches, then on to the Shift',t.game.phase==='shift'&&t.game.chipsIn===12&&t.game.ps.every(q=>q.chips===6));
+t=roll(start({raise:true,chips:4},3));t.game.ps[0].chips=2;t=act(t,keep(0,3),keep(1,3),keep(2,3),stay(1,1));ok('a raise never beats the poorest player',S.raiseCap(t)===1&&no(t,up(2,2)));
+t=act(roll(start({raise:true})),keep(0,3),keep(1,3),stay(1,1),up(0,1),fold(1));ok('two players: folding to a raise ends the deal',t.game.phase==='result'&&t.game.ps[0].won===1);
 // ---- Printed (betting off)
 s=roll(start({betting:false}),0,'t');ok('printed: no chips',s.game.chipsIn===0);
 s=act(s,keep(0,2),keep(1,2),stay(1),stay(0),drawn(0),drawn(1));ok('printed: second choice before improve',s.game.phase==='bet2');
 s=act(s,stay(1),stay(0));ok('printed: improve last',s.game.phase==='improve');s=act(s,add(0,0),add(1,1));
 s=act(s,...hand(0,5,-5),...hand(1,2,3,-4));ok('printed: win counts',s.game.ps[0].won===1&&s.game.results.took===null&&!s.game.over);
 // whole games: 2 deals each = 4 deals, all credits accounted for; random play for 2 to 6 players
-let games=0;for(let k=0;k<400;k++){const n=2+k%5,on=k%2===0;let x=start({betting:on,deals:1+k%3},n),steps=0;const rnd=m=>Math.floor(Math.random()*m);
+let games=0;for(let k=0;k<400;k++){const n=2+k%5,on=k%2===0;let x=start({betting:on,raise:k%4===0,deals:1+k%3},n),steps=0;const rnd=m=>Math.floor(Math.random()*m);
  while(x.game.phase!=='over'&&steps++<3000){const g=x.game,ph=g.phase,L=S.live(g);let a;
   if(ph==='deal')a={type:'DEALT'};else if(ph==='roll')a=S.withRandom(x,{type:'DICE'},rnd);else if(ph==='result')a={type:'NEXT'};else if(ph==='draw')a={type:'HIGH',seat:g.tied[0]};
-  else if(ph==='bet1'||ph==='bet2'){const i=S.actor(g);a=rnd(6)?stay(i,g.bet==null?Math.min(S.betCap(g),1+rnd(3)):undefined):fold(i)}
+  else if(ph==='bet1'||ph==='bet2'){const i=S.actor(g);a=S.raiseCap(x)&&!rnd(2)?{type:'RAISE',seat:i,n:1+rnd(S.raiseCap(x))}:rnd(6)?stay(i,g.bet==null?Math.min(S.betCap(g),1+rnd(3)):undefined):fold(i)}
   else{const i=L.find(i=>!g.ps[i].ready),q=g.ps[i];
    a=ph==='select'?keep(i,rnd(6)):ph==='shift'?drawn(i):ph==='improve'?add(i,q.keep?rnd(S.drawn(q)+1):1):q.cards.length<S.held(q)?{type:'CARD',seat:i,v:rnd(21)-10,s:S.SUITS[rnd(3)]}:{type:'LOCK',seat:i}}
   x=R(x,a);

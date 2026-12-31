@@ -664,9 +664,13 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
-.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
+.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.solo .tn .nwr{font-size:.9em}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
 .spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
 .row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}
+.lbs{font:600 14px Barlow,sans-serif;color:var(--mute);letter-spacing:0;text-transform:none}.potbar{color:var(--mute);gap:16px!important;margin-top:6px!important}.potbar b{color:var(--ink)}
+.sctk .scp,.scr>.scp{align-items:baseline}.dmark{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:4px;background:var(--oc);color:#151208;font:800 10px/1 var(--disp);vertical-align:1px}
+.stats.in>div{background:#ffffff0a}.hbar.how{grid-template-columns:150px 1fr 26px}.tgrow{display:grid;grid-template-columns:36px 1fr 44px 40px;align-items:center;gap:9px}.tgrow .dd{width:36px;border-radius:8px;font-size:15px;box-shadow:none}.tgb{height:12px;border-radius:6px;background:#ffffff14;overflow:hidden}.tgb i{display:block;height:100%;width:var(--w);background:var(--teal)}.tgrow b{font:700 15px var(--disp);text-align:right}.tgrow small{color:var(--mute);text-align:right}
+.nhc{display:flex;gap:3px;justify-content:flex-end}.nhc .shc{width:22px;height:30px;font-size:11.5px;gap:2px}.tcentre .r3,.tbc .r3{width:100%;text-align:left}.tcentre .bigdice .dd,.tbc .bigdice .dd{width:52px}
 .fan.f2 i:nth-child(1){transform:rotate(-9deg)}.fan.f2 i:nth-child(2){transform:rotate(9deg)}.credit{margin-top:14px;line-height:1.45}.credit a{color:var(--teal)}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 </style>
@@ -787,7 +791,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.9
+   Sabacc Datapad v0.4.10
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -804,7 +808,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.9', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.10', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1180,12 +1184,14 @@ root.SabaccEngine=api;
    One game, two sets of rules (settings.betting):
    true   Halcyon rules: chips, 1 to play each deal, and a bet or fold
           after Select and again after Improve. Most chips wins.
+          settings.raise: false, later players only match or fold;
+          true, one player may raise in each betting step.
    false  Printed rules: no chips. Stay in or fold after Select, and
           again after the Shift but before Improve. Most deals won wins.
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.0';
+const VERSION='0.3.0';
 const HAND=5, MAX_BET=3;
 const GOLD=[0,0,5,-5,10,-10];   /* the gold die */
 const SUITS=['c','t','s'];      /* the silver die: circle, triangle, square */
@@ -1200,6 +1206,12 @@ const drawn=q=>HAND-q.keep;             /* cards discarded in the Sabacc Shift, 
 const held=q=>q.keep+(q.add||0);        /* cards in the final selection */
 /* nobody can be asked for more than the poorest player still in can cover, so there are no side pots */
 const betCap=g=>Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips));
+/* chips the player still has to put in to match this step's bet, and the most anyone could raise it by */
+const owed=(g,i)=>(g.bet||0)-(g.ps[i].put||0);
+const raiseCap=s=>{const g=s.game;return s.settings.betting&&s.settings.raise&&g.bet&&!g.raised?Math.max(0,Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips-owed(g,i)))):0};
+/* everyone who still has to choose in this betting step after the player whose turn it is, in order.
+   After a raise, that includes players who had matched the smaller bet */
+const toCome=g=>{const n=g.order.length,l=[];for(let k=1;k<n;k++){const i=g.order[(g.pos+k)%n],q=g.ps[i];if(!q.fold&&(!q.acted||owed(g,i)>0))l.push(i)}return l};
 /* a card is {v,s}: its number and its shape. The two zeros have no shape (s is null) and count as every one */
 const val=c=>typeof c==='number'?c:c.v;   /* v0.4.0 nights saved the number alone */
 const total=q=>q.cards.reduce((a,c)=>a+val(c),0);
@@ -1223,7 +1235,7 @@ function newDeal(s,dealer){
 /* moves on to a phase, passing over any step nobody has anything to do in */
 function enter(s,ph){
  const g=s.game,on=s.settings.betting;g.phase=ph;g.pos=0;g.bet=null;
- if(ph==='bet1'||ph==='bet2'){while(g.ps[g.order[g.pos]].fold)g.pos++;return}
+ if(ph==='bet1'||ph==='bet2'){g.raised=null;g.ps.forEach(q=>{q.put=0;q.acted=false});while(g.ps[g.order[g.pos]].fold)g.pos++;return}
  live(g).forEach(i=>{const q=g.ps[i];q.ready=(ph==='shift'||ph==='improve')&&drawn(q)===0;if(ph==='improve'&&q.ready)q.add=0});
  if((ph==='shift'||ph==='improve')&&live(g).every(i=>g.ps[i].ready))enter(s,after(ph,on));
 }
@@ -1232,8 +1244,8 @@ function allReady(s){const g=s.game;if(live(g).every(i=>g.ps[i].ready))enter(s,a
 function nextTurn(s){
  const g=s.game,l=live(g);
  if(l.length===1){award(s,l[0],'fold');return}
- do g.pos++;while(g.pos<g.order.length&&g.ps[g.order[g.pos]].fold);
- if(g.pos>=g.order.length)enter(s,after(g.phase,s.settings.betting));
+ const next=toCome(g)[0];
+ if(next==null)enter(s,after(g.phase,s.settings.betting));else g.pos=g.order.indexOf(next);
 }
 function score(s){
  const g=s.game,l=live(g),d=i=>Math.abs(total(g.ps[i])-g.target.v),best=Math.min(...l.map(d)),t=l.filter(i=>d(i)===best);
@@ -1264,8 +1276,8 @@ function finish(s){
 function reduce(s0,a){
  const s=clone(s0),g=s&&s.game;
  if(a.type==='START'){
-  const n={v:3,variant:'shift',version:VERSION,mode:'duo',screen:'game',settings:clone(a.settings),
-   players:a.players.map(p=>({name:p.name,pid:null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
+  const n={v:3,variant:'shift',version:VERSION,mode:a.mode||'duo',screen:'game',settings:clone(a.settings),
+   players:a.players.map(p=>({name:p.name,pid:p.pid||null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
   newGame(n);return n}
  if(!s)return s0;
  if(a.type==='END_NIGHT'){
@@ -1284,8 +1296,12 @@ function reduce(s0,a){
   if(actor(g)!==a.seat||!mine)return s0;
   if(on){
    if(g.bet==null){const cap=betCap(g);if(!isN(a.n,cap?1:0,cap))return s0;g.bet=a.n}
-   q.chips-=g.bet;g.chipsIn+=g.bet}
-  nextTurn(s);return s;
+   const n=owed(g,a.seat);q.chips-=n;g.chipsIn+=n;q.put=g.bet}
+  q.acted=true;nextTurn(s);return s;
+ /* a.n is how much more than the bet: the raiser matches it first, and everyone else still in must answer */
+ case 'RAISE':{
+  if(actor(g)!==a.seat||!mine||!isN(a.n,1,raiseCap(s)))return s0;
+  const n=owed(g,a.seat)+a.n;g.bet+=a.n;g.raised=a.seat;q.chips-=n;g.chipsIn+=n;q.put=g.bet;q.acted=true;nextTurn(s);return s}
  case 'FOLD':if(actor(g)!==a.seat||!mine)return s0;q.fold=true;nextTurn(s);return s;
  case 'DRAWN':if(ph!=='shift'||!mine||q.ready)return s0;q.ready=true;allReady(s);return s;
  /* the final selection needs at least one card: an empty one would always match a target of 0 */
@@ -1310,12 +1326,21 @@ function withRandom(s,a,rnd){
 }
 /* undo never takes back the dice, so a target can't be rolled again */
 function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
+/* what one phone may see online: everything on the table, but never another player's hidden choices.
+   seats: the seats whose own details this phone is shown (its player, and for the host anyone who is offline) */
+function viewFor(s,seats){
+ const v=clone(s),g=v&&v.game;if(!g)return v;
+ g.ps.forEach((q,i)=>{if(seats.includes(i))return;
+  if(g.phase==='select')q.keep=null;if(g.phase==='improve')q.add=null;if(g.phase==='reveal')q.cards=[]});
+ return v}
 /* a v0.4.0 night left open at the reveal has cards with no shapes, so those hands are entered again */
 function upgrade(s){
  const g=s.game;if(g&&(g.phase==='suits'||(g.phase==='reveal'&&g.ps.some(q=>q.cards&&q.cards.some(c=>typeof c==='number'))))){
   g.phase='reveal';g.tied=null;g.ps.forEach(q=>{q.cards=[];q.suits=null;q.ready=false})}
+ /* a night left open part-way through a bet before v0.4.10 */
+ if(g&&s.variant==='shift'&&(g.phase==='bet1'||g.phase==='bet2')&&g.raised===undefined){g.raised=null;g.order.forEach((i,k)=>{const q=g.ps[i];q.acted=k<g.pos;q.put=q.acted?g.bet||0:0})}
  return s}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
+const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,owed,raiseCap,toCome,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1386,8 +1411,8 @@ function award(s,w,how){
 function reduce(s0,a){
  const s=clone(s0),g=s&&s.game;
  if(a.type==='START'){
-  const n={v:3,variant:'redlion',version:VERSION,mode:'duo',screen:'game',settings:clone(a.settings),
-   players:a.players.map(p=>({name:p.name,pid:null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
+  const n={v:3,variant:'redlion',version:VERSION,mode:a.mode||'duo',screen:'game',settings:clone(a.settings),
+   players:a.players.map(p=>({name:p.name,pid:p.pid||null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
   newGame(n);return n}
  if(!s)return s0;
  if(a.type==='END_NIGHT'){
@@ -1430,7 +1455,11 @@ function withRandom(s,a,rnd){
 }
 /* undo never takes back dice, so neither the target nor the Spike dice can be rolled again */
 function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
-const api={VERSION,DEAL,DRAWS,MOVES,live,actor,matched,values,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1000,buyIn:100,colours:'gold'}};
+/* what one phone may see online: the number of cards in every hand is public, but cards stay hidden until everyone locks in */
+function viewFor(s,seats){
+ const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});
+ return v}
+const api={VERSION,DEAL,DRAWS,MOVES,live,actor,matched,values,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1000,buyIn:100,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RedLionEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1466,17 +1495,18 @@ function afterChange(prev,next){
  if(mode==='online')alerts(prev,next);
 }
 /* online taps that need no dice or deal: shown at once, then the server's answer replaces them */
-const INSTANT=new Set(['PICK','UNREADY','HAND','CARDS','UNCARDS','DIE','UNLOCK']);
+const INSTANT=new Set(['PICK','UNREADY','HAND','CARDS','UNCARDS','DIE','UNLOCK','CARD','UNCARD']);
+const rulesOf=s=>isShift(s)?ENGINES[s.variant].reduce:reduce;
 function dispatch(a){
  if(mode==='online'){
-  if(INSTANT.has(a.type)&&st){let n=st;try{n=reduce(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
+  if(INSTANT.has(a.type)&&st){let n=st;try{n=rulesOf(st)(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
   sendAct(a);return true}
  const sh=ENGINES[a.type==='START'?a.variant:st&&st.variant],prev=st,ra=sh?sh.withRandom(st,a,rnd):withRandom(st,a),n=(sh?sh.reduce:reduce)(st,ra); if(n===st)return false;
  past.push(st); if(past.length>60)past.shift();
- st=n; if(!sh)ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
+ st=n; ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
 }
 const rolled=()=>(isShift(st)?ENGINES[st.variant].undoesRoll:undoesRoll)(past[past.length-1],st);
-function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(rolled()){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); if(!isShift(st))ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
+function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(rolled()){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
 const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0&&!rolled();
 const TOAST_MS=3000,FX_MS=5000,fxTimers=[];
 function showToast(e){ui.forEach((u,i)=>{u.toast=e;clearTimeout(toastTimers[i]);toastTimers[i]=setTimeout(()=>{u.toast=null;render()},TOAST_MS)})}
@@ -1632,7 +1662,7 @@ function titleV(){
  </div></div>`;
 }
 function namesV(seat){
- const shift=draft.variant!=='kessel',ol=ONLINE_OK&&!shift, S=tt.set, s1=S.seats[1], k=S.link;
+ const shift=draft.variant!=='kessel',ol=ONLINE_OK&&gameOK(draft.variant), S=tt.set, s1=S.seats[1], k=S.link;
  if(seat===1){   /* Player 2's half: shows their link code to scan, or who they are once set */
   let body;
   if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
@@ -1870,7 +1900,8 @@ function seatHTML(seat){
  else{const p=st.game.phase;h=p==='pick'?pickV(seat):p==='coin'?coinV(seat):p==='play'||p==='deal'?playV(seat)+(p==='deal'?dealV(seat):''):p==='preveal'?prevealV(seat):p==='reveal'?revealV(seat):overV(seat)}
  const sp=st.screen==='game'&&st.game.phase==='reveal'&&st.game.results&&ui[seat].splash?splashV(seat):isShift(st)&&st.game&&st.game.phase==='result'&&ui[seat].splash?shiftSplashV(seat):'';
  const inHd=st.screen==='game'&&(isShift(st)||['coin','deal','play','preveal','reveal','over'].includes(st.game.phase));
- if(layout==='solo'&&st.screen==='game'&&st.game.phase!=='over'){const fx=['play','deal'].includes(st.game.phase)&&fxChips(st.game.fx);h=h.replace('</header>','</header>'+stripV(seat)+(fx?`<div class="bar fxtop">${fx}</div>`:''))}
+ if(layout==='solo'&&isShift(st)&&st.game&&st.game.phase!=='over'){if(st.game.phase!=='result')h=h.replace('</header>','</header>'+shStrip(seat))}
+ else if(layout==='solo'&&st.screen==='game'&&st.game.phase!=='over'){const fx=['play','deal'].includes(st.game.phase)&&fxChips(st.game.fx);h=h.replace('</header>','</header>'+stripV(seat)+(fx?`<div class="bar fxtop">${fx}</div>`:''))}
  return h+(inHd?'':tools(seat))+overlays(seat)+toastV(seat)+fxPopV(seat)+sp;
 }
 function splashV(seat){
@@ -1950,7 +1981,7 @@ const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('s
 const API=DEV||SUPA.url+'/functions/v1/game';
 const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
 const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
-const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -1966,7 +1997,7 @@ async function ensureTable(){if(net.table)return net.table;const r=await api('pr
 async function api(op,body={},as){
  const p=(as==='none'?null:credFor(as||curAs()))||{};let r;   /* pid and key always come last so nothing in body can replace them */
  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
-  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key}))})}
+  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion']}))})}   /* the games this page can show */
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
@@ -1983,7 +2014,7 @@ function useView(v){
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
- if(v.state){st=v.state;net.pend.forEach(a=>{try{st=reduce(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
+ if(v.state){st=v.state;net.pend.forEach(a=>{try{st=rulesOf(st)(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
  else{st=null;net.as=null;view='lobby'}
  subscribe();schedulePoll();render();
 }
@@ -2055,7 +2086,7 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 let siteNo=0;
 function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
 }
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
@@ -2120,11 +2151,13 @@ function chime(){
    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
 }
 function alerts(prev,next){
- const me=net.view&&net.view.me; if(!me||me.seat<0||!next||!next.game)return;
+ const me=net.view&&net.view.me; if(!me||!next||!next.game||(me.seat<0&&!isShift(next)))return;
  const s=me.seat,g=next.game,pg=prev&&prev.game;
+ const shA=isShift(next)?shAlert(prev,next):null;
  const turnKey=x=>x&&x.phase==='play'?`${x.no}.${x.round}.${x.turn}.${x.pos}`:'';
  let t=null;
- if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, turn ${g.turn} of 3`];
+ if(isShift(next))t=shA;
+ else if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, turn ${g.turn} of 3`];
  else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re Dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
  else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
  if(!t)return;
@@ -2176,6 +2209,7 @@ async function openStats(){
 }
 const wl=(x,l)=>`<div class="wl"><span>${l}</span><b class="pos">${x.w}</b><i>–</i><b class="neg">${x.l}</b></div>`;
 function statsV(){
+ const other=net.stGame&&net.stGame!=='kessel'&&statGames().some(g=>g.id===net.stGame);
  const ins=(net.nights&&net.nights.insights)||{}, tab=STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over';
  const tabs=`<div class="tabs gtabs sttabs">${STAT_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  const none=t=>`<p class="muted stnone">${t}</p>`;
@@ -2209,7 +2243,7 @@ function statsV(){
    <div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div>
    <div class="rvg">${wl(r.rounds,'Rounds')}${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`
    :none('No other players yet.')}
- return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${tabs}<div class="stbody">${body}</div>
+ return `<div class="pane scroll page"><header class="who"><span class="nm">More Stats</span></header>${statSwitch()}${other?shStatsV(net.stGame):`${tabs}<div class="stbody">${body}</div>`}
  <div class="row"><button class="btn ghost" data-a="nh-back">Back</button><button class="btn" data-a="nh-open">Nights History</button></div></div>`;
 }
 async function openNight(id){
@@ -2229,11 +2263,11 @@ function nightsV(){
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
   ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Card<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
  const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
-  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
+  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${n.game&&n.game!=='kessel'?nameOf(n.game)+' · ':''}${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
   <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
   <span class="nr">${won?'<em>Won</em>':n.place?`<em class="pl">${ordinal(n.place)}</em>`:''}${n.net!=null?signed(n.net):''}</span></button>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">Nights History</span></header>
- ${grid}
+ ${grid&&list.some(n=>n.game&&n.game!=='kessel')?'<h3>Kessel Sabacc</h3>'+grid+'<h3>All Nights</h3>':grid}
  ${list.length?`<div class="nlist">${rows}</div>`:'<p class="muted">No finished nights yet. Nights you play from now on, online or on a Table Top phone you’re linked to, appear here once the night is ended.</p>'}
  <div class="row"><button class="btn ghost" data-a="nh-back">Back</button></div></div>`;
 }
@@ -2245,7 +2279,8 @@ function nightV(){
  const stand=order.map(i=>{const p=n.players[i],place=1+n.players.filter(q=>q.credits>p.credits).length;
   return `<div class="srow ${i===n.me?'me':''}"><span class="pl">${ordinal(place)}</span>${avatarIc(p)}<span class="snm" style="color:${p.colour}">${esc(p.name)}${n.winner===i?'<small>Won the night</small>':''}</span>
   <span class="sw2">${plural(p.wins||0,'game')} won</span><span class="sc">${fmt(p.credits)} cr${signed(p.net)}</span></div>`}).join('');
- const games=(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
+ const sg=st.game?nameOf(st.game):'';
+ const games=sg?shNightGames(n,P,nm):(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
   const rounds=(g.history||[]).map(r=>{
    const tk=(r.tokens||[]).map(t=>`<li>${icon(t.token,'ti')}${nm(t.by)} played ${esc((T[t.token]||{name:t.token}).name)}${t.target!=null?` on ${nm(t.target)}`:''}</li>`).join('');
    const rows=(r.rows||[]).map(x=>`<li class="${x.win?'w':''}">${nm(x.i)}<span class="hl">${esc(x.label||'')}</span><span class="ho">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`} · ${plural(x.chips,'chip')} left</span></li>`).join('');
@@ -2254,9 +2289,9 @@ function nightV(){
   return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
   ${rounds||'<p class="muted small">Round details weren’t kept for this game.</p>'}${cr}</details>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
- <p class="muted">${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
+ <p class="muted">${sg?sg+' · ':''}${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
  <div class="sub"><h3>Final Standings</h3>${stand}
- <p class="muted small">Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <p class="muted small">${sg?setsLine(st)+(st.betting?` · ${raiseName(st)}`:''):`Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each`}</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
  <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }
@@ -2280,9 +2315,9 @@ function profileV(){
   return `<div class="pane scroll page">
   <header class="who"><span class="nm">Your Profile</span></header>
   <div class="pfcard" style="--oc:${esc(p.colour)}">${avatarIc(p,'av')}<b>${esc(p.name)}</b><button class="btn sm" data-a="pf-page" data-p="edit">Edit Profile</button></div>
-  <div class="sub"><h3>Your Stats</h3>${tiles}
+  <div class="sub"><h3>Your Stats${siteGames().length?' <small class="lbs">Kessel Sabacc</small>':''}</h3>${tiles}
   <div class="pfmenu">
-   ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats','Hands, streaks, Shift Cards and rivals')}
+   ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats',siteGames().length?'Every game: Wins, streaks and rivals':'Hands, streaks, Shift Cards and rivals')}
    ${item('data-a="nh-open"',icon('back','pmi'),'Nights History','Every night you’ve finished')}
   </div></div>
   <div class="sub"><h3>Manage Profile</h3>
@@ -2337,13 +2372,13 @@ function signOutV(){const so=net.so;
   <button class="btn danger" data-a="so-out">Sign Out</button>${warn}
   <button class="btn ghost" data-a="so-close">Cancel</button></div></div>`}
 function hostV(){
- const r=net.hostRole;
- return `<div class="pane scroll page"><header class="who"><span class="nm">Host a Game</span></header>
+ const r=net.hostRole,k=draft.variant;
+ return `<div class="pane scroll page"><header class="who"><span class="nm">Host ${nameOf(k)}</span></header>
  <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
  <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m Playing</b><span>This phone is my seat</span></button>
  <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
- <h3>Game Settings</h3>${settingsV(draft.settings,'step')}
- <div class="row"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
+ ${k==='kessel'?`<h3>Game Settings</h3>${settingsV(draft.settings,'step')}`:setsFor(k,draft.on[k],'ho')}
+ <div class="row"><button class="btn ghost" data-a="${siteGames().length?'ho-back':'title'}">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
 }
 function joinV(){
  const c=net.code, r=net.role;
@@ -2367,14 +2402,14 @@ function lobbyV(){
   ${host?`<span class="lact"><button data-a="seat-up" data-pid="${m.pid}" ${i?'':'disabled'} aria-label="Move up">▲</button><button data-a="seat-down" data-pid="${m.pid}" ${i<order.length-1?'':'disabled'} aria-label="Move down">▼</button>${m.pid!==me.pid?`<button data-a="kick" data-pid="${m.pid}" aria-label="Remove ${esc(m.name)}">✕</button>`:''}</span>`:''}</div>`;
  const s=S.settings;
  return `<div class="pane scroll page lobby">
- <header class="who"><span class="nm">Game Lobby</span><button class="btn ghost sm" data-a="menu">Menu</button></header>
+ <header class="who"><span class="nm">${nameOf(roomGame())} <small class="lbs">Lobby</small></span><button class="btn ghost sm" data-a="menu">Menu</button></header>
  <div class="codebox"><div><span class="tl">Game Code</span>${codeIcons(S.code,'big')}<p class="codet">${esc(S.code)}</p>
   <div class="row"><button class="btn sm" data-a="share">Share Link</button><button class="btn sm" data-a="copy" data-t="${esc(joinLink(S.code))}">Copy Link</button></div></div>
   <div class="qr" data-qr="${esc(joinLink(S.code))}" aria-label="QR code to join"></div></div>
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- <h3>Settings</h3>${host?settingsV(s,'lstep'):`<p class="muted">${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Card')} each</p>`}
+ ${host?(roomGame()==='kessel'?`<h3>Settings</h3>${settingsV(s,'lstep')}`:setsFor(roomGame(),s,'lb')):`<h3>Settings</h3><p class="muted">${setsLine(s)}</p>${s.game==='shift'?raiseNote(s):''}`}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -2414,7 +2449,7 @@ function ttBegin(){
 }
 const statMark=s=>{const g=s&&s.game;return s?[s.screen==='final'?'n':'',g&&g.results?`r${g.no}.${g.round}`:'',g&&g.over?`g${g.no}`:''].join(''):''};
 /* a guest seat on a night this version recorded from the start */
-const ttCanClaim=seat=>ONLINE_OK&&seat>=0&&st&&st.players[seat]&&!st.players[seat].pid&&tt.night.log[0]&&tt.night.log[0].type==='START';
+const ttCanClaim=seat=>ONLINE_OK&&seat>=0&&st&&st.players[seat]&&!st.players[seat].pid&&tt.night.log[0]&&tt.night.log[0].type==='START'&&gameOK(st.variant);
 const ttCounts=()=>{const a=tt.night.log[0];return !!(a&&a.players&&a.players.some(p=>p.pid))};
 /* every Table Top move is kept, so the server can replay the night */
 function ttLog(a,prev,next){
@@ -2434,7 +2469,7 @@ async function ttSend(){
  n.dirty=false;saveTT();
 }
 async function ttSync(){
- if(!ONLINE_OK||!tt.night.dirty||!ttCounts()||mode!=='duo')return;
+ if(!ONLINE_OK||!tt.night.dirty||!ttCounts()||mode!=='duo'||!gameOK(tt.night.log[0].variant))return;
  if(ttSync.run){ttSync.again=true;return}
  ttSync.run=true;
  try{await ttSend()}
@@ -2561,7 +2596,7 @@ function statusOf(i){
  }
 }
 /* an offline player who is holding the table up: their pick, their turn, or their hand */
-function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;
+function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return false;if(isShift(st))return shNeeds(i);
  return (g.phase==='pick'&&!q.ready)||(g.phase==='play'&&activeOf(g)===i)||(g.phase==='reveal'&&!g.results&&!!q.hand&&!q.hand.locked)}
 /* a hand locked in for an Impostor roll is face up: Sand and Blood side by side, each Impostor's value as it is chosen */
 function impLine(q,sm){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
@@ -2592,6 +2627,7 @@ function stripV(seat){
  return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>seatCard(i,false)).join('')}</div>`;
 }
 function centreOf(g,two){
+ if(isShift(st))return shCentre(two);
  const host=net.view.me.host;
  const act=g.phase==='play'?activeOf(g):null, nx=g.phase==='play'?nextActor(g):null;
  let centre='';
@@ -2614,6 +2650,7 @@ function centreOf(g,two){
 function tableV(){
  const g=st.game,v=net.view,S=v.session,host=v.me.host,isT=v.me.role==='table';
  if(st.screen==='final')return finalV(-1);
+ if(isShift(st))return shTableV();
  const centre=centreOf(g);
  return `<div class="pane scroll tview">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
@@ -2626,6 +2663,7 @@ function tableV(){
 /* a seat on the Table Screen: name, chips and credits across the top, Shift Cards large underneath */
 const turnNo=g=>g.phase==='play'?g.turn:['preveal','reveal','over'].includes(g.phase)?3:0;
 function tableSeat(i){
+ if(isShift(st))return shTableSeat(i);
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, dealer=g.dealer===i&&['deal','play','preveal'].includes(g.phase);
  const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Cards</span>';
@@ -2653,21 +2691,21 @@ function tableTwoV(){
  const ids=st.players.map((p,i)=>i).filter(i=>fin||!g.ps[i].sitOut);
  const ARC=innerWidth>=innerHeight?ARC_L:ARC_P;
  const nb=Math.ceil(ids.length/2), sides=[['top',ids.slice(nb)],['bot',ids.slice(0,nb)]];
- const centre=fin?'':centreOf(g,true), fx=fin?'':fxChips(g.fx);
- const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results));
+ const centre=fin?'':centreOf(g,true), sh=!fin&&isShift(st), fx=fin||sh?'':fxChips(g.fx);
+ const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results)||g.phase==='result');
  const side=([where,list])=>{
   const tl=where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`):'';
   const body=fin?finalV(-1):`<div class="tinfo">
-   <div class="mc ti"><span class="lb">Game</span><b>${g.no}</b></div>
+   ${sh?shInfo():`<div class="mc ti"><span class="lb">Game</span><b>${g.no}</b></div>
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
-   <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>
+   <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>`}
    <span class="tgap"></span>
    <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>
    <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
    <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}
-   ${long?'':`<div class="tseats k${list.length} ${tshape} ${!fin&&g.phase==='play'?'playing':''}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${tableSeat(i)}</div>`:tableSeat(i)).join('')}</div>`}`;
-  return `<div class="tside ${where} ${tshape}">${body}${toastV(TABLE)}${fxPopV(TABLE)}</div>`};
+   ${long?'':`<div class="tseats k${list.length} ${tshape} ${!fin&&(sh?ENGINES[st.variant].actor(g)!=null:g.phase==='play')?'playing':''}">${list.map((i,j)=>tshape==='round'?`<div class="arm ${(ARC[list.length]||[0])[j]?'o':''}" style="--a:${(ARC[list.length]||[0])[j]}deg;--b:${Math.abs((ARC[list.length]||[0])[j])}deg">${tableSeat(i)}</div>`:tableSeat(i)).join('')}</div>`}`;
+  return `<div class="tside ${where} ${tshape} ${sh?'sh '+cardSet():''}">${body}${toastV(TABLE)}${fxPopV(TABLE)}</div>`};
  return sides.map(side).join('<div class="tmidl" aria-hidden="true"></div>');
 }
 function resRows(g){
@@ -2686,7 +2724,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
- <button class="btn" data-a="rules">Game Guide &amp; Shift Cards</button>
+ <button class="btn" data-a="rules">${roomGame()==='kessel'?'Game Guide &amp; Shift Cards':'Game Guide'}</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
  ${me.host&&inGame&&!ended?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
@@ -2705,7 +2743,7 @@ function soloHTML(){
  if(layout==='table'&&me.role==='table')return `<section class="half solo tsec two" data-seat="${TABLE}">${tableTwoV()}${overlays(TABLE)}</section>`;
  if(layout==='table')return `<section class="half solo tsec" data-seat="${TABLE}" style="--pc:${pc}">${tableV()}${overlays(TABLE)}${toastV(TABLE)}${fxPopV(TABLE)}</section>${me.seat>=0?tabsV():''}`;
  const seat=net.as!=null?net.as:me.seat;
- const live=st.screen==='game'&&st.game&&st.game.phase==='play'&&activeOf(st.game)===seat;
+ const live=st.screen==='game'&&st.game&&(isShift(st)?actorOf()===seat:st.game.phase==='play'&&activeOf(st.game)===seat);
  const banner=net.as!=null?`<div class="proxyb" style="--oc:${col(seat)}"><span>Playing for <b>${name(seat)}</b>, who is offline</span><button class="btn sm" data-a="as-done">Done</button></div>`:'';
  return `${banner}<section class="half solo ${live?'live':''}" data-seat="${seat}" style="--pc:${col(seat)}">${seatHTML(seat)}${alertV()}</section>${me.role==='player'&&net.as==null?tabsV():''}`;
 }
@@ -2801,13 +2839,15 @@ function onlineInput(el){
 function needProfile(next){if(net.profile)return false;net.next=next;net.pf=null;view='profile';return true}
 function onlineHandle(a,el,seat,u){
  switch(a){
- case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='host';break;
+ case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}{const go=()=>{draft.variant='kessel';draft.host=true;view=siteGames().length?'choose':'host';render()};
+  if(net.site){go();return false}busy(true);loadSite().finally(()=>{busy(false);if(onlineOff())flash(net.site.online.message);else if(view==='title')go()});return false}   /* which games can be hosted comes with the site settings */
+ case 'ho-back':view='choose';break;
  case 'go-join':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='join';break;
  case 'go-profile':if(!ONLINE_OK){view='offline';break}net.pf=null;net.pfPage=null;net.stats=null;net.move=null;view='profile';break;
  case 'rejoin':if(!ONLINE_OK){view='offline';break}rejoin(false);break;
  case 'copy':{const t=el.dataset.t;try{navigator.clipboard.writeText(t).then(()=>flash('Link copied.'),()=>flash(t))}catch(e){flash(t)}return false}
  case 'share':{const link=joinLink(net.view.session.code);
-  if(navigator.share)navigator.share({title:'Kessel Sabacc',text:`Join my Kessel Sabacc game. Code ${net.view.session.code}`,url:link}).catch(()=>{});
+  if(navigator.share)navigator.share({title:nameOf(roomGame()),text:`Join my ${nameOf(roomGame())} game. Code ${net.view.session.code}`,url:link}).catch(()=>{});
   else{try{navigator.clipboard.writeText(link);flash('Link copied.')}catch(e){flash(link)}}return false}
  case 'msg-x':net.msg=null;break;
  case 'alert-x':net.alert=null;break;
@@ -2842,7 +2882,7 @@ function onlineHandle(a,el,seat,u){
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:clone(draft.settings)},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
@@ -2861,7 +2901,7 @@ function onlineHandle(a,el,seat,u){
    .then(v=>{net.saved=Object.assign({},net.saved,{as:to});useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'start':call('lobby.start',{});return false;
  case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
-  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can Draw or Stand for you.':'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
+  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can '+({shift:'keep all five cards or fold for you, then enter your cards at the reveal.',redlion:'Stay for you, then enter your cards at the reveal.'}[roomGame()]||'Draw or Stand for you.'):'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
    ()=>{const sid=net.sid;if(!playing)api('session.leave',{sid}).catch(()=>{});leaveOnline(!playing);view='title';render()});break}
  case 'leave-done':leaveOnline(true);view='title';break;
  case 'give-open':u.give=true;break;
@@ -2937,33 +2977,44 @@ const nextLine=x=>x?`<p class="then">Next: <b>${x}</b></p>`:'',waitLine=x=>`<p c
 
 /* ---------- Choose Your Game, and the Coruscant Shift settings ---------- */
 function chooseV(){
- const cats=[...new Set(GAMES.map(g=>g.cat))];
+ const list=GAMES.filter(g=>!draft.host||gameOK(g.id)),cats=[...new Set(list.map(g=>g.cat))];
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">Choose Your Game</span></header>
- ${cats.map(c=>`<section class="gcat"><h3>${c}</h3>${GAMES.filter(g=>g.cat===c).map(g=>`<button class="vc ${draft.variant===g.id?'on':''}" data-a="game" data-g="${g.id}" aria-pressed="${draft.variant===g.id}"><span class="art">${g.art()}</span><span class="vt"><b>${g.name}</b><span>${g.text}</span><span class="tags">${g.tags.map(t=>`<i>${t}</i>`).join('')}</span></span></button>`).join('')}</section>`).join('')}
+ ${cats.map(c=>`<section class="gcat"><h3>${c}</h3>${list.filter(g=>g.cat===c).map(g=>`<button class="vc ${draft.variant===g.id?'on':''}" data-a="game" data-g="${g.id}" aria-pressed="${draft.variant===g.id}"><span class="art">${g.art()}</span><span class="vt"><b>${g.name}</b><span>${g.text}</span><span class="tags">${g.tags.map(t=>`<i>${t}</i>`).join('')}</span></span></button>`).join('')}</section>`).join('')}
  <div class="row foot"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="game-ok">Continue</button></div></div>`;
 }
 const SHIFT_LIMITS={chips:[5,20],deals:[1,5]};
 function stepShift(s,k,d){
  if(k==='startCredits'||k==='buyIn')return stepSettings(s,k,d);
  const [lo,hi]=SHIFT_LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+d));return s}
-const setTwo=(s,k,a,b)=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="sh-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
-/* the plus/minus rows and card colours, the same for every game with its own settings page */
-const setBits=s=>({
- step:(k,label,val)=>{const b=(d,t,aria)=>`<button data-a="sh-step" data-k="${k}" data-d="${d}" aria-label="${aria}: ${label}" ${stepShift(clone(s),k,d)[k]===s[k]?'disabled':''}>${t}</button>`;
+const setTwo=(s,k,a,b,p='sh')=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="${p}-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
+/* the plus/minus rows and card colours, the same for every game with its own settings page. p: whose settings the taps
+   change (sh: Table Top, ho: Host a Game, lb: the lobby) */
+const setBits=(s,p='sh')=>({
+ step:(k,label,val)=>{const b=(d,t,aria)=>`<button data-a="${p}-step" data-k="${k}" data-d="${d}" aria-label="${aria}: ${label}" ${stepShift(clone(s),k,d)[k]===s[k]?'disabled':''}>${t}</button>`;
   return `<div><span>${label}</span><span class="step">${b(-1,'−','Less')}<b>${val}</b>${b(1,'+','More')}</span></div>`},
- colours:`<h3>Card Colours</h3>${setTwo(s,'colours',['gold','Gold and Silver'],['green','Green and Red'])}
+ colours:`<h3>Card Colours</h3>${setTwo(s,'colours',['gold','Gold and Silver'],['green','Green and Red'],p)}
  <p class="muted small">${s.colours==='gold'?'Gold cards are plus and silver cards are minus.':'Green cards are plus and red cards are minus.'}</p>`});
-function shiftSetV(){
- if(draft.variant==='redlion')return lionSetV();
- const s=draft.shift,on=s.betting,{step,colours}=setBits(s);
- return `<div class="pane page scroll choose"><header class="who"><span class="nm">Coruscant Shift</span></header>
- <h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'])}
+/* the betting rule comes from the admin portal (v0.4.10). It is kept on the phone, so Table Top has it without a signal;
+   a night keeps the rule it started with */
+const raiseRule=()=>{if(net.site&&net.site.play)return !!net.site.play.shiftRaise;try{return localStorage.getItem(RAISE_KEY)==='1'}catch(e){return false}};
+const raiseName=s=>s.raise?'One Raise':'Match or Fold';
+const raiseNote=s=>s.betting?`<p class="nb"><b>${raiseName(s)}:</b> ${s.raise?'The first player bets. One player after them can raise it, once in each betting step.':'The first player bets, and everyone else matches it or folds.'}</p>`:'';
+function shiftBody(s,p){
+ const on=s.betting,{step,colours}=setBits(s,p);
+ return `<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'],p)}
  <p class="nb"><b>${on?'Halcyon Rules:</b> Bet or fold twice in every deal. The most chips at the end wins the pot.':'Printed Rules:</b> Stay in or fold twice in every deal. The most deals won takes the pot.'}</p>
+ ${raiseNote(p==='lb'?s:Object.assign({},s,{raise:raiseRule()}))}
  <h3>Game Settings</h3><div class="set2 boxed">${step('startCredits','Starting Credits',fmt(s.startCredits))}${step('buyIn','Buy-In per Game',fmt(s.buyIn))}${step('deals','Deals Each',s.deals)}${on?step('chips','Chips per Game',s.chips):''}</div>
- ${colours}
+ ${colours}`;
+}
+function shiftSetV(){
+ const lion=draft.variant==='redlion';
+ return `<div class="pane page scroll choose"><header class="who"><span class="nm">${lion?'Red Lion Shift':'Coruscant Shift'}</span></header>
+ ${lion?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
  <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
 }
-const shiftSummary=()=>{const s=draft.shift;return `<p class="nb"><b>Coruscant Shift: ${s.betting?'Halcyon Rules':'Printed Rules'}</b><br>${fmt(s.buyIn)} buy-in · ${plural(s.deals,'deal')} each${s.betting?` · ${plural(s.chips,'chip')}`:''}${net.profile&&ONLINE_OK?'<br>Coruscant Shift nights don’t count towards profile stats yet.':''}</p>`};
+const statNote=()=>net.profile&&ONLINE_OK&&!gameOK(draft.variant)?`<br>${nameOf(draft.variant)} nights don’t count towards profile stats yet.`:'';
+const shiftSummary=()=>{const s=draft.shift;return `<p class="nb"><b>Coruscant Shift: ${s.betting?'Halcyon Rules':'Printed Rules'}</b><br>${fmt(s.buyIn)} buy-in · ${plural(s.deals,'deal')} each${s.betting?` · ${plural(s.chips,'chip')} · ${raiseName({raise:raiseRule()})}`:''}${statNote()}</p>`};
 
 /* ---------- in the game ---------- */
 const stage=()=>{const g=st.game;return `${g.no}.${g.round}.${g.phase}`};
@@ -2973,7 +3024,7 @@ const setPick=(seat,n)=>{const u=ui[seat];u.shk=stage();u.shn=n};
 function shHead(seat,side){
  if(isLion(st))return lionHead(seat,side);
  const g=st.game,q=g.ps[seat],on=st.settings.betting;
- return stageHeader(seat,`Game ${g.no}`,`Deal ${g.round}<small>/${g.deals}</small>`,side,q.sitOut?'':on?`<span class="cs"><b>${q.chips}</b> ${q.chips===1?'chip':'chips'} left</span>`:`<span class="cs"><b>${q.won}</b> won</span>`);
+ return stageHeader(seat,`Game ${g.no}`,`<span class="nwr">Deal ${g.round}<small>/${g.deals}</small></span>`,side,q.sitOut?'':on?`<span class="cs"><b>${q.chips}</b> ${q.chips===1?'chip':'chips'} left</span>`:`<span class="cs"><b>${q.won}</b> won</span>`);
 }
 const waitFor=l=>`Waiting for ${l.map(name).join(', ')}.`;
 const numKeys=(list,sel,off)=>`<div class="keep" style="--n:${list.length}">${list.map(n=>`<button class="${n===sel?'on':''}" data-a="sh-n" data-n="${n}" aria-pressed="${n===sel}" ${off&&off(n)?'disabled':''}>${n}</button>`).join('')}</div>`;
@@ -2993,23 +3044,30 @@ function shiftV(seat){
  const t=g.target,tb=targetBox();
  if(ph==='select'){
   const roll=tumbling(seat);
-  if(roll||ui[seat].saw!==`${g.no}.${g.round}`){
+  if(roll||!standIn(seat)&&ui[seat].saw!==`${g.no}.${g.round}`){
    const v=roll?sgn(SE.GOLD[rnd(6)]):sgn(t.v),s=roll?SE.SUITS[rnd(3)]:t.suit;
    return pane(dealer,`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':`${Suits(t.suit)} break a tie. Look at your five cards.`}</p>`,
     `<button class="btn primary" data-a="sh-saw" ${roll?'disabled':''}>Choose My Cards</button>`)}
   if(q.ready)return pane(tb,`<p class="say">Locked in: Keeping ${q.keep}</p><p class="muted">${SE.drawn(q)?`You draw ${plural(SE.drawn(q),'card')} in the Sabacc Shift.`:'You keep all five, so you draw no cards.'}</p>${waitLine(waitFor(wait))}`,'<button class="btn ghost" data-a="sh-change">Change</button>');
+  if(standIn(seat))return pane(tb,`<p class="say">Keep all five for ${name(seat)}</p><p class="muted">Leave ${name(seat)}’s cards face down. Only ${name(seat)} can choose which to swap.</p>`,'<button class="btn primary" data-a="sh-keepall">Keep All 5</button>');
   const n=picked(seat,null);
   return pane(tb,`<p class="say">How many cards are you keeping?</p>${numKeys(upTo(SE.HAND),n)}<p class="hint">Put them face down. Once kept, a card can’t go back.</p>${nextLine(on?'Bet or Fold':'Stay or Fold')}`,
    `<button class="btn primary" data-a="sh-keep" ${n==null?'disabled':''}>${n==null?'Pick a Number':n===SE.HAND?'Keep All 5':`Keep ${n}, Draw ${SE.HAND-n}`}</button>`,'');
  }
  if(ph==='bet1'||ph==='bet2'){
-  const left=g.order.slice(g.pos+1).filter(i=>!g.ps[i].fold),after=ph==='bet1'?'Sabacc Shift':on?'Reveal':'Improve';
+  const left=SE.toCome(g),after=ph==='bet1'?'Sabacc Shift':on?'Reveal':'Improve';
   const nxt=nextLine(left.length?(left[0]===seat?'Your turn':name(left[0])):after);
   const kept=ph==='bet1'?`You kept ${plural(q.keep,'card')}.`:on?`You have ${plural(SE.held(q),'card')}.`:`You drew ${plural(SE.drawn(q),'new card')}.`;
-  if(act!==seat){const done=g.order.indexOf(seat)<g.pos;
+  if(act!==seat){const done=q.acted&&SE.owed(g,seat)<1;
    return pane(tb,`<p class="say">${name(act)} is choosing</p><p class="muted">${done?(on?'You’re in.':'You’re staying in.'):kept}</p>${nxt}`)}
   const btns=(a,l,small)=>`<div class="row acts"><button class="btn" data-a="sh-fold">Fold</button><button class="btn primary" data-a="sh-stay">${l}${small?` <small>${small}</small>`:''}</button></div>`;
+  if(standIn(seat))return pane(tb,`<p class="say">${on?'Fold':'Stay in or fold'} for ${name(seat)}</p><p class="muted">${on?'Chips can’t be bet for someone who is offline.':kept}</p>${nxt}`,on?`<button class="btn primary" data-a="sh-fold">Fold for ${name(seat)}</button>`:btns('','Stay In'));
   if(!on)return pane(tb,`<p class="say">Stay in or fold?</p><p class="muted">${kept}${ph==='bet1'&&SE.drawn(q)?` Stay in to draw ${SE.drawn(q)} more.`:''}</p>${nxt}`,btns('','Stay In'));
+  const more=SE.raiseCap(st),owe=SE.owed(g,seat);
+  if(g.bet&&more){const n=Math.min(more,picked(seat,1));
+   return pane(tb,`<p class="say">Match, raise or fold?</p><p class="muted">The bet is ${plural(g.bet,'chip')}. Raise it by:</p><div class="betbox"><button data-a="sh-n" data-n="${n-1}" aria-label="Raise by less" ${n<=1?'disabled':''}>−</button><b>${n}</b><button data-a="sh-n" data-n="${n+1}" aria-label="Raise by more" ${n>=more?'disabled':''}>+</button></div>${nxt}`,
+    `<div class="row acts rl3"><button class="btn" data-a="sh-fold">Fold<small>Out this deal</small></button><button class="btn" data-a="sh-raise">Raise<small>To ${plural(g.bet+n,'chip')}</small></button><button class="btn primary" data-a="sh-stay">Match<small>${plural(owe,'chip')}</small></button></div>`)}
+  if(g.raised!=null&&owe<g.bet)return pane(tb,`<p class="say">${name(g.raised)} raised to ${g.bet}</p><p class="muted">Put in ${plural(owe,'more chip')} to match, or fold and lose what you’ve put in.</p>${nxt}`,btns('',`Match ${owe}`,owe===1?'chip':'chips'));
   if(g.bet!=null)return pane(tb,`<p class="say">${g.bet?`Match ${plural(g.bet,'chip')} or fold?`:'Stay in or fold?'}</p><p class="muted">${g.bet?`${kept} Fold and you lose the chips you’ve already put in.`:'There are no chips left to bet with.'}</p>${nxt}`,btns('',g.bet?`Match ${g.bet}`:'Stay In',g.bet?(g.bet===1?'chip':'chips'):''));
   const cap=SE.betCap(g),n=Math.min(cap,picked(seat,1));
   if(!cap)return pane(tb,`<p class="say">Stay in or fold?</p><p class="muted">Someone has no chips left, so there is no bet this time.</p>${nxt}`,btns('','Stay In'));
@@ -3023,6 +3081,7 @@ function shiftV(seat){
  if(ph==='improve'){
   const d=SE.drawn(q);
   if(q.ready)return pane(tb,`<p class="say">Locked in: ${plural(SE.held(q),'card')}</p><p class="muted">${on?'Bet or fold comes next.':'The reveal comes next.'}</p>${waitLine(waitFor(wait))}`,d?'<button class="btn ghost" data-a="sh-change">Change</button>':'');
+  if(standIn(seat))return pane(tb,`<p class="say">Finish the hand for ${name(seat)}</p><p class="muted">${q.keep?'Discard all the new cards.':'Add one new card, then discard the rest.'}</p>`,`<button class="btn primary" data-a="sh-addmin">${q.keep?'Add None':'Add 1'}</button>`);
   const n=picked(seat,null);
   return pane(tb,`<p class="say">How many new cards are you adding?</p>${numKeys(upTo(d),n,k=>!q.keep&&!k)}<p class="hint">${q.keep?'Add any that help, then discard the rest.':'You kept none, so add at least one. Discard the rest.'}</p>${nextLine(on?'Bet or Fold':'Reveal')}`,
    `<button class="btn primary" data-a="sh-add" ${n==null?'disabled':''}>${n==null?'Pick a Number':n?`Add ${n}, Discard ${d-n}`:'Add None'}</button>`,'');
@@ -3060,7 +3119,8 @@ function shiftTieV(seat,pane){
  return pane(targetBox(),`<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} have ${plural(q0.suits,SE.SUIT_NAME[t.suit])} each, so each draws a card. The highest card wins. Draw again if they match.</p>`,
   highRow(seat));
 }
-const highRow=seat=>`<div class="row acts">${st.game.tied.map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`;
+/* online, each phone can say its own player won, and the host can say it for anyone */
+const highRow=seat=>`<div class="row acts">${st.game.tied.filter(i=>mode!=='online'||net.view.me.host||(i===seat&&!standIn(seat))).map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`;
 const howText=(R,r,t)=>{
  if(isLion(st))return lionHow(R,r,t);
  if(r.fold)return 'Folded.';
@@ -3068,10 +3128,11 @@ const howText=(R,r,t)=>{
  if(R.how==='fold')return `Everyone else folded. ${took}`;
  const off=r.off?`Off by ${r.off}.`:'On target.',su=r.suits!=null?` ${r.suits} ${suitWord(t.suit,r.suits)}.`:'';
  return `${off}${su}${r.win?`${R.how==='draw'?' Highest card.':''} ${took}`:''}`};
+const shRows=g=>g.results.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
 function shiftResultV(seat){
- const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat),rows=R.rows.slice().sort((a,b)=>b.win-a.win);
+ const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat);
  return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(isLion(st)?'This Game':'This Deal',me.win?'You won':me.fold?'You folded':'You lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat out'))}
- <div class="grow"><div class="r3">${rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(R,r,g.target)}</span></div>`).join('')}</div></div>
+ <div class="grow"><div class="r3">${shRows(g)}</div></div>
  <button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button></div>`;
 }
 function shiftSplashV(seat){
@@ -3107,7 +3168,7 @@ function shiftGuide(tab){
   ${card(goldDie('+5'),'1. The Aim','Get your cards as close as you can to the number on the gold die.'+rx('Example','The target is +5. Cards of +7 and −2 make exactly +5.'))}
   ${card(shCard(3,'t'),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
   ${card(shCard(5,'s'),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be careful','Once you keep a card, you can’t take it back.'))}
-  ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. Everyone else matches it or folds.')+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
+  ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. '+((view==='game'&&st&&st.variant==='shift'?st.settings.raise:raiseRule())?'Everyone else matches it, raises it or folds. Only one raise is allowed in each betting step, by 1 to 3 chips, and everyone still in must match it or fold.':'Everyone else matches it or folds. Nobody can raise.'))+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
   ${card(shCard(-4,'c'),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
   ${card(shCard(2,'t'),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
   ${card(suitDie('s'),'7. Second Choice',rx('Betting On','Bet or fold again after you improve.')+rx('Betting Off','Stay in or fold after you draw, before you improve.'))}
@@ -3120,15 +3181,18 @@ function shiftHandle(a,el,seat,u){
  const n=el.dataset.n!=null?+el.dataset.n:null, go=x=>{dispatch(Object.assign({seat},x));return false};
  switch(a){
  case 'game':draft.variant=el.dataset.g;return true;
- case 'game-ok':ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
+ case 'game-ok':if(draft.host){view='host';return true}ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
  case 'sh-step':stepShift(draft[draft.variant],el.dataset.k,+el.dataset.d);return true;
  case 'sh-set':{const v=el.dataset.v;draft[draft.variant][el.dataset.k]=v==='true'?true:v==='false'?false:v;return true}
  case 'sh-names':view='names';return true;
  case 'gg':u.gg=el.dataset.g;u.tab='play';return true;
- case 'sh-dice':if(dispatch({type:'DICE'})){tumble(0);tumble(1)}return false;
+ case 'sh-dice':if(dispatch({type:'DICE'})&&mode!=='online'){tumble(0);tumble(1)}return false;   /* online, every phone rolls when the answer arrives (shAlert) */
  case 'sh-saw':u.saw=`${st.game.no}.${st.game.round}`;return true;
  case 'sh-n':setPick(seat,n);return true;
  case 'sh-keep':return go({type:'KEEP',n:picked(seat,null)});
+ case 'sh-keepall':return go({type:'KEEP',n:SE.HAND});
+ case 'sh-addmin':return go({type:'ADD',n:st.game.ps[seat].keep?0:1});
+ case 'sh-raise':return go({type:'RAISE',n:Math.min(SE.raiseCap(st),picked(seat,1))});
  case 'sh-add':return go({type:'ADD',n:picked(seat,null)});
  case 'sh-change':return go({type:'CHANGE'});
  case 'sh-drawn':return go({type:'DRAWN'});
@@ -3139,7 +3203,7 @@ function shiftHandle(a,el,seat,u){
  case 'sh-un':return go({type:'UNCARD',i:+el.dataset.i});
  case 'rl-aimed':return go({type:'AIMED'});
  case 'rl-move':return go({type:'MOVE',m:el.dataset.m});
- case 'rl-spike':if(dispatch({type:'SPIKE'})){tumble(0);tumble(1)}return false;
+ case 'rl-spike':if(dispatch({type:'SPIKE'})&&mode!=='online'){tumble(0);tumble(1)}return false;
  case 'rl-go':return go({type:'GO'});
  case 'sh-high':dispatch({type:'HIGH',seat:+el.dataset.i});return false;
  }
@@ -3154,16 +3218,14 @@ function shiftHandle(a,el,seat,u){
 /* "Lion Rampant" by Sodacan, CC BY-SA 3.0, recoloured. The credit is at the end of the Guide. */
 const LION_ART=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="translate(60 38) rotate(7) scale(0.24) translate(-100 -150)"><path d="M31.0,21.6Q34.7,4.0 52.7,4.0L147.3,4.0Q165.3,4.0 169.0,21.6L192.3,132.4Q196.0,150.0 192.3,167.6L169.0,278.4Q165.3,296.0 147.3,296.0L52.7,296.0Q34.7,296.0 31.0,278.4L7.7,167.6Q4.0,150.0 7.7,132.4Z" fill="#f6ecd6"/><path d="M43.4,32.8Q45.6,22.0 56.6,22.0L143.4,22.0Q154.4,22.0 156.6,32.8L177.8,139.2Q180.0,150.0 177.8,160.8L156.6,267.2Q154.4,278.0 143.4,278.0L56.6,278.0Q45.6,278.0 43.4,267.2L22.2,160.8Q20.0,150.0 22.2,139.2Z" fill="none" stroke="#8e1720" stroke-width="5"/><g transform="translate(36 65.75) scale(0.325)" fill="#c4202b" stroke="#c4202b"><g><g transform="rotate(3.094 528.92895152 129.65246513)"><path d="M137.2 305.3s-11.8-8-11.9-12.8c0-1.5 1.6-2.1 2.1-3.5 .6-1.6 .7-3.3-.4-4.7-1.8-2.1-6.1-1.3-8.8-.6-3.5 1-9.2 6.8-9.2 6.8l-.9 9.1 13.3 10.8 15.8-5.3z" stroke-width="3"/><path d="M269.6 323s-37.9-4.3-54.1-3c-3.9 .3-9.4 .6-12.7 2.7-2.9 1.8-5.6 5.8-7 9-1.5 3.5-3.6 9.1-1.9 12.4 1.6 3 10.4 4.9 10.4 4.9s-8.1 3-11.5 2.2c-2.5-.6-5.5-3-7-5.1-1.2-1.6-2.1-6.2-2.1-6.2s-3.1 3.4-5.1 3.9c-2.7 .7-8.6-.1-8.6-.1s2.5-2.4 3.4-3.5c1.6-1.8 3-4.2 3.4-6.6 .3-1.4-1.5-4.5-1.5-4.5s-.6 2.9-1.2 4c-1.2 2.4-3.3 5.4-5.3 7.1-1.2 .9-3.6 .9-4.5 2.1-1.2 1.6-2.1 2.4-1.5 4.3 .4 1.5 1 3.4 2.5 3.9 1 .3 3.1 1.1 4 .6 .7-.4 2.5-1.2 2.5-1.2s-.9 3-2.8 4.8c-1 1-2.8 1.2-3.8 1.4-.5 .1-2.4 1-4.5-.1-2-1.1-3.7-3.1-4-3.5 0 0-3-3.1-3.6-4.9-.9-2.6-.8-6.5-.2-9.3 .3-1.5 2-3.1 2.2-4.6 .2-1.3-.8-3-.5-4.3 .3-1.4 .3-1.3 .3-1.3s.8 1-.4 3.1c-1.3 2.3-4.8 8.2-4.8 8.2l-3.8-5-.8-5.2s-.3-1.7 .2-2.2c.5-.4 1.7 .6 2.3 .2 1.5-.8 1.2-4 1.2-4s.1 3.1-1.4 3.9c-.6 .3-1.7-.6-2.1-.2-1.6 1.6-.3 4.1 .6 7.7 .6 2.6 2 5.1 1.3 6.7-.6 1.4-4.5 2.8-4.5 2.8l-11.9-3.5s-3.7-3.2-4.1-5.1c-.7-3.1 .8-11.4 .8-11.4l-.8-.1-4.7 5.1s.6 7.2-1.7 8.6c-1.6 1-6-1.8-6-1.8l-11.2-9.1s-.8-3.8-.2-5.2c1-2.2 6.1-5.1 6.1-5.1l-5.3-2.4s-6.3 3.7-9.1 2.9c-1.3-.4-2.4-2.3-3.1-3.5-1.2-2.4-2-8.8-2-8.8l9-15.7s3.7-.6 4.9 .2c2.6 1.7 4.6 9.4 4.6 9.4s9.7 4.8 14.3 5.1c4.8 .2 10.8-3.2 15.6-3.8 3.2-.4 7.6-.7 10.8-.1 1.2 .2 2.7 .8 3.7 1.5 2 1.5 4.1 4.2 5.5 6.4 1.3 2.1 1.7 5.5 3.2 7.4 .8 1 3.4 2.5 3.4 2.5s-5-7.1-6.9-10.3c-2.3-3.9-4.1-10-7-13.5-.9-1.1-3.1-1.6-3.7-2.8-1.2-2.4-1-6.4 0-8.9 .2-.4 1-.6 .9-1-.1-1.5-2.9-2.2-3.7-3.5-1.8-2.9-3-7.6-3-11.1 0-3 .6-7.4 2.6-9.6 1.6-1.7 5.1-2.4 7.5-2.6 3.4-.2 10.9 2.6 10.9 2.6s-5.6 1.1-7.5 2.6c-1.3 1-2.9 3-3.1 4.7-.1 .9 .6 2.1 1.1 2.9 2.2 3.4 9.5 9.5 9.5 9.5s8.3-2.8 12-3.4c4.7-.7 11-1 15.7-.6 2.5 .3 5.9 1.2 8.3 2 2.9 1 6.3 4.2 9.3 4.3 1.9 .1 4.2-1.4 5.8-2.2 1.8-.9 4.4-2 5.8-3.5 1.2-1.4 53-21.5 37.4-30.9l-32.6-19.6 49.8 27.2 23.9 32-27.9 40.9z" stroke-width="3"/><path d="M148.1 280.4s3.3 1.6 4.8 2c1.4 .3 4.8 .3 4.8 .3" fill="none" stroke-width="2.5"/><path d="M163.1 288.8s-2.9-1.8-4.3-1.8c-1.6-.1-3.9 .6-5 1.7-1.3 1.1-2.3 5.2-2.3 5.2" fill="none" stroke-width="2.5"/><path d="M164.2 292.7s-3.4-.8-4.6-.2c-1.8 .9-3 3.8-3.7 5.7-.4 1-.5 3.6-.5 3.6" fill="none" stroke-width="2.5"/><path d="M168.2 297.9s-3.9 0-5.2 .8c-1.3 .8-2.4 2.5-3 3.9-.7 1.8-.6 6.4-.6 6.4" fill="none" stroke-width="2.5"/><path d="M126.5 324s3-2.6 4.1-3.4c1.6-1.1 6.4-.4 6.4-.4" fill="none" stroke-width="2.5"/><path d="M110.6 316.2s1.8-2.1 2.9-2.4c1.5-.4 5.1 .6 5.1 .6" fill="none" stroke-width="2.5"/><path d="M111.8 290.7c-1.6-1.2-2.3-4-3.7-5.3-2.1-2-8.3-5.2-8.3-5.2s5.1-1 7.3-.7c2.6 .3 6.4 1.1 8.4 2.9 1.5 1.3 3.1 4 3 6.1 0 1.3-.9 3.4-2.2 3.8-1.3 .5-3.3-.7-4.4-1.5z" stroke-width="2.5"/><path d="M96.8 295.5c1.1 1 2.2 2.7 2.7 4.2 .5 1.5 1.1 3.8 .4 5.1-.5 .9-2 1.4-2.9 1.6-.7 .1-1.7 0-2.3-.3-1.4-.5-2.6-2.4-4-2.7-1.3-.3-3.1 .2-4.3 .8-1.7 .8-2.6 1-3.8 2.5-.9 1.1-2.6 5.5-2.6 5.5s-2.1-5-2-7.1c.1-3 1.2-6 3.4-8.1 1.4-1.4 4-2.3 5.9-2.7 2.3-.5 5.5-.3 7.8 .2 .6 .1 1.4 .5 1.8 .8z" stroke-width="2.5"/><path d="M108.4 326c.9-.1 2.1 .3 2.7 .9 1.6 1.4 3.4 4.3 3.1 6.4-.2 1.6-2.4 3-3.7 4-2 1.4-5 2.7-7.4 3.1-2.2 .4-7.4-.5-7.4-.5s4.3-3 5.6-4.8c1.2-1.6 1.4-4.7 2.7-6.3 1-1.2 2.8-2.7 4.3-2.9z" stroke-width="2.5"/><path d="M137.3 337.6c1.9-.4 4.4 1.7 5.7 3.1 1.1 1.2 1.4 2.5 1.4 4.1-.1 2.2-1.6 5.1-3.2 6.5-1 .9-2.9 1.4-4.3 1.5-1.6 .1-3 .6-4.4-.1-1.7-.7-4.9-3.6-4.9-3.6s4-.3 5.4-1.2c1.5-1 3-3.2 3.4-4.9 .2-1-.8-2.2-.6-3.2 .2-.8 .8-2.1 1.6-2.3z" stroke-width="2.5"/></g><g transform="rotate(-48.262 280.4723667 535.60075556)"><path d="M510.8 71.6s10.7-6.1 15.5-5.1c1.5 .3 1.9 2.4 3.8 3.2 2 1 6.3 3.3 8.2 2.1 1.9-1.2 3.3-6.9 3.3-6.9s-1-8.6-3.2-11.4c-2.4-3-11.4-5.9-11.4-5.9l-8.8 5.9-7.2 18.1z" stroke-width="3"/><path d="M563.2 215.8s-62.9 22.3-97-11.6c-6.3-6.2-11.5-17.6-13.3-26.3-.9-4.4 .9-14.8 .9-14.8s-8-2.4-11-1c-2.2 1-4 4.2-5 6.4-1.1 2.4-1.6 8.6-1.6 8.6s-4.1-7-4.2-10.4c-.1-3.5 2.1-8.1 3.9-11.1 1.7-2.8 4-4.7 7.1-5.7 2.3-.7 7.7-1.4 7.7-1.4s1.6-8.8 2.8-12.8c1-3.5 4.7-11.1 4.7-11.1s-2.6-1.5-3.9-1.8c-1.1-.2-2.7-.3-3.8 .1-1.5 .6-3.8 1.9-4.2 3.5-.4 1.7 2.6 5.2 2.6 5.2s-3.3 .5-4.3-.3c-2.2-1.6-3.6-5.8-3.2-8.5 .6-4 4.8-8.6 8.2-10.8 2.1-1.3 5.6-1.8 8.1-1.7 2.5 .1 8.2 2.1 8.2 2.1s.1-5.9 1.1-8.2c.8-1.6 3.3-2.8 4.1-4.4 1.1-2.1 .1-5.9 1.6-7.7 4.5-5.3 21.7-8.4 21.7-8.4s-13 4.6-18.1 2.5c-2.3-.9-5-6.5-5-6.5l5.3-12.6s3.5-2.9 5.2-2.6c4 .8 9 10.2 9 10.2l-4.6-8 6.9-7.4 7.7 2.6s-9.3-2.6-11.2-5.8c-1.1-1.9 .2-7.2 .2-7.2l8.4-6s4.8-1.9 6.2-.7c3.8 3.2 1.1 16.7 1.1 16.7l.6-11.5 4.7-1.1 .4 10.5 .1-11 5.6-5 2 1.8s-2.8-4.4-2.4-6.3c.4-2.2 2-4.5 4.1-5.1 3.3-.9 10.8 3.9 10.8 3.9s6.1 5.3 6.2 8.2c0 2.5-1.2 4.7-3.1 6.3-1.6 1.3-6.8 1.7-6.8 1.7s-6.6 10.6-8.4 15.6c-2.1 5.8-3.6 14-4.1 20.2-.4 5.9 1.6 13.7 1.2 19.5-.7 9-6.6 23.7-9 32.4-3.1 11 .5 28.9 .5 28.9l63.6 41.1-8.1 6.4z" stroke-width="3"/><path d="M449.9 149.2s5.5-.1 7.6-.3c1.8-.1 4.1-.2 5.9 0 1.1 .2 3.4 1.2 3.4 1.2" fill="none" stroke-width="2.5"/><path d="M458 124.7s3.2 1.3 4.4 2.1c1.8 1.2 3.3 4.1 5.3 4.9 2.4 1 6.1 .6 8.7 .2 1.7-.2 5.6-1.7 5.6-1.7" fill="none" stroke-width="2.5"/><path d="M465.2 112.2s3.8 3.6 6.8 3.8" fill="none" stroke-width="2.5"/><path d="M487 92.7s-8.8 13.6-8.1 20.8c.5 5.1 5.7 12.1 5.7 12.1" fill="none" stroke-width="2.5"/><path d="M534.8 57.4c-.9 1.2-1.7 3.4-1.6 4.9 .1 1.2 .9 2.9 1.9 3.5 1.4 .8 2.8 1.4 4.3 .7 3.9-1.7 7.8-5 9.6-8.9 1.3-3 1.8-7.7 .7-10.8-.5-1.4-1-2.7-2.3-3.4-1.3-.7-4.9-2-4.9-2s1.6 3.1 1.7 4.6c.1 1.6-.4 3.9-1.1 5.3-.9 1.8-2.5 2.3-4.1 3.6-1.1 .9-3.2 1.4-4.1 2.6z" stroke-width="2.5"/><path d="M518.2 21.3s4.2-3.3 7.1-3.1c2.9 .2 6.8 2 8.9 4.1 1.4 1.4 2.7 4.1 2.9 6.1 .4 3.8-.3 8.1-2.5 11.3-.9 1.3-2.1 2.9-3.6 3.4-1.8 .6-3.7-.1-5.1-1.4-1-.9-1.1-3.5-1-4.8 0-3.4 3.7-6.7 2.9-10-.2-1-1.1-2.3-1.9-3-.7-.7-1.9-1.2-2.7-1.7-1.2-.7-5.1-.9-5.1-.9z" stroke-width="2.5"/><path d="M493 49.2c.8 .5 1.9 1.6 2.9 1.4 1.4-.2 2.9-1.9 3.4-3.2 .7-1.9 1.1-3.5 .3-5.3-.5-1-4.6-3.5-5.6-4-2.6-1.1-4.6-1.3-7.3-.4-2.4 .8-5.3 3.2-6.4 5.5-.9 1.8-.6 4.7-.2 6.6 .2 1.2 1.7 3.7 1.7 3.7s2.2-4.9 4-6.1c1.1-.7 2.9-1.1 4.2-.8 1.2 .3 2.1 1.9 3.2 2.5z" stroke-width="2.5"/><path d="M477.8 69.1c1.6 .2 2.5 3 2.6 4.5 0 1.7-1.1 4-2.5 4.9-1.5 1.1-4.3 1-6.1 .7-2.6-.5-6-2.1-7.6-4.1-1.7-2.2-2.6-6.2-2.3-8.9 .4-3 2.6-6.7 4.8-8.7 .9-.9 3.9-1.9 3.9-1.9s-2.1 4-2 5.8c.1 2.5 1.7 5.9 3.4 7.8 .9 1 5-.1 5.9 0z" stroke-width="2.5"/></g><g transform="rotate(2.3 -2232.49335744 -19270.02283319)"><path d="M823.3 58.2c1.3-.2 3.2-.1 4.3 .4 .9 .4 2 1.5 2.5 2.4 1.4 2.4 1 6.5 2.2 9 2 4.1 9.2 11.9 9.2 11.9l-17.3 2-14.2-11 1.4-6.3s2.8-3.6 4.3-4.8c2-1.5 5.1-3.2 7.5-3.6z" stroke-width="3"/><path d="M823.3 58.4z" stroke-width="1"/><path d="m980.5 27.2-66.8 13.1-68.8 30.5-19.3 8.9-5.3-3.3s-3.9-7.2-6.8-8.9c-1.9-1.1-7.4-1-7.4-1l-5.5 15.9s.8 3.9 1.9 5.2c1.2 1.3 5.3 2.4 5.3 2.4l5.6-2.4c.7-.7 16.3 .4 19.1 1.8 .7 .3 2-1.1 1.7-1.8-.4-.7-2.8 .4-4.9 .5-2.7 0-4.2 .9-5.4 .8-4.7-.3-4.8 .2-8.1 2.6-1.4 1-2.4 5.3-2.4 5.3l12.7 15.2s6.9 1.7 9.1 .1c2.6-1.8 1.9-7.4 3.6-10.1 1.2-2.1 3.5-7.2 5.5-5.9 1.9 1.3-3.9 2.5-5.8 5.7-2.3 3.9-1.1 9.8-1.1 9.8l5.4 5.9s11.4 .7 15.6-1.4c.7-.3 1.6-1.1 1.7-1.8 .2-1.5 1.8-6.1 .4-7.9-1.7-2.3-4.8-3.6-4.8-3.6s-.7 .3 .2 .1c2.2-.5 4.7 3.6 4.7 3.6l10.2-8.2s.7 2.6 .5 3.7c-.3 1.9-2.8 5.7-2.8 5.7s6.4-1 9.6-2.9c2.4-1.4 6.9-4.5 8.1-7 .8-1.7 1.9-3.3 1.9-3.3s.6 5.6-.4 8.9c-.6 1.9-3.2 4.7-3.2 4.7s3.7 .1 6.9-.7c2.9-.7 5.2-2.3 5.9-2.7 .1-.1 3.7-2 6-6.3 2.2-4.1 .9-3.9 3.7-5.4 .7-.4 1 3.1 .3 6.7-.6 3.2-2.3 6.6-2.2 6.7 3.5-.6 13.8-3.9 17.9-6.9 6.9-5.1 9.4-16.2 10.9-15.6 6.3 2.6 22.2 2.4 27.3 6.9 4.9 4.3 16.6-3.7 22.6-1.3 9.7 3.9 23.1-44.7 23.1-44.7l-11.5-17.7-14.8 .5z" stroke-width="3"/><path d="M825.9 63.7c.1-2.9-1.2-5.8-3.4-7.7-1.9-1.6-5.4-2.2-7.9-2.3-2.5-.2-6.2-.1-8.4 1.2-1.1 .7-1.8 1.5-2.1 2.8-.3 1.2-.4 3.9-.4 3.9s2.1-1.7 3.2-1.8c1.6-.2 3.8 .9 5.3 1.6 1.5 .8 3.1 2.6 4.6 3.5 1 .6 2.4 1.6 3.6 1.8 1.3 .2 3.2 .2 4.3-.5 .7-.5 1.3-1.7 1.3-2.5z" stroke-width="2.5"/><path d="M812.8 74.8c-.4 1.5-2 3.3-3.4 3.9-1.3 .5-3.3 .3-4.6-.2-1.6-.7-2.8-3.3-4.4-3.9-2-.7-5-.3-7 .2-1.3 .4-3 1.3-4 2.4-1.2 1.3-2.7 5.3-2.7 5.3s-1.3-7.5-.1-10.4c1-2.3 3.8-4.6 5.9-5.8 2-1.1 5-1.8 7.2-1.8 2.1-.1 5 .4 6.8 1.3 1.8 .9 3.9 2.7 5 4.4 .8 1.2 1.5 3.2 1.2 4.6z" stroke-width="2.5"/><path d="M824.2 104.6c1.2-1.6 1-3.9-.1-5.6-1.2-1.9-3.9-4.4-6.2-4.5-1.6-.1-3.1 2.2-4.5 3.2-1.6 1.2-3.9 2.6-5.3 4.1-1.4 1.5-3.2 3.7-4 5.6-.5 1.1-1.1 2.9-.8 4.1 .4 1.7 3.7 4.7 3.7 4.7s-.8-4.1-.1-5.6c.6-1.4 2.6-2.5 3.9-3.1 2.2-1 5.6-1.1 8-1.3 1.9-.2 4 .1 5.2-1.5z" stroke-width="2.5"/><path d="M852.6 114.7c.8 2.2 1.5 4.6 .9 6.9-.7 2.5-3.5 5.3-5.9 6.3-1.5 .6-3.2 1.1-4.8 .8-1.7-.3-5.5-1.6-5.5-1.6s2.8-1.6 3.8-2.5c1.2-1.1 3-2.5 3.5-4 .6-2-1.4-5-.6-6.9 .5-1.2 2-2.5 3.3-2.7 1.3-.2 3.2 .8 4.2 1.7 .5 .5 .9 1.4 1.1 2z" stroke-width="2.5"/></g><g><g transform="rotate(35.23 306.10205242 187.79258034)"><path d="M289.1 263.4c-4.2 1.7-8.6 6.2-11.6 9.6-1.6 1.8-4.3 7-4.3 7s6.5-.7 9.3-1.3c5.4-1.1 12.3-4.7 17.9-5 4.9-.3 11.5 1.3 16.2 2.6 5.4 1.6 17.2 7.3 17.2 7.3s-11.1-18.5-19.2-21.8c-7.1-2.9-18.4-1.2-25.5 1.7z" stroke-width="3"/></g><path d="M253.6 371.9s-7.3-5.4-8.5-8.8c-.8-2.4 1.7-6 .8-8.4-.8-2.3-3.5-4.9-5.8-5.7-1.7-.6-6 .7-6 .7l-5 11.4 3.6 4.6 7.3 6.6 13.5-.4z" stroke-width="3"/><path d="M164.7 131.5s-29.7 59.5-24.6 63.9c4.9 4.3 33.2 11.7 39.3 14.1 9.7 3.9 30.6 15.7 40.5 19.2 7.4 2.7 17.5 8.5 24.3 12.5 7.5 4.4 18.4 10.4 22.8 17.9 2.7 4.6 4.1 12.5 2.8 17.8-2 7.9-11.8 14.3-17.2 20.3-.9 1-3.9 .7-6.6 4-2.8 3.5-5.5 10.6-7.2 10.6-3 .1-8.4-3.2-8.4-3.2s.4 4 2.8 6.9c1.9 2.3 5.5 3.6 6.6 3.6 2.5 0 6-1.5 6.8-1.8 4-1.4 9.6-10.4 9.6-10.4s-10.5 11.6-10.7 17.8c-.1 2.7 2.3 5 1.8 7.7-.5 2.9-1.3 6-4.2 6.3-4.3 .4-10-1.3-10-1.3s2.5 4.5 6.5 6.7c2.5 1.4 5.6 1.6 8.3 .6 5.9-2.2 13-7.9 16.5-13.2 2.1-3.1 3.5-11.9 3.5-11.9s-6.4 13.2-5 18.9c1 4 6.6 8.6 6.6 8.6s-7.2 2.5-10.5 4.6c-5.3 3.4-12.9 16.6-12.9 16.6s-8.1-3.1-11.1-5.3c-1.9-1.4-3.1-5.2-5.4-5.9-1.7-.5-5.6 1.5-5.6 1.5l-4.2 17.1s2.2 4.8 4.1 5.5c3.3 1.1 7.5-2.8 11.1-3.1 3.6-.3 11 1 11 1l-13.2 7.9-.7 5.2 10.4 9.6s6.8-.8 8.6-2.9c2.4-2.8 2.2-12.3 2.2-12.3s2.5 2.8 3.1 4.7c.8 2.4-.5 6.9-.5 6.9l5 4.6 10 1s4.4-2.9 4.6-5c.4-3.6-5.8-10.5-5.8-10.5l11-1.5 1.9-8.3s3.2 10.8 7 13.2c2.4 1.6 6.9 1.5 9.6 .5 2.3-.8 5.9-5.4 5.9-5.4s-4.3 1.6-6.1 1.1c-1.6-.5-4-2.1-4.1-3.8 0-3.1 7.6-7.2 7.6-7.2s6.6 3.7 9.7 4c2.2 .2 5.8 0 7.3-1.6 1.7-1.7 1.5-7.9 1.5-7.9s-2 3-3.8 3.2c-1.9 .2-5.4-.7-6.2-2.4-1.5-3.3 1.8-11.8 1.8-11.8s7 2.1 10.1 .6c1.2-.6 3.4-3 3.7-5.2 .4-3.3-.2-4.8-.2-4.8s-1.9 4-4.2 3.9c-2.3-.1-5.5-1.5-7.1-3.2-2.7-2.9-4.4-8.5-4.4-12.5 0-4.8 2.6-9.4 4.2-13.9 .5-1.3 1.6-3.7 1.6-3.7s5.2 4.2 8 5.1c2 .6 6.6-.2 8.3-1.4 2.6-1.8 4.7-6.6 3.9-9.6-.7-2.5-4.5-4.6-4.5-4.6s.3 4 .1 5.8c-.2 1.3-3.5 2-4.7 2.4-1 .3-2.3-1-2.9-1.9-2.9-4.3-2.8-11-2.2-16.1 .4-3.7 5.3-11.1 5.3-11.1s7.7 6.1 11.6 7.4c2.9 .9 4.2-4 2.7-8.5-1.8-5.4-6.9-10.6-6.9-10.6s-14.8-13.9-17.8-18.3c-8.2-11.7-10.9-22.5-20.2-33.5-3.6-4.2-9.7-10.9-13.6-14.8-6.7-6.6-18.1-15.9-24.4-22.9-10.5-11.9-34.3-39.2-34.3-39.2l-11.5-17.7-48.7-1.2z" stroke-width="3"/><path d="M328.1 291.4s-2.8-6.8-4.7-9.8c-1.7-2.6-5.9-4.5-7.6-7.1-1.5-2.2-3.1-8.2-3.1-8.2" fill="none" stroke-width="2.5"/><path d="M303.5 276.5s4.1 5.6 4.7 8.4c.8 4.3-2.4 9.4-2.5 13.8 0 2.8 .8 6 .3 8.3-.4 1.9-2.3 6.1-2.3 6.1s4.5-2.2 6.2-4.1c.6-.7 4.7-5.2 4.7-5.2s-1.4 10.4-.2 14.6c.4 1.3 2.4 3.6 2.4 3.6" fill="none" stroke-width="2.5"/><path d="M305.1 349.4s1.4 5.1 2.6 7c1 1.6 4.2 4.7 4.2 4.7" fill="none" stroke-width="2.5"/><path d="M299.6 379.3s2.6-5.3 3-7.8c.4-2.7 .4-6.6-.5-9.3-.3-1-1.8-2.9-1.8-2.9" fill="none" stroke-width="2.5"/><path d="M291.4 361.9s2.7 5.4 2.5 7.9c-.3 3.7-3.2 8.2-4.2 11.8-.5 1.8-1.3 4.3-1.2 6.2 .1 1.5 1.5 4.7 1.5 4.7" fill="none" stroke-width="2.5"/><path d="M282.1 380.2s1.7-9.2 2-11.3c.2-1.8-.7-5.2-.7-5.2" fill="none" stroke-width="2.5"/><g transform="rotate(17.092 244.70527497 198.76321777)"><path d="m240.3 181.8-3.6 11.5" fill="none" stroke-width="2.5"/><path d="m246.2 185.1-3.5 8.8" fill="none" stroke-width="2.5"/><path d="m251 189-1.3 6.4" fill="none" stroke-width="2.5"/><path d="m255.8 191.9-1.6 6.1" fill="none" stroke-width="2.5"/></g><path d="m285.4 347.7-5.8 1.3-9-1.5s-.4 2.1 0 3.5c.2 .9 1.3 2.3 2.1 2.7 1.5 .7 3.8 1.4 5.5 1.2 .8-.1 2.4-1.4 2.4-1.4" fill="none" stroke-width="2.5"/><path d="M279.1 315.6s-3.6 5.4-3.8 8.1c-.2 2.5 1.3 5.7 2.5 7.9 1 1.9 2.1 3.5 4.1 4.3 1.7 .7 6.8 .6 6.8 .6s-4.4 2.8-6.5 3c-2.8 .3-6.7-.7-9.1-2.2-1.6-1-3.1-3.1-3.9-4.7-1.2-2.2-2.3-7.9-2.3-7.9" fill="none" stroke-width="2.5"/><path d="M259.5 316.4s-4.2 4.9-4.7 7.6c-.4 2.1 .7 4.9 .4 7-.2 2-.7 4-1.6 5.9-.9 1.9-4.5 7.6-4.5 7.6" fill="none" stroke-width="2.5"/><path d="M317.9 285.5s.6 6.9 0 9.8c-.6 3.1-3.9 9.7-3.9 9.7" fill="none" stroke-width="2.5"/><path d="M209.2 207.9s4.4 3.8 5.9 5.6c.8 1 4.4 6.3 4.4 6.3" fill="none" stroke-width="2.5"/><path d="M220.6 212.9s6 5.7 7.9 8.1c1 1.3 3.2 5.8 3.2 5.8" fill="none" stroke-width="2.5"/><path d="M231.3 217.7s4.4 5.6 6 8.2c1.2 1.9 3.3 6.5 3.3 6.5" fill="none" stroke-width="2.5"/><path d="M242.8 224.6s3.1 3.8 4.2 5.6c1 1.7 2.3 4 2.7 6 .4 1.9-.1 6.4-.1 6.4" fill="none" stroke-width="2.5"/><path d="M237.7 353.6c-.1-2-2.4-4.2-4.1-5.3-1.9-1.4-2.9-1.8-5.3-2.1-2-.3-5-.7-6.9 .1-2 .9-5 5.4-5 5.4s6.5-1.1 9.2-.5c2.9 .7 3.7 3.5 6.5 4.6 1 .4 2.5 1.2 3.5 .8 1-.4 2-1.9 2-2.9z" stroke-width="2.5"/><path d="M225.6 362.6c1.4 1.5 2.5 1.8 2.5 3.8 0 1.8-1.1 4.5-2.7 5.3-1 .5-2.5-.3-3.5-.5-1.8-.4-3.9-1.9-5.7-2-1.5-.1-3.6 .4-4.9 1.2-1 .6-2.1 1.9-2.8 3-.6 1.1-.4 2.4-.7 3.7-.1 .4-2.3-2.2-2.9-3.7-.6-1.6-.8-4-.3-5.6 .6-2.3 2.5-3.5 4.2-5.1 1.7-1.5 4.1-1.4 6.3-1.9 2.3-.5 5.5-.3 7.7 .4 .9 .2 2 .8 2.7 1.5z" stroke-width="2.5"/><path d="M235.4 391.8s3.7 1 5 1.9c.7 .5 1.1 .9 1.4 1.8 .5 1.8 0 4.7-1.2 6.2-1.7 1.9-5.5 2.2-8 2.9-1.7 .5-5.1 1.7-5.1 1.7s3.5-10 4.6-11.6c1.4-1.9 3.1-2.8 3.3-2.9z" stroke-width="2.5"/><path d="M269.9 399.6c1.2 .6 2.6 1.9 3.1 3.1 .6 1.5 .8 4 .2 5.5-.9 2.1-3.7 4-5.7 5-2.7 1.4-9.8 2.2-9.8 2.2s3.3-3.4 4.5-5.1c.7-1 1.8-2.5 2-3.7 .1-1.5-1.8-3.4-1.5-4.9 .2-1 1.3-2.1 2.3-2.4 1.4-.5 3.6-.3 5 .3z" stroke-width="2.5"/><path d="m331.6 293.4-5.9-7.8" fill="none" stroke-width="1.6"/></g><g transform="translate(-6.626506 7.2289158)"><path d="M344.5 274.9s3.7 3.3 8.2 3.2c3.9-.1 8.7-3.8 10.9-7 1.3-1.9 2.8-14.9 1.9-17.9-1.1-3.8-4.9-9.1-7.7-10.9-2.8-1.7-5.9-1.9-8.3-1.3-1.2 .3-2.3 1.7-3.2 2.6-.7 .6-2 1.4-2 2.3 0 .5 .6 1.1 1 1.5 1.4 1.4 5.5 3.8 5.5 3.8s-5.1 2.4-7.3 2.1c-2-.4-4.7-2.2-5.6-4-1.2-2.4-.9-6.4 0-8.9 .8-2.2 3.2-4.7 5.3-5.9 2.2-1.4 8.2-2.3 8.2-2.3s-9.3 1.3-13.1 .3c-3.3-.8-7.3-3-9.8-5.3-1.3-1.1-2.8-3-3.2-4.7-.5-2-.1-5 .9-6.9 1-1.8 3.3-3.9 5.3-4.3 1.9-.5 4.8 .4 6.5 1.4 1.4 .9 3.7 4.2 3.7 4.2s-3.3-.6-4.6-.1c-1 .4-2.6 1.4-2.6 2.5 0 1.6 2.3 3 3.7 3.9 1.6 1 5.8 1.9 5.8 1.9l7.2-.2 5.7 .8s-6.7-14.4-9.5-19.8c-1.6-3.1-4-11.1-5-14.5-1.3-4.4-1-4.9-2.5-9.3-1.7-5.1-4.7-12-8.7-15.5-2.3-2.1-7.4-4.3-10.4-5.1-2.5-.7-5.1-.5-7.7 0-2 .4-4.7 1.6-5.8 3.2-1.3 1.9-1.8 5.4-1 7.5 .3 .7 1.2 1.3 1.8 1.7 1.3 .8 3.4 1.5 4.9 1.7 2.2 .2 5.3 0 7.3-.9 .5-.3 1.5-1.4 1.5-1.4s-1.4 5.3-3 7c-1.7 1.7-4.9 3.1-7.3 3.3-2.7 .3-6.5-.5-8.8-1.9-2.9-1.9-6.2-5.8-7.1-9.1-1.1-3.9-.3-9.7 1.6-13.2 1.7-3 5.7-6 8.9-7.3 2-.8 7.2-.7 7.2-.7l3.1 1s-3.8-1.1-5.4-1.7c-1.7-.7-4.1-1.4-5.5-2.6-2.7-2.4-5.8-6.5-6.6-10-.5-2.2 .1-5.5 .9-7.7 1-2.7 2.9-6.4 5.1-8.2 2.3-1.8 6.3-3.1 9.2-3.2 1.8-.1 4.3 .5 5.8 1.5 2 1.4 4.3 4.1 4.6 6.5 .1 1.1-1.3 3.4-1.3 3.4s-2.5-3.3-4.1-3.9c-1.6-.6-4.2-.7-5.8 0-1 .5-2 1.7-2.4 2.7-.8 1.9-1.5 5-.7 7 .9 2.1 4.1 3.5 6.2 4.6 2 1 7.2 2.1 7.2 2.1l7.5 5.6s-1.2-9.9-1.1-14.2c.1-3.7 .6-8.5 1.4-12.1 1.1-4.8 3.1-11 5.3-15.4 3.1-6.5 10-13.6 12.9-20.2 1-2.2 1.9-5.4 2.2-7.9 .3-3.1 .2-7.3-.8-10.3-.6-1.9-2.3-4-3.5-5.6-1.3-1.7-2.9-4.5-4.9-5.4-1.4-.6-3.7-.4-5 .1-1.4 .5-2.9 1.8-3.7 3s-1.5 3.1-1.1 4.1c.3 1 2.8 3.4 3.7 3.1 .8-.3 6.7-1.5 6.7-1.5s-1.6 4.9-3.5 6.4c-1.9 1.4-7.2 1.7-10.7 1.3-3.5-.4-8-4.1-11-6.4s-5.5-4.8-6.5-7.3c-1-2.5-.8-6.1-.2-8.2 .6-2.1 2-4.4 3.5-5.6 1.2-.9 4.8-1.6 4.8-1.6s-5.6-2.2-7.5-3.9c-2-1.8-4.4-4.7-5.1-7.3-.9-2.9-1.1-7.4 .2-10.2 1.8-3.9 5.4-8.4 9-10.6 2.5-1.5 7.9-3.8 10.8-3.9 2.1 0 5.1 2.4 6.6 3.8 1.5 1.4 2.7 4.4 2.3 6.4-.3 1.5-3.3 3.9-3.3 3.9s.8-4 0-5.4c-.7-1.1-2.5-2.2-3.8-2.2-1.8 .1-4.1 1.8-4.8 3.4-.5 1.2 0 3.1 .6 4.3 1.3 2.9 7 8 7 8l11.9 3.4 7.7 5 2.2 3.1 3.9-9s7.3-7.4 11.3-9.2c2.1-1 5.4-1.8 7.8-1.4 2.3 .4 5 2.2 6.6 3.9 1.2 1.2 3 3.2 2.7 4.8-.3 1.8-4.5 4.3-4.5 4.3s1-3.8 .1-5c-.9-1.3-3.3-1.8-4.8-1.7-1.5 .1-3.4 1.3-4.6 2.3-1.5 1.2-3.1 3.2-3.9 4.9-.9 1.8-1.7 4.6-1.6 6.6 .1 3 2.2 6.7 3.3 9.6 1.6 4.1 4.7 9.3 5.7 13.6 .5 2.1 .6 5.1 .3 7.3-.2 1.3-1.3 4.3-1.3 4.3l-2.6 5.1s6.6-6.1 10.2-7.3c2.7-.9 6.9-1.3 9.4 0 3.1 1.5 5.8 6 7 9.2 .6 1.5 .9 3.8 .5 5.3-.4 1.7-1.9 3.8-3.1 5.1-.9 .9-3.4 2.4-3.4 2.4s2.3-5.4 1.9-7.7c-.3-2-1.8-4.9-3.6-5.8-2.3-1.2-6.5-.7-8.7 .7-1.8 1.2-2.9 4.4-3.4 6.5-.6 2.5 .7 6 0 8.5-.8 2.7-3.2 5.9-5.1 8-2.6 3-7.5 5.5-10.2 8.5-2.1 2.3-9.2 12.7-10.2 14.8-1.2 2.5-2.5 6.2-2.2 9 .2 1.2 1.9 3.6 1.9 3.6s1.4-4 2.7-5.3c2.6-2.8 7.6-4.8 11.1-6.3 2.6-1.1 7.3-.5 9.2-2.7 1.6-1.8 1.9-5.8 1-8-.7-1.6-3.4-3.2-4.6-3.4-1.2-.2-2.2 .7-2.2 .7s3-3.8 4.8-4.1c2.4-.5 6.1 .8 7.7 2.7 1.3 1.4 2.8 4 3 5.9 .3 2-.3 5.3-1.1 7.2-.8 2-3.9 3.2-5.3 4.8-1 1.1-3.3 2.7-2.9 4.1 .5 1.9 4.2 1.7 5.8 2.7 2.7 1.7 6.4 4.1 8.5 6.5 1.3 1.5 2.7 3.7 3.1 5.6 .8 3.4 .5 8.3-.5 11.6-.6 2-2 4.8-3.6 6.1-.8 .6-2.3 .9-3.4 1-2 .1-5.1 .2-6.8-1-1.4-.9-2.9-4.8-2.9-4.8l-.7-1.7s5 3 7.3 2.7c1.3-.2 3-1.4 3.4-2.7 .6-1.6-.2-4.3-1.5-5.6-1.5-1.6-4.9-1.6-7-1.9-1.7-.3-4-1.1-5.9-.5-2.2 .8-5.3 1.7-7.3 2.9-1.5 .9-3.1 2.6-4.4 3.9-.9 .9-2.4 1.9-2.9 3.1-1.5 3.9-.6 12.1-.2 16.2 .3 2.7 1 6.4 1.9 9 2.5 7.1 4.7 11.2 7.6 18.1 2.3 5.8 8 18.3 9.9 24.2 .8 2.6 2.2 6 2.7 8.7 .5 3.2 .4 7.5 .5 10.7 .2 5.1 1.1 10-.2 15-.8 3.1-3.1 8.6-4.9 11.2-2 2.9-4.6 7.2-7.5 9.2-2.7 1.9-7.1 3.2-10.4 3.4-2.6 .2-6.6-.2-9-1.1-3.6-1.4-11.1-6.9-11.1-6.9" stroke-width="3"/><path d="M316.1 12.9s-2.4 8-1.9 10.8c.6 3.4 1.8 7.9 3.7 10.7 1.6 2.2 4.6 4.4 7 5.7 3.9 2.1 14 4.6 14 4.6" fill="none" stroke-width="2.5"/><path d="M331.2 51.7s-5.8 3-7.6 5c-1.4 1.4-2.9 3.8-3.3 5.7-.4 2.1 .9 7.2 .9 7.2" stroke-width="2.5"/><path d="M372.7 81.8s-4.9 9.9-7.9 13.5c-1 1.2-2.7 2.5-3.9 3.5-1.2 .9-4.4 2.8-4.4 2.8" stroke-width="2.5"/><path d="M367 112.2s-4.4-1.3-6.3-1.1c-1.5 .2-3.6 1-4.8 2-1.2 .9-3.1 3.7-3.1 3.7" stroke-width="2.5"/><path d="M393.7 161.8s-5.5-6.4-8.5-8.5c-3-2.2-7.8-4.4-11.6-4.6-4.2-.3-9.9 1.4-13.5 3.5-2.5 1.4-4.9 4.4-6.8 6.6-1.9 2.3-5.7 8.1-5.7 8.1" fill="none" stroke-width="2.5"/><path d="M356.5 225.3s3.9 5 5 7c.8 1.6 2 5.7 2 5.7" stroke-width="2.5"/></g><g transform="translate(233.34824 -18.075903)"><g transform="translate(-176.76768 -4.2424243)"><path d="M134.4 106.7s-9.5-5.7-14.3-6.3c-3.3-.4-8-.4-11.3 .2-4.7 .9-11.7 6.2-16.5 6.8-2.3 .3-4.1 .6-5.8-.8-2.9-2.5-.7-7.5-2.5-10.8-.9-1.6-3.1-3.2-4.8-4-2.2-1-5.6-1.9-8-1.6-1.5 .2-4.6 2-4.6 2s4.1 2 5.1 3.4c2.2 3.1 .6 8.8 2.5 12.1 .8 1.3 2.6 2.5 3.9 3.4 1.3 .9 3.2 2.2 4.8 2.6 3.6 .9 8.9 .7 12.6 0 4.5-.9 9.5-5.9 14-6.8 3.4-.7 8.3 .6 11.7 1.1 2.5 .4 8 2.6 8 2.6l5.1-4z" stroke-width="2.5"/><path d="M101.3 87.9c.5-1.5 .9-1 2.3-1.5 1.5-.5 1.4-.8 2.6 .2 1 .9 1.3 .6 1.5 2 .4 3.6 0 7.2-1.4 10.5-.6 1.4-2.2 3.2-2.2 3.2s-1.2-1.4-1.7-3.1c-1.1-3.6-2.2-7.8-1.1-11.4z" stroke-width="2.5"/><path d="M103.2 115.4c0 1.5 .5 1.2 1.7 2.2 1.2 1 1.1 1.2 2.5 .6 1.3-.5 1.5-.1 2.1-1.4 1.6-3.2 2.3-6.8 2.1-10.4-.1-1.5-1-3.8-1-3.8s-1.5 .9-2.6 2.4c-2.2 3-4.6 6.6-4.7 10.4z" stroke-width="2.5"/><g transform="translate(-537.30128 8.114194)"><path d="M688.4 102.2s-14.5 15.1-22 19.9c-7.1 4.6-18.8 6.6-25.9 11.2-7.2 4.6-15.9 12.4-21 19.2-3.5 4.7-6.6 12-8.7 17.5-2 5 2.8 11.9 .8 12.6-2.7 .8-7.6 4.3-10.8 9.8-2.2 3.8-3.2 9.7-3.7 11.5-.7 2.5-.2 6.4 1.4 8.4 1.8 2.2 8.7 3.5 8.7 3.5s-3.1-5.4-2.4-7.7c.5-1.9 3-3.7 4.9-4.2 2.8-.7 6.4 .5 6.4 .5s-2.7 8.4-1.7 11.9c.7 2.7 4.7 4.7 5.6 7.3 .9 2.5 1.1 6.2 .3 8.7-1.2 4.3-8.4 12.2-8.4 12.2s11.1-3.4 14.7-6.6c3.1-2.8 6.2-7.8 7-11.9 .8-3.8-3-9.2-1.7-12.9 1.6-4.7 11.5-11.9 11.5-11.9s.5 8.7 1.4 12.2c.6 2.4 3.7 5.3 3.1 7.7-.8 3.3-6.9 4.3-8.4 7.3-1.5 3-1.3 7.9-.7 11.2 .4 2.4 1.6 5.6 3.1 7.3 2.4 2.7 7 5 10.5 5.9 1.2 .3 4.2 0 4.2 0s-7.1-4.5-8.4-7.7c-.7-1.8-.5-4.6 .3-6.3 1-2.1 3.8-3.8 5.6-5.2 2.5-2.1 6.7-4.1 8.7-6.6 2.1-2.6 4-6.9 4.9-10.1 .9-3.5 .7-11.9 .7-11.9s-.3 6.4 1.4 9.5c1 1.8 5.1 4.9 6.3 6.6 .9 1.4 2.3 3.6 2.1 5.2-.2 2.1-2.8 4.1-3.8 5.9-1 1.6-3.1 5.6-3.1 5.6s9.4-4.4 12.6-7.3c2.9-2.7 6.7-7 7.3-10.8 .3-2-1.1-4.7-1.7-6.6-.4-1.4-1.3-3.2-1.7-4.5-.4-1.3-1.5-3.2-1-4.5 .7-2.3 5.9-5.2 5.9-5.2s-1.3 4.4-1 6.3c.4 3.2 4.2 9.8 4.2 9.8s.4-6 2.1-7.7c2.9-3 9.6-2.2 13.3-4.2 4.2-2.4 11.4-9.6 14.4-13.4 .6-.8 6.4 6.7 10 4 5.8-4.4 10.1-9.8 14.4-18.5 3.3-6.7-.9-16.3-.6-24.9 .3-9.3 3.1-21.1 2.8-22-1.5-4.8-7.5-10.6-7.5-10.6l-1.7-22.7-11.5-13.6-49.3 13.6 6.3 7.3z" stroke-width="3"/><path d="M729.6 47.7s2.6-3.5 3.4-6.4c.5-1.8 .1-7.1-.2-9.7-.3-2.5-1.1-3.4-1.1-3.4s-.5 3-1.2 4.5c-1.2 2.6-5.9 7.5-5.9 7.5s.8-3.4 .7-4.9c-.3-4.6-4.2-14.8-4.2-14.8s-1.8 10-4.2 13.4c-2.1 2.9-5 2-8.4 3.2-8.6 3-24.3 .7-34.1 4.7-4 1.6-12.4 7.4-12.4 7.4s-10.3 3.6-16.1 2.5c-2.1-.4-4.6-2.3-6.7-1.9-3.7 .7-6.8 .6-9.9 1.6-3.9 1.2-4.2 9.5-2.9 13.4 .4 1.3 2.2 2.5 2.6 3.8 .6 2.2-1.3 5.5-.6 7.7 .8 2.6 3.3 5.8 5.7 7 3.4 1.6 8.6 .2 12.1-1 3.9-1.3 8.1-1 10.2-4.5 .9-1.4 3.5-6.7 3.5-6.7s6.2 4.5 7.7 8.3c1.3 3.3 1.2 8.6-.3 11.8-2.2 4.7-8.2 9.6-13.1 11.5-4.4 1.7-11.3-1.6-15.6 .3-3.4 1.5-6.8 2.8-8 6.4-.8 2.3-1.2 7.1 .3 8.9 1.8 2.1 5.6 .1 7 2.6 .8 1.4 .6 6.7 .6 6.7s6.2-4 7.7-6.7c.9-1.7 1-6.4 1-6.4s15.2 1 21.7 1c4.5 0 12.2 1.1 16.3-1 3.2-1.6 5.7-5.5 6.4-8.9 .3-1.3-1.3-4.1-1.3-4.1s2.3-1.4 3.5-.3c2.9 2.7 4.1 6.2 4.1 10.2 .2 7.1-.7 17.5-3.8 23.9-1.8 3.7-5.1 8.6-8.6 12.2-1.5 1.4-3 2.6-4.4 3.5-3.6 2-9.6 2-13.1 4.1-2.4 1.5-5.1 4.2-6.4 6.7-1.1 2-1.7 5.1-1.6 7.3 .2 2.8 3.2 8.9 3.2 8.9l2.5-7.3 12.5-6s16.5-3.7 22.6-7.5c6.6-4.2 6.8-6.6 6.8-6.6s-1.5 9.1-9.3 16.2c-2.4 2.2-9.5 5.5-9.5 5.5s13.5-1 18.5-3.5c6-3 12.6-9.6 16.5-15 3.5-4.9 9-21.8 9-21.8s-4.3-15.8-7.5-23.3c-1.8-4.1-8-12.5-8-12.5s6.1 8.7 8 12.8c4.2 9.1 10 31.9 10 31.9s4.8-14.6 5.5-21.1c.5-4.8 .8-11.4-.5-16-1.1-4-6.5-12-6.5-12s5.1 8.4 6.5 12.4c1.5 4.5 0 11.7 2.6 15.7 3 4.6 10 10 15.5 10 2.3 0 5-2.3 6.5-4 2-2.4 4.4-6.4 4-9.5-.2-2-4-5.5-4-5.5s-1.8 4.9-3.2 6.3c-1.1 1.3-3.3 .8-4.8-.1-1.3-.8-1.1-4.8-1.4-6.3-1.2-7.5 3.4-16.3 .8-22.4-.9-2.1-3.8-7.6-6.4-9.2-1.7-1.1-8.1-3.9-8.1-3.9s4.3-2.8 5.5-4.5c2.6-3.8 4.2-10 5-14.5 .5-3.3 0-11 0-11s-10.2 .3-14.5 1c-2.5 .4-8.2 2-8.2 2z" stroke-width="3"/><g transform="translate(149.02369 7.1978252)"><path d="M149.3 142.9a12.5 7.4 0 1 1-25 0 12.5 7.4 0 1 1 25 0z" stroke-width="2.5" transform="scale(-1 1) rotate(-23.67 -407.92929668 1706.1082594)"/><path d="M150 141.4a8 8 0 1 1-16 0 8 8 0 1 1 16 0z" stroke-width="2.5" transform="translate(391.31753 -88.325583)"/><path d="M533.9 46.1c-.6 0-1.1 .1-1.7 .2-1.1 .1-2 .3-2 .3l.8 3.4s.7-.1 1.6-.2 2 0 1.8 0c-.1 0 .6 .8 .7 .9 .2 .6 .1 2.7-.2 3.3-.1 .2-.9 .9-1 .9 .3-.1-.6 0-1.2-.1-.6-.1-1.2-.2-1.2-.2s-1.8-.2-2 .4c-.3 .8 1 2.6 1 2.6s.7 .2 1.5 .3 1.7 .4 2.9 0c1.5-.5 2.4-1.4 3-2.7 .8-1.7 1-3.6 .5-5.5-.4-1.3-1.1-2.4-2.6-3.1-.7-.3-1.4-.4-2-.4z"/><path d="M532.5 40.8s-2.8 .4-3.9 .9c-2.2 .9-4.5 2.9-4.8 5.3-.2 1.3 .3 2.3 1.2 3.2 1 .9 2.5 .8 3.9 .9 2 .1 4.4-1.5 6.4-1.2 2.8 .3 6.4 2 8.5 3.9 1 .9 1.2 3 2.3 3.7 1 .6 2.8 1.1 3.9 .5 1.1-.5 1.6-2.4 2-3.5 .1-.6 .2-1.4 0-2-.2-.8-1-1.8-1.6-2.5-.8-.8-3-2.1-3-2.1" stroke-width="2.5"/></g><path d="M630.7 65.7s4.9-6.5 7.1-7.4c2.2-.9 3.1-.8 3.5 0 .4 .8 .3 2-1.3 3.7-1.7 1.6-9.2 3.7-9.2 3.7z" fill="none" stroke-width="2.5"/><path d="M729.2 59.3s2.7-4.4 4.6-5.5c2.9-1.7 11.1-2 11.1-2s1.4 7.1-.5 9c-.9 1-3.5-.6-4.4 .4-1.2 1.2 .7 4.6-.5 5.8-.8 .8-3.9 .3-3.9 .3s.1-5-1.3-6.5c-1-1.2-5-1.5-5-1.5z" stroke-width="2.5"/><path d="M721.8 61.8s-5.5 11.1-9.1 14.8c-1.9 2-5.1 4.1-7.7 4.9-5 1.6-18.2 2.5-18.2 2.5l-.8 1s14.8-3.8 19 0c1.6 1.4 1.6 5.1 .7 7-.7 1.7-2.8 4-4.3 4.9-2.4 1.5-8.8 3.2-8.8 3.2" fill="none" stroke-width="2.5"/><path d="M717.6 118.1s.8 8.5 0 11.9c-1.3 5.5-3.7 10.3-6.6 15.2-1.1 2-4.2 6.3-4.2 6.3" fill="none" stroke-width="2.5"/><path d="M629 189.8s-6.3 4.3-8.6 6.8c-1.7 1.9-4.3 7.6-4.3 7.6" fill="none" stroke-width="2.5"/><path d="M694.4 179.2s-12.2 3.9-17.3 7.3c-2.3 1.6-4.5 5-5.7 7.5-1.9 4-3 11.4-3 11.4" fill="none" stroke-width="2.5"/><path d="M693 198.3s6.9-6.8 9.8-9.2c3.8-3.2 11.2-5 14.1-9.1 1.8-2.7 2.1-10.5 2.1-10.5" fill="none" stroke-width="2.5"/><path d="M627.6 153.9s-.5 9.6-2.1 13.4c-.8 1.9-2.7 5.2-4.7 7.5-4 4.6-8.9 8-8.9 8" fill="none" stroke-width="2.5"/></g></g><path d="M-71.2 207.3s2.2-8.9 4.1-12.6c1.2-2.4 5.6-7 5.6-7" fill="none" stroke-width="2.5"/></g></g></g></g><g transform="matrix(0.1980 0.1136 -0.1980 0.1136 26.000 39.532)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.1980 -0.1136 0.0000 0.2294 35.899 56.678)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.1980 0.1136 0.0000 0.2294 16.101 56.678)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g></svg>`;
 const lionBuyIn=()=>{const s=draft.redlion;return `${fmt(s.buyIn)} buy-in · Winner takes the pot`};
-function lionSetV(){
- const s=draft.redlion,x=setBits(s);
- return `<div class="pane page scroll choose"><header class="who"><span class="nm">Red Lion Shift</span></header>
- <p class="nb"><b>How it works:</b> Two cards each, one target and three draws. If the Spike dice match between draws, everyone bins their hand. The closest to the target takes the pot.</p>
+function lionBody(s,p){
+ const x=setBits(s,p);
+ return `<p class="nb"><b>How it works:</b> Two cards each, one target and three draws. If the Spike dice match between draws, everyone bins their hand. The closest to the target takes the pot.</p>
  <h3>Game Settings</h3><div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>
  <p class="muted small">Games are short: One deal each. There is no betting and no folding.</p>
- ${x.colours}
- <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
+ ${x.colours}`;
 }
-const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${net.profile&&ONLINE_OK?'<br>Red Lion Shift nights don’t count towards profile stats yet.':''}</p>`;
+const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${statNote()}</p>`;
 
 const spikeDie=n=>`<span class="die spd">${icon('v-'+n,'vi')}</span>`;
 function lionHead(seat,side){
@@ -3190,6 +3252,7 @@ function lionV(seat){
   const nx=g.order[g.pos+1],nxt=nextLine(nx!=null?(nx===seat?'Your turn':name(nx)):g.draw<LE.DRAWS?'Spike Dice':'Reveal');
   if(act!==seat){const m=q.did[g.draw-1];
    return pane(targetBox(),`<p class="say">${name(act)} is choosing</p><p class="muted">${m?`${lionMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
+  if(standIn(seat))return pane(targetBox(),`<p class="say">Stay for ${name(seat)}</p><p class="muted">Cards can’t be drawn for someone who is offline.</p>${nxt}`,'<button class="btn primary" data-a="rl-move" data-m="stay">Stay</button>');
   const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
   return pane(targetBox(),`<p class="say">Add, swap or stay?</p><p class="muted">${g.draw===LE.DRAWS?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,
    `<div class="row acts rl3">${b('add','Add','Draw 1')}${b('swap','Swap','Bin 1, draw 1')}${b('stay','Stay','Keep all','primary')}</div>`);
@@ -3221,6 +3284,204 @@ function lionGuide(tab){
   ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'5. Spike Dice','After the first and second draws, the dealer rolls the two Spike dice.'+rx('A match','Everyone bins their whole hand and is dealt the same number of new cards.')+rx('No match','Keep your cards and carry on.')+rx('How often','A match comes up about once in every six rolls.'))}
   ${gCard(goldDie('0'),'6. The Reveal','After the third draw, everyone enters their cards. The closest total wins the pot. Enter one card at a time: Tap its number, then the matching card.')}
   ${gCard(suitDie('s'),'7. A Tie','The Datapad checks these in order:'+rx('First','The most cards with the silver die’s shape. Zeros count as every shape.')+rx('Second','The most cards.')+rx('Third','The higher card, plus or minus. If those match, the next highest, and so on.')+rx('Still a tie','Each tied player draws a card. The highest wins.'))}</div>${LION_CREDIT}`;
+}
+
+/* ============================================================
+   Sabacc Datapad: Coruscant Shift and Red Lion Shift online, and
+   their stats (v0.4.10). Each player has their own phone; the cards
+   on the table are real, so a phone only ever takes its own player's
+   choices, and nobody else sees them until everyone has locked in.
+   ============================================================ */
+/* the games this server can run: until it says so, only Kessel Sabacc is offered online */
+const siteGames=()=>(net.site&&net.site.games)||[];
+const gameOK=v=>!v||v==='kessel'||siteGames().includes(v);
+const roomGame=()=>net.view&&net.view.session.settings.game||'kessel';
+const nameOf=id=>gameName({variant:id});
+/* one deal each to start with, because up to six people take a turn as dealer */
+draft.on={shift:Object.assign({},SE.DEFAULTS,{deals:1}),redlion:Object.assign({},LE.DEFAULTS)};
+const setsFor=(id,s,p)=>id==='shift'?shiftBody(s,p):lionBody(s,p);
+const setsLine=s=>s.game==='shift'?`${s.betting?'Halcyon Rules, Betting On':'Printed Rules, Betting Off'} · ${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.deals,'deal')} each${s.betting?` · ${plural(s.chips,'chip')}`:''}`
+ :s.game==='redlion'?`${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · One deal per game`
+ :`${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Card')} each`;
+
+/* ---------- who may do what ---------- */
+/* this phone is showing someone else's seat, because they are offline and this is the host */
+const standIn=seat=>mode==='online'&&!!net.view&&net.view.me.seat!==seat;
+const canDeal=()=>{const d=st.game.dealer,me=net.view.me;return me.seat===d||me.role==='table'||(me.host&&isAbsent(d))};
+const inDeal=i=>st.game.order.includes(i)&&!st.game.ps[i].fold;
+/* an offline player who is holding up a Shift game */
+function shNeeds(i){
+ const g=st.game,q=g.ps[i],ph=g.phase;if(!q||q.out)return false;
+ if(ph==='deal'||ph==='roll')return g.dealer===i;
+ if(ph==='spike')return LE.matched(g)?!q.ready:g.dealer===i;
+ if(ENGINES[st.variant].actor(g)!=null)return ENGINES[st.variant].actor(g)===i;
+ return ['select','shift','improve','reveal','aim'].includes(ph)&&inDeal(i)&&!q.ready;
+}
+function shStatus(i){
+ const g=st.game,q=g.ps[i],ph=g.phase,on=st.settings.betting,deals=g.dealer===i,act=ENGINES[st.variant].actor(g);
+ if(q.sitOut)return 'Sitting out';if(q.out)return 'Out of chips';if(q.fold)return 'Folded';
+ const locked=(a,b)=>q.ready?a:b;
+ switch(ph){
+  case 'coin':return 'Ready';
+  case 'deal':return deals?'Dealing':'Waiting';
+  case 'roll':return deals?'Rolls the dice':'Waiting';
+  case 'aim':return locked('Ready','Looking');
+  case 'select':return locked('Locked in','Choosing cards');
+  case 'bet1':case 'bet2':return act===i?'Choosing now':!q.acted?'Waiting':on&&q.put?`In for ${q.put}`:'Staying in';
+  case 'shift':{const n=SE.drawn(q);return n?locked(`Drew ${n}`,`Drawing ${n}`):'Kept all 5'}
+  case 'improve':return locked('Locked in','Improving');
+  case 'draw':if(!isLion(st))return g.tied&&g.tied.includes(i)?'Drawing a card':'Waiting';
+   return act===i?'Choosing now':g.order.indexOf(i)<g.pos?({add:'Added a card',swap:'Swapped a card',stay:'Stayed'})[q.did[g.draw-1]]||'Done':'Waiting';
+  case 'spike':return !g.spike?(deals?'Rolls Spike dice':'Waiting'):LE.matched(g)?locked('Ready','New cards'):'Keeping cards';
+  case 'reveal':return locked('Locked in','Entering cards');
+  case 'tie':return g.tied.includes(i)?'Drawing a card':'Waiting';
+  case 'result':{const r=g.results.rows.find(x=>x.i===i);return r&&r.win?'Winner':'Lost'}
+  default:return '';
+ }
+}
+/* the number of cards a player is holding, once the whole table can see it */
+const shCards=q=>isLion(st)?q.keep:q.keep==null?(q.out?0:SE.HAND):['bet1','select'].includes(st.game.phase)?SE.HAND:SE.held(q);
+const shLive=i=>ENGINES[st.variant].actor(st.game)===i;
+const dealTag=i=>st.game.dealer===i&&!['coin','over'].includes(st.game.phase)?'<span class="dtag">Dealer</span>':'';
+/* the dealer's button (Dealt, or a roll). On the Table Screen it sits in the dealer's own seat */
+function dealBtn(cls){
+ const g=st.game;if(!canDeal())return '';
+ const [a,l]=g.phase==='deal'?['dealt','Dealt']:g.phase==='roll'?['sh-dice','Roll the Dice']:g.phase==='spike'&&!g.spike?['rl-spike','Roll the Spike Dice']:g.phase==='spike'&&!LE.matched(g)?['rl-table-go',`Start Draw ${g.draw+1}`]:[];
+ return a&&!(a==='rl-table-go'&&net.view.me.seat!==g.dealer)?`<button class="btn ${cls}" data-a="${a}">${l}</button>`:'';
+}
+function shSeat(i,big){
+ const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),on=shLive(i),me=net.view.me.seat===i,bet=st.settings.betting;
+ const r=g.results&&g.results.rows.find(x=>x.i===i);
+ return `<div class="seatc ${on?'on':''} ${q.out||q.fold?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
+ <div class="sct">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
+ <div class="scs">${g.dealer===i&&g.phase!=='coin'?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(shStatus(i))}${off?' · offline':''}</div>
+ <div class="scr">${bet?`<span class="omc"><i></i>${q.chips}</span>`:isLion(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
+ ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span></div>`:''}
+ ${big&&canProxy()&&off&&shNeeds(i)?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
+ </div>`;
+}
+/* under the header on each phone: the other players, then the pot */
+function shStrip(seat){
+ const g=st.game,ids=others(seat);
+ return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>Pot <b>${fmt(g.pot)} cr</b></span>${st.settings.betting?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
+}
+
+/* ---------- the whole table: a phone's Table tab, and the Table Screen ---------- */
+const readyLine=()=>{const g=st.game,l=ENGINES[st.variant].live(g);return `${l.filter(i=>g.ps[i].ready).length} of ${l.length} locked in.`};
+function shCentre(two){
+ const g=st.game,ph=g.phase,t=g.target,lion=isLion(st),on=st.settings.betting,host=net.view.me.host,big=(x,c)=>`<p class="tbig" ${c?`style="color:${c}"`:''}>${x}</p>`,sub=x=>`<p class="muted">${x}</p>`;
+ const d=g.dealer,dn=d==null?'':name(d),btn=two?'':dealBtn('primary'),roll=tumbling(TABLE),aim=t?`<div class="bigdice ${roll&&ph!=='spike'?'rolling':''}">${goldDie(roll&&ph!=='spike'?sgn(SE.GOLD[rnd(6)]):sgn(t.v))}${suitDie(roll&&ph!=='spike'?SE.SUITS[rnd(3)]:t.suit)}</div>`:'';
+ switch(ph){
+  case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
+   return r==null?big('Who Deals?')+'<button class="btn primary big" data-a="flip">Spin for Dealer</button>':`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} deals first</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start ${lion?'Game':'Deal'} 1</button>`}
+  case 'deal':return big(`${dn} is dealing`,col(d))+sub(`${lion?'Two':'Five'} cards each, face down.${two?` ${dn} taps Dealt on their seat.`:''}`)+btn;
+  case 'roll':return big(`${dn} rolls for the target`,col(d))+btn;
+  case 'aim':return aim+big(roll?'Rolling…':`Aim for ${sgn(t.v)}`)+sub(readyLine().replace('locked in','ready'));
+  case 'select':return aim+big(roll?'Rolling…':'Choosing Cards')+sub(readyLine());
+  case 'bet1':case 'bet2':{const a=SE.actor(g);return aim+big(`${name(a)} to choose`,col(a))+sub(on?(g.bet==null?'Bet or fold.':g.bet?`Match ${plural(g.bet,'chip')} or fold.`:'Stay in or fold.'):'Stay in or fold.')}
+  case 'shift':return aim+big('Sabacc Shift!')+sub(`Discard, then draw the same number of new cards. ${readyLine().replace('locked in','done')}`);
+  case 'improve':return aim+big('Improving Hands')+sub(readyLine());
+  case 'spike':{const s=g.spike&&!roll?g.spike:roll?[1+rnd(6),1+rnd(6)]:null,hit=g.spike&&!roll&&LE.matched(g);
+   return `<p class="lab">Target ${sgn(t.v)}, ${Suits(t.suit)}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} rolls the Spike dice`:roll?'Rolling…':hit?'Bin Your Hands!':'No match',s?'':col(d))+(hit?sub(`Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
+  case 'draw':if(lion){const a=LE.actor(g);return aim+big(`${name(a)} to choose`,col(a))+sub('Add, swap or stay.')}
+  case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. The highest card wins.`)+(host?highRow(-1):'');
+  case 'reveal':return aim+big('The Reveal')+sub(readyLine());
+  case 'result':return `${aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
+  case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
+   return big(`${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.`)+standings()+
+    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+shiftHistoryV(g)}
+ }
+ return '';
+}
+const shWhere=()=>{const g=st.game;return isLion(st)?(g.draw?`Draw ${g.draw}/${LE.DRAWS}`:'First Draw Next'):`Deal ${g.round||1}/${g.deals}`};
+function shTableV(){
+ const g=st.game,v=net.view,host=v.me.host;
+ return `<div class="pane scroll tview sh ${cardSet()}">
+ <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · ${shWhere()}</span><b>Table View</b></div>
+ <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${st.settings.betting?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tcentre">${shCentre(false)}</div>
+ <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':shSeat(i,true)).join('')}</div>
+ </div>`;
+}
+/* the boxes across each side of the Table Screen */
+function shInfo(){
+ const g=st.game,box=(l,b,c)=>`<div class="mc ti ${c||''}"><span class="lb">${l}</span><b>${b}</b></div>`;
+ return box('Game',g.no)+(isLion(st)?box('Draw',`${g.draw||'–'}<small>/${LE.DRAWS}</small>`):box('Deal',`${g.round||1}<small>/${g.deals}</small>`))+(st.settings.betting?box('Chips In',g.chipsIn):'')+(g.target?box('Target',sgn(g.target.v)):'');
+}
+function shTableSeat(i){
+ const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),bet=st.settings.betting,lion=isLion(st);
+ const n=q.fold||q.out||['coin','deal'].includes(g.phase)?0:shCards(q);
+ return `<div class="seatc tcard ${shLive(i)?'on':''} ${q.out||q.fold?'out':''}" style="--oc:${p.colour}">
+ <div class="tct">
+  <div class="tcs tnm"><div class="tcn">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
+   <div class="tcm">${dealTag(i)}<span class="scs">${esc(shStatus(i))}${off?' · offline':''}</span></div></div>
+  ${bet?`<div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b></div>`:`<div class="tcs"><span class="lb">${lion?'Wins':'Won'}</span><b>${lion?p.wins:q.won}</b></div>`}
+  <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
+ </div>
+ <div class="tcb"><span class="sctk">${n?icon('back','mb').repeat(n):`<span class="none">${q.fold?'Folded':'No Cards'}</span>`}</span></div>
+ ${g.dealer===i&&net.view.me.role==='table'?dealBtn('sdealt'):''}${canProxy()&&off&&shNeeds(i)?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
+</div>`;
+}
+
+/* ---------- the turn chime and pop-up ---------- */
+function shAlert(prev,next){
+ const s=net.view.me.seat,g=next.game,pg=prev&&prev.game,lion=isLion(next),E=ENGINES[next.variant];
+ const same=pg&&pg.no===g.no&&pg.round===g.round;
+ if(g.target&&!(same&&pg.target)||(g.spike&&!(same&&pg.spike))){if(prev){tumble(TABLE);if(s>=0)tumble(net.as!=null?net.as:s)}}
+ if(s<0)return null;
+ const key=x=>x&&x.phase?`${x.no}.${x.round}.${x.phase}.${x.draw||0}`:'',fresh=key(g)!==key(pg),deals=g.dealer===s;
+ if(E.actor(g)===s&&!(pg&&!fresh&&E.actor(pg)===s))return ['Your Turn',lion?`Draw ${g.draw} of ${LE.DRAWS}: Add, swap or stay.`:next.settings.betting?(g.bet==null?'Bet or fold.':SE.raiseCap(next)?'Match, raise or fold.':g.bet?'Match or fold.':'Stay in or fold.'):'Stay in or fold.'];
+ if(!fresh)return null;
+ if(g.phase==='deal'&&deals)return ['You’re Dealing',`Deal ${lion?'two':'five'} cards to each player, then tap Dealt.`];
+ if(g.phase==='roll'&&deals)return ['Roll the Dice','Tap Roll the Dice to set the target.'];
+ if(g.phase==='shift'&&inDeal(s)&&!g.ps[s].ready)return ['Sabacc Shift!',`Discard and draw ${plural(SE.drawn(g.ps[s]),'card')}.`];
+ if(g.phase==='reveal'&&g.order.includes(s)&&!g.ps[s].fold)return ['Reveal Time','Enter your cards. Nobody sees them until everyone locks in.'];
+ return null;
+}
+
+/* ---------- More Stats for the two Shift games ---------- */
+const SH_STAT_TABS=[['over','Overview'],['wins','Wins'],['rivals','Rivals']];
+const statGames=()=>{const o=net.nights&&net.nights.others;return o?GAMES.filter(g=>g.id==='kessel'||o[g.id]):[]};
+/* the switch at the top: every game keeps its own numbers */
+function statSwitch(){const l=statGames(),on=l.some(g=>g.id===net.stGame)?net.stGame:'kessel';
+ return l.length>1?`<div class="tabs ggame">${l.map(g=>`<button class="${g.id===on?'on':''}" data-a="st-game" data-g="${g.id}" aria-pressed="${g.id===on}">${g.name}</button>`).join('')}</div>`:''}
+const HOW_NAME={close:'Closest to the target',suits:'Tie: Most of the shape',cards:'Tie: Most cards',high:'Tie: Higher card',draw:'Tie: Card draw',fold:'Everyone else folded'};
+function shStatsV(id){
+ const x=net.nights.others[id],lion=id==='redlion',tab=SH_STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over',unit=lion?'game':'deal';
+ const tabs=`<div class="tabs gtabs sttabs">${SH_STAT_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
+ const cell=(b,l)=>`<div>${b}<span>${l}</span></div>`,B=v=>`<b>${v}</b>`,pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+ let body;
+ if(!x.nights)body=`<p class="muted stnone">No finished ${nameOf(id)} nights yet. Your stats fill in once you’ve ended a night, online or on a Table Top phone you’re linked to.</p>`;
+ else if(tab==='over'){const run=(k,l)=>`<div class="skrow"><span>${l}</span><b>${x.streaks[k].best}</b><b class="cur">${x.streaks[k].current}</b></div>`;
+  body=`<div class="stats">${cell(B(`${x.nightsWon}/${x.nights}`),'Nights Won')}${cell(B(`${x.gamesWon}/${x.games}`),'Games Won')}${lion?cell(B(x.matches),'Spike Matches'):cell(B(`${x.dealsWon}/${x.deals}`),'Deals Won')}
+  ${cell(signed(x.creditsNet),'Credits Overall')}${cell(x.best?signed(x.best.net):'–','Best Night')}${cell(B(fmt(x.biggestPotWon)),'Biggest Pot Won')}</div>
+  <div class="stcard"><h4>Hitting the Target</h4><div class="stats in">${cell(B(x.onTarget),'On Target')}${cell(B(x.averageOff==null?'–':x.averageOff),'Average Off')}${cell(B(lion?x.revealed:x.folds),lion?'Hands Revealed':'Folds')}</div></div>
+  <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${lion?'':run('deals','Deals in a row')}${run('games','Games in a row')}${run('nights','Nights in a row')}</div>`}
+ else if(tab==='wins'){const how=Object.entries(x.how).sort((a,b)=>b[1]-a[1]),top=Math.max(1,...how.map(h=>h[1]));
+  body=(how.length?`<div class="stcard"><h4>How You Won</h4><p class="muted small">From ${plural(x.dealsWon,unit)} won.</p>${how.map(([k,n])=>`<div class="hbar how sab"><span>${HOW_NAME[k]||k}</span><i style="--w:${Math.max(4,Math.round(100*n/top))}%"></i><b>${n}</b></div>`).join('')}</div>`:'<p class="muted stnone">No wins yet.</p>')+
+   (x.targets.length?`<div class="stcard"><h4>Wins by Target</h4><p class="muted small">How often you win at each number on the gold die.</p>${x.targets.map(t=>`<div class="tgrow">${goldDie(sgn(t.v))}<span class="tgb"><i style="--w:${Math.round(100*t.won/t.played)}%"></i></span><b>${t.won}/${t.played}</b><small>${pct(t.won,t.played)}</small></div>`).join('')}</div>`:'')}
+ else body=x.rivals.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${x.rivals.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}"><div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div><div class="rvg">${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`:'<p class="muted stnone">No other players yet.</p>';
+ return tabs+`<div class="stbody">${body}</div>`;
+}
+/* one saved Shift night: each game opens to show its deals */
+function shNightGames(n,P,nm){
+ const lion=n.settings.game==='redlion';
+ return (n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
+  const deals=(g.history||[]).map(d=>`<div class="rnd"><h4>${lion?'':`Deal ${d.round}: `}Target ${sgn(d.target.v)}, ${suitWord(d.target.suit,2)}</h4>${lion&&d.rolls?`<p class="muted small">Spike dice: ${d.rolls.map(r=>r[0]===r[1]?'Match':'No match').join(', ')}</p>`:''}<ul class="hands">${d.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<li class="${r.win?'w':''}">${nm(r.i)}<span class="hl">${r.fold?'Folded':r.total==null?'':`${sgn(r.total)}, ${r.off?`off by ${r.off}`:'on target'}`}</span><span class="ho nhc">${r.cards.map(c=>shCard(c)).join('')}</span></li>`).join('')}</ul></div>`).join('');
+  const cr=g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:'';
+  return `<details class="gcard shcol-${n.settings.colours==='green'?'green':'gold'}"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr${lion?'':` · ${plural(g.rounds,'deal')}`}</span></summary>${deals}${cr}</details>`}).join('');
+}
+
+/* ---------- taps ---------- */
+function shiftNetHandle(a,el){
+ const on=(id,s)=>{const v=el.dataset.v;if(a.endsWith('-step'))stepShift(s,el.dataset.k,+el.dataset.d);else s[el.dataset.k]=v==='true'?true:v==='false'?false:v;return s};
+ switch(a){
+ case 'ho-step':case 'ho-set':on(draft.variant,draft.on[draft.variant]);return true;
+ case 'lb-step':case 'lb-set':call('lobby.settings',{settings:on(roomGame(),clone(net.view.session.settings))});return false;
+ case 'st-game':net.stGame=el.dataset.g;return true;
+ case 'rl-table-go':dispatch({type:'GO',seat:st.game.dealer});return false;
+ }
+ return null;
 }
 
 
@@ -3308,7 +3569,7 @@ function ask(seat,title,text,ok,fn){ui[seat].menu=false;ui[seat].confirm={title,
 function handle(el,seat){
  const a=el.dataset.a,u=ui[seat];
  switch(a){
- case 'play':if(view==='title'){leaveOnline(false);draft.variant='kessel'}ttFresh();view='choose';break;
+ case 'play':if(view==='title'){leaveOnline(false);draft.variant='kessel'}draft.host=false;ttFresh();view='choose';break;
  case 'sh-back':view='shiftset';break;
  case 'resume':leaveOnline(false);view='game';break;
  case 'title':view='title';ui.forEach(x=>x.menu=false);break;
@@ -3319,7 +3580,7 @@ function handle(el,seat){
  case 'step':draft.touched=true;stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
-  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:clone(draft[draft.variant])}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:Object.assign(clone(draft[draft.variant]),draft.variant==='shift'?{raise:raiseRule()}:{})}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a new night?','This replaces the night that is saved on this phone.','Start new night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -3366,7 +3627,7 @@ function handle(el,seat){
  case 'splash-x':u.splash=false;break;
  case 'fx':u.fxpop=el.dataset.k;u.toast=null;clearTimeout(fxTimers[seat]);fxTimers[seat]=setTimeout(()=>{ui[seat].fxpop=null;render()},FX_MS);break;
  case 'fx-x':u.fxpop=null;clearTimeout(fxTimers[seat]);break;
- default:{const h=shiftHandle(a,el,seat,u);if(h===false)return;if(h)break}
+ default:{let h=shiftHandle(a,el,seat,u);if(h==null)h=shiftNetHandle(a,el);if(h===false)return;if(h)break}
   if(onlineHandle(a,el,seat,u)===false)return;
  }
  render();

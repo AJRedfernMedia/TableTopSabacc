@@ -42,6 +42,7 @@ def main():
                        ("/*REDLION*/", (SRC / "redlion.js").read_text()),
                        ("/*ONLINE*/", (SRC / "online.js").read_text()),
                        ("/*SHIFTUI*/", (SRC / "shiftui.js").read_text()),
+                       ("/*SHIFTNET*/", (SRC / "shiftnet.js").read_text()),
                        ("/*REDLIONUI*/", (SRC / "redlionui.js").read_text()),
                        ("/*LIONART*/", (SRC / "art" / "red-lion-tile.svg").read_text())):
         assert page.count(mark) == 1, mark
@@ -59,10 +60,10 @@ def main():
     srv = ROOT / "server"
     # both functions use the same engine, server core and Nights History code (since v0.2.11 the
     # admin function can end a night, which needs the real rules and stats)
-    for name, files in (("game", ("engine.js", "core.js", "nights.js", "store.ts")), ("admin", ("engine.js", "core.js", "admin.js", "nights.js", "store.ts"))):
+    for name, files in (("game", ("engine.js", "shift.js", "redlion.js", "core.js", "nights.js", "store.ts")), ("admin", ("engine.js", "shift.js", "redlion.js", "core.js", "admin.js", "nights.js", "store.ts"))):
         fn = srv / "supabase" / "functions" / name
         for f in files:
-            src = SRC / f if f == "engine.js" else srv / "supabase" / f if f == "store.ts" else srv / f
+            src = SRC / f if f in ("engine.js", "shift.js", "redlion.js") else srv / "supabase" / f if f == "store.ts" else srv / f
             (fn / f).write_text(src.read_text())
     print(f"{len(symbols)} icons; {len(page)} bytes -> index.html")
 

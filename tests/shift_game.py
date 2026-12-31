@@ -105,7 +105,7 @@ async def main():
             await tap(0, "newgame"); await tap(0, "menu"); await shot(f"24-menu-{t}"); await tap(0, "rules"); await pg.screenshot(path=str(SHOTS / f"sh-25-guide-{t}.png")); check("Shift Cards" not in await pg.inner_text(S(0) + ".sheet"), f"{t}: in-game guide is for this game"); await tap(0, "close")
             await tap(0, "menu"); await tap(0, "endnight"); await tap(0, "yes"); await pg.screenshot(path=str(SHOTS / f"sh-26-final-{t}.png"))
             await tap(0, "recap"); await pg.wait_for_selector(".recapov img"); await pg.wait_for_timeout(300); await pg.screenshot(path=str(SHOTS / f"sh-27-recap-{t}.png")); await pg.click(".recapov [data-x=close]")
-            check(await pg.evaluate("window.__ks.tt.night.dirty") is False, f"{t}: nothing queued for the server")
+            check(await pg.evaluate("window.__ks.tt.night.log[0].variant") == "shift", f"{t}: the night is recorded for the stats")
             await tap(0, "newnight"); await tap(0, "sh-back")
         await pg.click("[data-a=play]"); await pg.click("[data-a=title]"); await pg.click("[data-a=go-guide]"); await pg.click("[data-a=gg][data-g=shift]"); await pg.screenshot(path=str(SHOTS / "sh-28-guide-home.png"))
         await pg.click("[data-a=tab][data-t=cards]"); await pg.screenshot(path=str(SHOTS / "sh-29-guide-cards.png"))

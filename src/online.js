@@ -36,12 +36,12 @@ function busy(on){net.busy=on;document.getElementById('app').classList.toggle('b
 
 function useView(v){
  if(net.view&&net.view.session.id===v.session.id&&v.session.version<net.view.session.version)return;   /* an older answer arrived late */
- const prev=mode==='online'?st:null;
+ const prev=mode==='online'?st:null,was=net.view;
  net.view=v; net.sid=v.session.id; mode='online';
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
  if(v.state){st=v.state;net.pend.forEach(a=>{try{st=rulesOf(st)(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
- else{st=null;net.as=null;view='lobby'}
+ else{st=null;net.as=null;view='lobby';Motion.members(was,v)}
  subscribe();schedulePoll();render();
 }
 function leaveOnline(forget){
@@ -666,7 +666,7 @@ function seatCard(i,big){
  const canAct=big&&canProxy()&&off&&proxyNeeded(i);
  /* on the Table Screen, Dealt sits in the dealer's own seat so only they tap it */
  const dealt=big&&net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
- return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
+ return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · Offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
@@ -723,7 +723,7 @@ function tableSeat(i){
  const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Cards</span>';
  const dealt=net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  const canAct=canProxy()&&off&&proxyNeeded(i);
- return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" style="--oc:${p.colour}">
+ return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(m||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · Offline':''}</span></div></div>

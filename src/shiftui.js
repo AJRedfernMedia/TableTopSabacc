@@ -124,7 +124,7 @@ function shiftV(seat){
  if(ph==='select'){
   const roll=tumbling(seat);
   if(roll||!standIn(seat)&&ui[seat].saw!==`${g.no}.${g.round}`){
-   const v=roll?sgn(SE.GOLD[rnd(6)]):sgn(t.v),s=roll?SE.SUITS[rnd(3)]:t.suit;
+   const v=sgn(t.v),s=t.suit;
    return pane(dealer,`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':`${Suits(t.suit)} break a tie. Look at your five cards.`}</p>`,
     `<button class="btn primary" data-a="sh-saw" ${roll?'disabled':''}>Choose My Cards</button>`)}
   if(q.ready)return pane(tb,`<p class="say">Locked In: Keeping ${q.keep}</p><p class="muted">${SE.drawn(q)?`You draw ${plural(SE.drawn(q),'card')} in the Sabacc Shift.`:'You keep all five, so you draw no cards.'}</p>${waitLine(waitFor(wait))}`,'<button class="btn ghost" data-a="sh-change">Change</button>');

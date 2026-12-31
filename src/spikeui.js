@@ -68,7 +68,7 @@ function spikeV(seat){
  if(ph==='spike'){
   const roll=tumbling(seat),hit=g.spike&&!roll&&KE.matched(g),nxt=nextLine(after),lab='<p class="lab">Spike Dice</p>';
   if(!g.spike)return pane(aimBox(),`${lab}<p class="say">${deals?'Will the Dice Match?':`${name(g.dealer)} Rolls the Dice`}</p><p class="muted">${g.noBet?'No bet this time, because someone has too few credits. ':''}If they match, everyone discards their hand and is dealt the same number of new cards.</p>${nxt}`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
-  const [a,b]=roll?[1+rnd(6),1+rnd(6)]:g.spike;
+  const [a,b]=g.spike;
   return pane(aimBox(),`${lab}<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}</div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Sabacc Shift!</p><p class="muted">Discard your whole hand and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No Match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}${roll||hit||!deals?nxt:''}`,
    roll?'':hit?`<button class="btn primary" data-a="rl-go" ${q.ready?'disabled':''}>${q.ready?'Ready':'I’ve Got My New Cards'}</button>`:deals?`<button class="btn primary" data-a="rl-go">${last?'Reveal Hands':`Start ${after}`}</button>`:'');
  }

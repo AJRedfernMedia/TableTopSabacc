@@ -68,7 +68,7 @@ function dealBtn(cls){
 function shSeat(i,big){
  const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),on=shLive(i),me=net.view.me.seat===i,bet=chipsOn();
  const r=g.results&&g.results.rows.find(x=>x.i===i);
- return `<div class="seatc ${on?'on':''} ${q.out||q.fold?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
+ return `<div class="seatc ${on?'on':''} ${q.out||q.fold?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${g.dealer===i&&g.phase!=='coin'?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(shStatus(i))}${off?' · Offline':''}</div>
  <div class="scr">${bet?`<span class="omc"><i></i>${q.chips}</span>`:oneDeal(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
@@ -89,7 +89,7 @@ function shStrip(seat){
 const readyLine=()=>{const g=st.game,l=ENGINES[st.variant].live(g);return `${l.filter(i=>g.ps[i].ready).length} of ${l.length} locked in.`};
 function shCentre(two){
  const g=st.game,ph=g.phase,t=g.target,lion=oneDeal(st),spk=isSpike(st),E=ENGINES[st.variant],J=foldWord().toLowerCase(),on=st.settings.betting,host=net.view.me.host,big=(x,c)=>`<p class="tbig" ${c?`style="color:${c}"`:''}>${x}</p>`,sub=x=>`<p class="muted">${x}</p>`;
- const d=g.dealer,dn=d==null?'':name(d),btn=two?'':dealBtn('primary'),roll=tumbling(TABLE),aim=t?`<div class="bigdice ${roll&&ph!=='spike'?'rolling':''}">${goldDie(roll&&ph!=='spike'?sgn(SE.GOLD[rnd(6)]):sgn(t.v))}${suitDie(roll&&ph!=='spike'?SE.SUITS[rnd(3)]:t.suit)}</div>`:spk?'<p class="lab">Aim for 0</p>':'';
+ const d=g.dealer,dn=d==null?'':name(d),btn=two?'':dealBtn('primary'),roll=tumbling(TABLE),aim=t?`<div class="bigdice ${roll&&ph!=='spike'?'rolling':''}">${goldDie(sgn(t.v))}${suitDie(t.suit)}</div>`:spk?'<p class="lab">Aim for 0</p>':'';
  switch(ph){
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    return r==null?big('Who Deals?')+'<button class="btn primary big" data-a="flip">Spin for Dealer</button>':`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} Deals First</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start ${lion?'Game':'Deal'} 1</button>`}
@@ -101,7 +101,7 @@ function shCentre(two){
   case 'bet':{const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(g.bet==null?(spk?'Check, bet or junk.':'Bet or fold.'):E.raiseCap(st)?`The bet is ${fmt(g.bet)} credits. Match, raise or ${J}.`:`Match ${fmt(g.bet)} credits or ${J}.`)}
   case 'shift':return aim+big('Sabacc Shift!')+sub(`Discard, then draw the same number of new cards. ${readyLine().replace('locked in','done')}`);
   case 'improve':return aim+big('Improving Hands')+sub(readyLine());
-  case 'spike':{const s=g.spike&&!roll?g.spike:roll?[1+rnd(6),1+rnd(6)]:null,hit=g.spike&&!roll&&LE.matched(g);
+  case 'spike':{const s=g.spike,hit=g.spike&&!roll&&LE.matched(g);
    return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Discard Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
   case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
   case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
@@ -126,12 +126,12 @@ function shTableV(){
 /* the boxes across each side of the Table Screen */
 function shInfo(){
  const g=st.game,box=(l,b,c)=>`<div class="mc ti ${c||''}"><span class="lb">${l}</span><b>${b}</b></div>`;
- return box('Game',g.no)+(isSpike(st)?box('Round',`${g.draw||'–'}<small>/${KE.ROUNDS}</small>`):isLion(st)?box('Draw',`${g.draw||'–'}<small>/${LE.DRAWS}</small>`):box('Deal',`${g.round||1}<small>/${g.deals}</small>`))+(chipsOn()?box('Chips In',g.chipsIn):'')+(g.target?box('Target',sgn(g.target.v)):'');
+ return box('Game',g.no)+(isSpike(st)?box('Round',`${g.draw||'–'}<small>/${KE.ROUNDS}</small>`):isLion(st)?box('Draw',`${g.draw||'–'}<small>/${LE.DRAWS}</small>`):box('Deal',`${g.round||1}<small>/${g.deals}</small>`))+(chipsOn()?box('Chips In',g.chipsIn,'cin'):'')+(g.target?box('Target',sgn(g.target.v)):'');
 }
 function shTableSeat(i){
  const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),bet=chipsOn(),lion=oneDeal(st);
  const n=q.fold||q.out||['coin','deal'].includes(g.phase)?0:shCards(q);
- return `<div class="seatc tcard ${shLive(i)?'on':''} ${q.out||q.fold?'out':''}" style="--oc:${p.colour}">
+ return `<div class="seatc tcard ${shLive(i)?'on':''} ${q.out||q.fold?'out':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealTag(i)}<span class="scs">${esc(shStatus(i))}${off?' · Offline':''}</span></div></div>

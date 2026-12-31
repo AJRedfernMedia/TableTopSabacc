@@ -36,7 +36,7 @@ function lionV(seat){
  if(ph==='roll')return pane(dealer('Rolls the Dice'),deals?'<p class="say">Roll for the Target</p><p class="muted">The gold die is the number to aim for. The silver die is the shape that breaks a tie.</p>':`<p class="say">${name(g.dealer)} Rolls Next</p><p class="muted">Look at your two cards, but keep them hidden.</p>`,
   deals?'<button class="btn primary" data-a="sh-dice">Roll the Dice</button>':'');
  if(ph==='aim'){
-  const roll=tumbling(seat),v=roll?sgn(SE.GOLD[rnd(6)]):sgn(t.v),s=roll?SE.SUITS[rnd(3)]:t.suit;
+  const roll=tumbling(seat),v=sgn(t.v),s=t.suit;
   return pane(obTop('Next','Draw 1','',q.ready?waitFor(wait):`${LE.DRAWS} Draws to Go`),`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':q.ready?waitFor(wait):`${Suits(t.suit)} break a tie. The target stays the same all game.`}</p>`,
    `<button class="btn primary" data-a="rl-aimed" ${roll||q.ready?'disabled':''}>${q.ready?'Ready':'I’m Ready'}</button>`)}
  if(q.fold)return pane(targetBox(),`<p class="say">You Folded</p><p class="muted">Put your cards on the discard pile. You’re out until the next game${q.paid?`, and your ${fmt(q.paid)} credits stay in the pot`:''}.</p>${deals&&ph==='spike'?nextLine('Spike Dice'):waitLine('Next Game Soon')}`,deals&&ph==='spike'?(!g.spike?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':!tumbling(seat)&&!LE.matched(g)?`<button class="btn primary" data-a="rl-go">Start Draw ${g.draw+1}</button>`:''):'');
@@ -53,7 +53,7 @@ function lionV(seat){
  if(ph==='spike'){
   const roll=tumbling(seat),done=g.spike&&!roll,hit=done&&LE.matched(g),nxt=nextLine(`Draw ${g.draw+1}`),lab='<p class="lab">Spike Dice</p>';
   if(!g.spike)return pane(targetBox(),`${lab}<p class="say">${deals?'Will the Dice Match?':`${name(g.dealer)} Rolls the Dice`}</p><p class="muted">${g.noBet?'No bet this time, because someone has too few credits. ':''}${deals?'If they do':'If they match'}, everyone discards their hand and is dealt the same number of new cards.</p>${nxt}`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
-  const [a,b]=roll?[1+rnd(6),1+rnd(6)]:g.spike;
+  const [a,b]=g.spike;
   return pane(targetBox(),`${lab}<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}</div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Discard Your Hand!</p><p class="muted">Discard every card and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No Match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}${roll||hit||!deals?nxt:''}`,
    roll?'':hit?`<button class="btn primary" data-a="rl-go" ${q.ready?'disabled':''}>${q.ready?'Ready':'I’ve Got My New Cards'}</button>`:deals?`<button class="btn primary" data-a="rl-go">Start Draw ${g.draw+1}</button>`:'');
  }

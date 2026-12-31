@@ -226,7 +226,7 @@ function shiftHistoryV(g){
 }
 function shiftMid(){
  const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st)&&st.settings.betting,lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
- const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(g.pot)} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(g.over?g.took||st.night.sabacc:g.sabacc)}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
+ const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(potNow())} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
  return `<div class="mid" aria-label="Pot and ${on?'chips':lion?'cards':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 

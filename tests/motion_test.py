@@ -79,8 +79,14 @@ async def main():
         await pg.wait_for_timeout(300); check(await pg.locator(f'section[data-seat="{w}"] .splash .lt').count() == 6, "Winner rises letter by letter"); await shot(pg, "win")
         crn = lambda: pg.evaluate(f"+document.querySelector('section[data-seat=\"{w}\"] .crn').textContent.replace(',','')")
         check(await crn() == cr[w], "the winner’s credits wait for the pot"); await pg.click(f'section[data-seat="{w}"] .splash'); check(await pg.locator(f'section[data-seat="{w}"] .splash').count() == 0, "one tap closes it at once")
-        await pg.evaluate("__fly=[]"); await pg.click(f'section[data-seat="{w}"] [data-a=next]'); await pg.wait_for_timeout(300); await shot(pg, "payout"); await flew(pg, "the payout", "mc pot", "credits"); check(await crn() == cr[w], "Game Over starts from the old credits"); await quiet(pg, "the pot pays out")
+        pots = lambda: pg.evaluate("[...document.querySelectorAll('.pots .mc.pot b')].map(e=>+e.textContent.replace(',',''))"); was = await pots(); check(was[0] > 0 and was[1] > 0 and was[:2] == was[2:], f"the result still shows what is in both pots {was}")
+        await pg.evaluate("__fly=[]"); await pg.click(f'section[data-seat="{w}"] [data-a=next]'); await pg.wait_for_timeout(300); mid = await pots(); check(0 < mid[0] < was[0] and 0 < mid[2] < was[0], f"the Game Pot goes down as the credits leave, on both halves {mid}"); await shot(pg, "payout"); await flew(pg, "the payout", "mc pot", "credits"); check(await crn() == cr[w], "Game Over starts from the old credits"); await quiet(pg, "the pot pays out")
         check(await crn() == await pg.evaluate(f"__ks.state.players[{w}].credits"), "and ends on the new credits"); check(await pg.evaluate("__ks.state.game.phase") == "over", "still Game Over")
+        check(await pots() == [0, was[1], 0, was[1]], "the Game Pot ends empty and the Sabacc Pot carries over"); check(f"{was[0]} credits" in await pg.inner_text(f'section[data-seat="{w}"] .half, section[data-seat="{w}"]'), "the words still say what was won")
+        # the same win with the Sabacc Pot as well
+        await pg.evaluate(f"(()=>{{const s=__ks.state,g=s.game;g.phase='result';g.took=g.sabacc;s.night.sabacc=0;s.players[{w}].credits+=g.took;__ks.render()}})()"); check(await pots() == was, "back on the result, both pots are full")
+        await pg.evaluate("for(let i=0;i<2;i++)document.querySelector('.splash')?.click()"); await pg.evaluate("__fly=[]"); await pg.click(f'section[data-seat="{w}"] [data-a=next]'); await pg.wait_for_timeout(300); mid = await pots(); await shot(pg, "payout-both"); check(0 < mid[0] < was[0] and 0 < mid[1] < was[1], f"both pots go down {mid}")
+        await flew(pg, "both pots pay", "mc pot", "credits"); await quiet(pg, "both pots pay"); check(await pots() == [0, 0, 0, 0], "both pots end empty")
         await D(pg, {"type": "END_NIGHT"}); await pg.wait_for_timeout(700); await shot(pg, "night"); check(await pg.evaluate("document.querySelectorAll('#motion .bit').length") == 26, "one shower at the end of the night, for the winner"); await quiet(pg, "the end of the night")
         await pg.context.close()
 

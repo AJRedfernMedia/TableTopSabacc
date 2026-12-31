@@ -805,7 +805,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.29
+   Sabacc Datapad v0.4.30
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -822,7 +822,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.29', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.30', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1948,6 +1948,8 @@ function ownDice(pg,ng){const s=net.as!=null?net.as:net.view.me.seat,a=pg&&s>=0&
  const n=q=>[q.hand&&q.hand.dice,q.hand&&q.hand.dice2,q.primeDice].filter(Boolean).length;if(n(b)>n(a))tumble(s)}
 function handIcons(h){return h&&h.sand!=null&&h.blood!=null?`<span class="hi">${icon('v-'+h.sand,'s')}${icon('v-'+h.blood,'b')}</span>`:''}
 /* the rules pay the winner with the result, but the pot is still on the screen until Game Over pays it out */
+/* what is in the pot now: nothing once Game Over has paid it out. Text about the win uses g.pot */
+const potNow=()=>st.game.phase==='over'?0:st.game.pot;
 function unpaid(seat){const g=st.game;return g&&g.over&&g.results&&g.phase!=='over'&&g.winners&&g.winners.includes(seat)?Math.floor(g.pot/g.winners.length)+(g.took||0):0}
 function playerBox(seat){const p=st.players[seat];
  return `<div class="pb"><span class="nm">${esc(p.name)}</span><b class="crn" data-cr="${seat}">${fmt(p.credits-unpaid(seat))}</b><span class="crd">Credits</span></div>`}
@@ -2166,7 +2168,7 @@ function midHTML(){
  const cell=i=>`<div class="mc pl" data-p="${i}" style="--oc:${col(i)}"><span class="mn${nmCls(i)}"><span>${nmLines(i).map(x=>`<span>${esc(x)}</span>`).join('')}</span></span>
   <span class="mg"><span class="lb">Shift</span><span class="mt">${toks(i)}</span></span>
   <span class="mg"><span class="lb">Chips</span><span class="mp">${chips(i)}</span></span></div>`;
- const row=cls=>`<div class="potrow ${cls}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${st.players.map((p,i)=>cell(i)).join('')}</div>`;
+ const row=cls=>`<div class="potrow ${cls}"><div class="mc pot" aria-label="Pot ${fmt(potNow())} credits"><span class="lb">Pot</span><b>${fmt(potNow())}</b></div>${st.players.map((p,i)=>cell(i)).join('')}</div>`;
  return `<div class="mid" aria-label="Pot, Shift Cards and chips in play">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 /* tablets and computers: draw the phone layout larger so it fills the screen. Phones (short side under 600px)
@@ -2453,13 +2455,19 @@ const Motion=(()=>{
   const g=st.game,w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
   seats().forEach(seat=>{
    if(calm())return fade(seat,F(seat,'.big-win'),200);
-   const go=(from,at,i,f)=>{const el=at(),a=pos(from),b=pos(el);if(!b||covered(el))return;const to=st.players[i].credits;
-    if(a)for(let k=0;k<9;k++)coin(seat,Object.assign({},a,{x:a.x+(k%3-1)*9}),b,420,{delay:k*55,arc:-14+(k%3)*16});
-    count(seat,at,to-share,to,500,380,f)};
-   if(bigTable())return sides(seat).forEach(d=>w.forEach(i=>go(one(S(seat,`${d}.tinfo .mc.pot:not(.sp)>b`)),F(seat,`${d}tr[data-p="${i}"] .cv`),i)));
-   if(!w.includes(seat))return;
-   go(layout==='duo'?one(`#app .mid>${seat===LAYOUTS.duo[0].seat?'.flip':':not(.flip)'} .mc.pot:not(.sp) b`):one(S(seat,'.ob .nxl')),F(seat,'.crn'),seat);
-   track(seat,F(seat,'.pb'),[{boxShadow:'0 0 0 0 #e8b96400'},{boxShadow:'0 0 20px 1px #e8b964aa'},{boxShadow:'0 0 0 0 #e8b96400'}],700,{delay:380});
+   /* a pot goes down to what stays in it: nothing, or for a Sabacc Pot nobody won, all of it, so that one does not move */
+   const empty=at=>{const el=at();if(el&&!covered(el))count(seat,at,g.pot,0,560,60)},
+    emptySab=at=>{const el=at();if(g.took&&el&&!covered(el))count(seat,at,g.took,0,560,60)};
+   /* the credits leave every pot that was won, by turns */
+   const go=(from,at,i)=>{const el=at(),a=from.map(pos).filter(Boolean),b=pos(el);if(!b||covered(el))return;const to=st.players[i].credits;
+    if(a.length)for(let k=0;k<9;k++){const c=a[k%a.length];coin(seat,Object.assign({},c,{x:c.x+(k%3-1)*9}),b,420,{delay:k*55,arc:-14+(k%3)*16})}
+    count(seat,at,to-share,to,500,380)};
+   if(layout==='table')return sides(seat).forEach(d=>{const box=bigTable()?'.tinfo':'.tvm',pot=F(seat,`${d}${box} .mc.pot:not(.sp)>b`),sab=F(seat,`${d}${box} .mc.pot.sp>b`);
+    w.forEach(i=>go(g.took?[pot(),sab()]:[pot()],F(seat,`${d}tr[data-p="${i}"] .cv`),i));empty(pot);emptySab(sab)});
+   if(layout==='duo'){const row=seat===LAYOUTS.duo[0].seat?'.flip':':not(.flip)',pot=()=>one(`#app .mid>${row} .mc.pot:not(.sp) b`),sab=()=>g.took?one(`#app .mid>${row} .mc.pot.sp b`):null;
+    if(w.includes(seat))go([pot(),sab()],F(seat,'.crn'),seat);empty(pot);emptySab(sab)}
+   else if(w.includes(seat))go([one(S(seat,'.ob .nxl'))],F(seat,'.crn'),seat);
+   if(w.includes(seat))track(seat,F(seat,'.pb'),[{boxShadow:'0 0 0 0 #e8b96400'},{boxShadow:'0 0 20px 1px #e8b964aa'},{boxShadow:'0 0 0 0 #e8b96400'}],700,{delay:380});
   });
  }
 
@@ -3262,7 +3270,7 @@ function tableV(){
  const centre=centreOf(g);
  return `<div class="pane scroll tview">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(potNow())}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
  ${fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
  <div class="tcentre">${centre}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
@@ -3308,7 +3316,7 @@ function tableTwoV(){
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
    <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>`}
    <span class="tgap"></span>
-   ${sh?sabBox():''}<div class="mc pot"><span class="lb">${sh&&twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>
+   ${sh?sabBox():''}<div class="mc pot"><span class="lb">${sh&&twoPots()?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>
    <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
    <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}
@@ -3774,7 +3782,7 @@ function shiftHistoryV(g){
 }
 function shiftMid(){
  const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st)&&st.settings.betting,lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
- const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(g.pot)} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(g.over?g.took||st.night.sabacc:g.sabacc)}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
+ const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(potNow())} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
  return `<div class="mid" aria-label="Pot and ${on?'chips':lion?'cards':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 
@@ -4145,12 +4153,12 @@ function shSeat(i,big){
  </div>`;
 }
 /* Corellian Spike with Betting On has a second pot, which only an exact 0 can win */
-const twoPots=()=>isSpike(st)&&st.settings.betting,sabNow=()=>st.game.over?st.game.took||st.night.sabacc:st.game.sabacc;
+const twoPots=()=>isSpike(st)&&st.settings.betting,sabNow=()=>st.game.phase==='over'?st.night.sabacc:st.game.over?st.game.took||st.night.sabacc:st.game.sabacc;
 const sabBox=()=>twoPots()?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:'';
 /* under the header on each phone: the other players, then the pot */
 function shStrip(seat){
  const g=st.game,ids=others(seat);
- return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>${twoPots()?'Game ':''}Pot <b>${fmt(g.pot)} cr</b></span>${twoPots()?`<span>Sabacc Pot <b>${fmt(sabNow())} cr</b></span>`:''}${chipsOn()?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
+ return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>${twoPots()?'Game ':''}Pot <b>${fmt(potNow())} cr</b></span>${twoPots()?`<span>Sabacc Pot <b>${fmt(sabNow())} cr</b></span>`:''}${chipsOn()?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
 }
 
 /* ---------- the whole table: a phone's Table tab, and the Table Screen ---------- */
@@ -4186,7 +4194,7 @@ function shTableV(){
  const g=st.game,v=net.view,host=v.me.host;
  return `<div class="pane scroll tview sh ${cardSet()}">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · ${shWhere()}</span><b>Table View</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
  <div class="tcentre">${shCentre(false)}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':shSeat(i,true)).join('')}</div>
  </div>`;

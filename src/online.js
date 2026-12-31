@@ -708,7 +708,7 @@ function tableV(){
  const centre=centreOf(g);
  return `<div class="pane scroll tview">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(potNow())}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
  ${fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
  <div class="tcentre">${centre}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
@@ -754,7 +754,7 @@ function tableTwoV(){
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
    <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>`}
    <span class="tgap"></span>
-   ${sh?sabBox():''}<div class="mc pot"><span class="lb">${sh&&twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>
+   ${sh?sabBox():''}<div class="mc pot"><span class="lb">${sh&&twoPots()?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>
    <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
    <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}

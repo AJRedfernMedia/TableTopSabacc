@@ -6,7 +6,7 @@ const SE=ShiftEngine, isShift=s=>!!s&&s.variant==='shift';
 /* the games on Choose Your Game, by category. Kessel stays first and is always the one already picked */
 const GAMES=[
  {id:'kessel',cat:'Kessel',name:'Kessel Sabacc',text:'Match your Sand and Blood cards. The last player with chips wins.',tags:['Kessel deck','Shift Cards'],
-  art:()=>`<span class="kart">${icon('v-sylop','s')}${icon('v-sylop','b')}</span>`},
+  art:()=>LOGO},
  {id:'shift',cat:'Shift',name:'Coruscant Shift',text:'The dice set a target. Keep the cards that get you closest to it.',tags:['62-card deck','Betting On or Off'],
   art:()=>`<span class="shart">${goldDie('+5')}${suitDie('c')}</span>`}];
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;

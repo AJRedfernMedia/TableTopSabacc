@@ -11,6 +11,8 @@ def check(ok, what):
 # counts every piece of an animation as it is made, so nothing depends on catching it on screen
 WATCH = """window.__c={};new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{const k=n.firstChild&&n.firstChild.className;if(k)__c[k]=(__c[k]||0)+1}))).observe(document,{childList:true,subtree:true});
  const o=Element.prototype.animate;Element.prototype.animate=function(){if(!this.closest('#motion')){const k=this.matches('.lrow')?'row':this.matches('.splash')?'splash':this.matches('.st tr')?'st':this.matches('.shc')||this.closest('.hi')?'flip':'';if(k)__c[k]=(__c[k]||0)+1}return o.apply(this,arguments)}"""
+sys.path.insert(0, str(ROOT / "tests"))
+from motion_fly import FLY
 async def main():
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(PORT)], stdout=subprocess.PIPE); srv.stdout.readline()
     try:
@@ -19,7 +21,7 @@ async def main():
             for i in range(3):
                 pg = await (await b.new_context(viewport={"width": 395, "height": 755} if i < 2 else {"width": 1024, "height": 768})).new_page(); pg.set_default_timeout(6000)
                 pg.on("pageerror", lambda e, i=i: errs.append(f"{i}: {e}")); pg.on("console", lambda m, i=i: m.type == "error" and errs.append(f"{i}: {m.text}"))
-                await pg.add_init_script(WATCH); await pg.goto(URL); pages.append(pg)
+                await pg.add_init_script(WATCH); await pg.add_init_script("addEventListener('DOMContentLoaded',()=>{" + FLY + "})"); await pg.goto(URL); pages.append(pg)
                 if i < 2:
                     await pg.click("[data-a=go-profile]"); await pg.fill("input[data-pf=name]", ["Ann", "Bob"][i]); await pg.click(f"[data-a=pf-avatar] >> nth={i + 1}"); await pg.click(f"[data-a=pf-colour] >> nth={i}"); await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(150)
             A, B, TB = pages
@@ -34,6 +36,11 @@ async def main():
                     if len({x[0] for x in v}) == 1 and not any(x[1] for x in v): return
                     await A.wait_for_timeout(60)
                 errs.append(f"never settled {v}")
+            async def flew(what):
+                """every chip on every screen starts on that player's chips, credits or name, and lands on a pot"""
+                for pg in pages:
+                    f = await pg.evaluate("(()=>{const f=__fly;__fly=[];return f})()"); print("  ", what, pages.index(pg), f)
+                    check(all(x[0].split()[0] in ("chips", "credits", "sct", "mc", "nxl") and not x[1].startswith(("nothing", "off")) for x in f), f"{what}: nothing starts or lands on empty space on screen {pages.index(pg)}")
             async def act(pg, a): await pg.evaluate("a=>{__ks.dispatch(a)}", a)
             await A.click("[data-a=go-host]"); await A.click(f"[data-a=game][data-g={GAME}]"); await A.click("[data-a=game-ok]"); await A.click("[data-a=host-go]"); await A.wait_for_selector(".lobby")
             code = (await A.evaluate("__ks.net.view"))["session"]["code"]; await new()
@@ -51,7 +58,7 @@ async def main():
                 await A.wait_for_timeout(1000)
                 g = (await S())["game"]; i = g["order"][g["pos"]]; pg = pages[i]
                 await pg.evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(e=>e.click())"); await pg.click("[data-a=draw]"); await TB.wait_for_function("document.querySelector('#motion .comet')"); await TB.wait_for_timeout(120); await shots("draw", A, B, TB); await settle(); await A.wait_for_timeout(1000); c = await new(); print(c)
-                check(c[i].get("coin1") == 1, "a draw: the chip flies on that player’s phone"); check(c[2].get("coin1") == 1 and c[2].get("comet") == 5, "the Table Screen: a chip at that player’s seat, and the turn travels"); check(not c[0].get("comet") and not c[1].get("comet"), "phones don’t show the turn travelling")
+                check(c[i].get("coin1") == 1, "a draw: the chip flies on that player’s phone"); check(c[2].get("coin1") == 1 and c[2].get("comet") == 5, "the Table Screen: a chip at that player’s seat, and the turn travels"); await flew("a draw"); check(not c[0].get("comet") and not c[1].get("comet"), "phones don’t show the turn travelling")
                 for _ in range(9):
                     g = (await S())["game"]
                     if g["phase"] != "play": break
@@ -79,12 +86,14 @@ async def main():
                         k = await actor(); await act(pages[k], {"type": "MOVE", "seat": k, "m": "stand"}); await A.wait_for_timeout(1100)
                     k = await actor(); await new()
                 await settle(); await new(); await pages[k].evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(e=>e.click())"); await act(pages[k], {"type": "STAY", "seat": k, "n": 25 if GAME == "spike" else 1}); await TB.wait_for_selector("#motion .coin1", state="attached"); await TB.wait_for_timeout(150); await shots("bet", A, B, TB); await settle(); await A.wait_for_timeout(1000); c = await new(); print(c)
-                n = 3 if GAME == "spike" else 1; check(c[k].get("coin1") == n and c[2].get("coin1") == n, "a bet flies to the pot on that player’s phone and from their seat on the Table Screen"); check(not c[1 - k].get("coin1"), "the next player gets Your Turn, with nothing flying over it"); check(c[2].get("comet") == 5, "the turn travels to the next player")
+                n = 3 if GAME == "spike" else 1; check(c[k].get("coin1") == n and c[2].get("coin1") == n, "a bet flies to the pot on that player’s phone and from their seat on the Table Screen"); check(not c[1 - k].get("coin1"), "the next player gets Your Turn, with nothing flying over it"); await flew("a bet"); check(c[2].get("comet") == 5, "the turn travels to the next player")
                 k = 1 - k; await act(pages[k], {"type": "FOLD", "seat": k})
             await TB.wait_for_selector(".res,.r3"); await A.wait_for_timeout(450); await shots("result", A, B, TB); await settle(); c = await new(); print(c)
             check(c[0].get("splash") and c[1].get("splash"), "both phones get their result"); 
             if GAME == "kessel": check(c[2].get("cback") == 8, "every card turns over on both sides of the table"); check(await TB.locator(".res .win").count() == 2, "and the winner’s row is lit at the end")
             check(not sum([await pg.evaluate("document.querySelectorAll('#motion>*').length") for pg in pages]), "nothing is left behind")
+            if GAME == "spike":
+                await act(A, {"type": "NEXT"}); await TB.wait_for_function("__ks.state.game.phase==='over'"); await A.wait_for_timeout(1000); await settle(); await flew("the payout")
             await act(A, {"type": "END_NIGHT"}); await TB.wait_for_function("__ks.state.screen==='final'"); await TB.wait_for_timeout(750); await shots("night", A, B, TB); await settle(); c = await new(); cr = [x["credits"] for x in (await S())["players"]]; print(c, cr)
             check([bool(x.get("bit")) for x in c] == [cr[0] > cr[1], cr[1] > cr[0], cr[0] != cr[1]], "the shower falls for the winner and on the Table Screen only, and not for a draw")
             await A.reload(); await A.wait_for_timeout(800); c = await A.evaluate("__c"); check(not c.get("st") and not c.get("splash"), "opening the app again doesn’t replay the results")

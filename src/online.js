@@ -669,8 +669,8 @@ function seatCard(i,big){
  return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${esc(statusOf(i))}${off?' · Offline':''}</div>
- <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
- ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(hl(r.e.label))}</span>`:''}</div>${r?'':impLine(q)}`:''}
+ <div class="scr"><span class="omc"><i></i><span data-chips="${i}">${q.chips}</span></span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
+ ${big?`<div class="scx"><span><span data-cr="${i}">${fmt(p.credits)}</span> cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(hl(r.e.label))}</span>`:''}</div>${r?'':impLine(q)}`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
  ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
@@ -727,8 +727,8 @@ function tableSeat(i){
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(m||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · Offline':''}</span></div></div>
-  <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
-  <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
+  <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i><span data-chips="${i}">${q.chips}</span></b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
+  <div class="tcs"><span class="lb">Credits</span><b data-cr="${i}">${fmt(p.credits)}</b></div>
  </div>
  <div class="tcb">${impLine(q,true)||`<span class="sctk">${toks}</span>`}</div>
  ${dealt?'<button class="btn sdealt" data-a="dealt">Dealt</button>':''}${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}

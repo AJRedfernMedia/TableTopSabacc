@@ -70,7 +70,7 @@ async def main():
             AJ, SAM, JO = [await who(x) for x in pages]
 
             # night 1: AJ is Player 1 from his profile, Sam links by the QR link
-            await aj.click("[data-a=play]")
+            await aj.click("[data-a=play]"); await aj.click("[data-a=game-ok]")
             check("Player 1 is AJ's profile", "AJ" in await aj.inner_text(BOT + ".ttp"))
             await shot(aj, "1-names"); await fits(aj, "names")
             await aj.click(BOT + "[data-a=tt-guest]")
@@ -107,7 +107,7 @@ async def main():
 
             # night 3: Sam is remembered; a request goes to his phone, which is on the start screen
             await sam.goto(BASE); await sam.wait_for_timeout(300)
-            await aj.click(BOT + "[data-a=title]"); await aj.click("[data-a=play]")
+            await aj.click(BOT + "[data-a=title]"); await aj.click("[data-a=play]"); await aj.click("[data-a=game-ok]")
             await aj.click(BOT + "[data-a=tt-pick]")
             check("Sam in Recent", await aj.locator(BOT + ".sheet .recent .chip").count() == 1)
             await shot(aj, "6-recent")

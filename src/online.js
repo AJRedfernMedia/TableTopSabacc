@@ -750,10 +750,10 @@ function onlineMenu(seat){
  ${me.host?'<button class="btn" data-a="give-open">Hand Over Host</button>':!v.session.hostOnline?'<button class="btn" data-a="claim">Host Is Offline: Take Over as Host</button>':''}
  <button class="btn ghost" data-a="leave">${inGame&&me.role==='player'&&!ended?'Leave for Now':'Leave Game'}</button>
  ${me.role==='table'&&inGame?`<p class="muted small" style="margin:4px 0 0">Table Shape</p><div class="tabs"><button class="${tshape==='rect'?'on':''}" data-a="tshape" data-s="rect">Rectangle</button><button class="${tshape==='round'?'on':''}" data-a="tshape" data-s="round">Round</button></div>`:''}
- <button class="btn primary" data-a="close">Close</button><p class="ver">Kessel Sabacc Tracker v${VERSION}</p></div></div>`;
+ <button class="btn primary" data-a="close">Close</button><p class="ver">Sabacc Datapad v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV,stats:statsV}[view];
+ const page={title:titleV,choose:chooseV,shiftset:shiftSetV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV,stats:statsV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;

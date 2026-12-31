@@ -38,7 +38,9 @@ def main():
     page = (SRC / "index.src.html").read_text()
     for mark, text in (("/*ICONS*/", "\n".join(symbols)),
                        ("/*ENGINE*/", (SRC / "engine.js").read_text()),
-                       ("/*ONLINE*/", (SRC / "online.js").read_text())):
+                       ("/*SHIFT*/", (SRC / "shift.js").read_text()),
+                       ("/*ONLINE*/", (SRC / "online.js").read_text()),
+                       ("/*SHIFTUI*/", (SRC / "shiftui.js").read_text())):
         assert page.count(mark) == 1, mark
         page = page.replace(mark, text)
     (ROOT / "index.html").write_text(page)

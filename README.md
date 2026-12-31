@@ -1,8 +1,8 @@
-# Table Top Sabacc
+# Sabacc Datapad
 
-A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaws*. You play with real cards at the table; the tracker handles turns, Shift Cards, chips, the pot and Galactic Credits.
+A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and on Table Top also **Coruscant Shift**.
 
-**Current version:** v0.3.6. Two ways to play:
+**Current version:** v0.4.0. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -20,6 +20,13 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - The screen stays awake while a game is open (on browsers that support it).
 - **Tablets and computers**: the felt runs edge to edge with the controls in a centred column, and on a tablet the whole interface is drawn larger to fill the screen. Phones are unchanged.
 
+## Choose Your Game and Coruscant Shift (v0.4.0, Table Top only)
+
+- **Table Top** opens Choose Your Game, listed by category: Kessel first and already picked, then Shift. Host a Game still plays Kessel Sabacc.
+- **Coruscant Shift** is one game with a Betting setting. **On** (default) plays the Halcyon rules: 10 chips, 1 to play each deal, and bet or fold after Select and after Improve. **Off** plays the printed rules: no chips, and stay in or fold after Select and after the Shift.
+- House choices: the dealer rolls; the first player bets 1 to 3 chips and the rest match or fold (never more than the poorest player still in can cover); Deals Each is 2; the final selection needs at least one card; ties go to the silver die's shape, then a card draw.
+- The rules are in `src/shift.js` and the screens in `src/shiftui.js`, apart from Kessel's `src/engine.js`. Saved nights carry `v:3` and `variant:'shift'`, so older pages leave them alone. These nights are never sent to the server and don't count towards profile stats yet.
+
 ## Home Screen app (v0.2.21)
 
 - In Safari, tap Share, then **Add to Home Screen**. The tracker then opens full screen with its own icon and no browser bars (`manifest.webmanifest`, `icons/`). Keeping the screen awake works there on iOS 18.4 or later.
@@ -33,7 +40,7 @@ A table-side tracker for **Kessel Sabacc**, the card game from *Star Wars Outlaw
 - **Wrong codes are limited**: 5 wrong codes from one profile, or 30 from one internet connection, within 10 minutes pause code look-ups until the 10 minutes are up (`code_attempts` table, migration 006).
 - **Admin, Backup and Clear Data**: download everything as one JSON file, and choose for each player Keep, Clear Data (stats to zero, profile kept) or Remove (profile deleted), optionally with their Nights History and closed rooms. Type CLEAR to confirm.
 - **Admin, Restore from Backup** (v0.2.27): choose a backup file, see what would change, then Bring Back Missing (adds back missing players, nights, rooms and cleared stats, leaves the rest) or Restore Everything (sets everything back to the backup). A fresh backup downloads first, then type RESTORE. Waits while any game is open.
-- **Hidden admin entry** (v0.2.29): hold the cards on the home page for 5 seconds to open the admin page (web copies only). After an admin sign-in on that device, a small Admin button shows above the version until Sign Out. The admin menu has Back to Tracker.
+- **Hidden admin entry** (v0.2.29): hold the cards on the home page for 5 seconds to open the admin page (web copies only). After an admin sign-in on that device, a small Admin button shows above the version until Sign Out. The admin menu has Back to Datapad.
 
 ## Online play (v0.2)
 

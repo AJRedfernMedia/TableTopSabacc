@@ -1,8 +1,8 @@
-# Working on Table Top Sabacc
+# Working on Sabacc Datapad
 
 The owner tests every change before it goes live. Two places:
 
-- **Test copy:** the Claude artifact "Kessel Sabacc Tracker" (slug `9c8d5d81-1d52-4313-9a32-d01accdc9410`), opened on the owner's phone inside Claude.
+- **Test copy:** the Claude artifact "Sabacc Datapad" (slug `9c8d5d81-1d52-4313-9a32-d01accdc9410`), opened on the owner's phone inside Claude.
 - **Live site:** branch `main` of this repository, which GitHub Pages publishes to https://ajredfernmedia.github.io/TableTopSabacc/.
 - **Online test build:** online play can't run inside the Claude artifact (it can't reach the server), so online changes are also pushed to the separate repository `AJRedfernMedia/TableTopSabacc-Preview` (branch `main`), published at https://ajredfernmedia.github.io/TableTopSabacc-Preview/.
 - **Admin portal:** `admin.html`. Sign-in is email + password + authenticator code (Supabase Auth MFA, aal2); the `admin` function also checks the `admins` table. Never put data, emails or secrets in the page itself.
@@ -13,10 +13,10 @@ All work is saved on the `preview` branch. **Never push to `main` until the owne
 
 ## For every update
 
-1. Work on the `preview` branch. Edit `src/index.src.html`, `src/engine.js` (rules) or `src/online.js` (online screens), never `index.html` by hand. Swap SVGs in `src/icons/` or `src/values/` if the change is to artwork.
-2. Bump `VERSION` in `src/index.src.html` (and the matching "Kessel Sabacc Table Tracker vX.Y.Z" comment). Update the version line in `README.md`.
+1. Work on the `preview` branch. Edit `src/index.src.html`, `src/engine.js` (Kessel rules), `src/online.js` (online screens), `src/shift.js` (Coruscant Shift rules) or `src/shiftui.js` (Choose Your Game and the Coruscant Shift screens), never `index.html` by hand. Swap SVGs in `src/icons/` or `src/values/` if the change is to artwork.
+2. Bump `VERSION` in `src/index.src.html` (and the matching "Sabacc Datapad vX.Y.Z" comment). Update the version line in `README.md`.
 3. Rebuild: `python3 tools/build.py`.
-4. Test: `python3 tests/unit.py` (all PASS), `python3 tests/play_game.py` (ends with `ERRORS []`) and, for online changes, `python3 tests/online_game.py 3` (ends with `ERRORS []`; it runs `tools/devserver.js`) `python3 tests/admin_test.py`, `node tests/tabletop_core.js`, `python3 tests/announce_to.py` (who an announcement is sent to) and `python3 tests/tabletop_link.py` and, for admin portal changes, `python3 tests/admin_reload.py` (each ends with `ERRORS []`). For Table Screen layout changes, also `python3 tests/table_shapes.py N` for each N from 2 to 6, one at a time (all PASS). Add a rule check to `tests/unit.py` for any rule change.
+4. Test: `python3 tests/unit.py` (all PASS), `python3 tests/play_game.py`, `node tests/shift_rules.js` and `python3 tests/shift_game.py` (each ends with `ERRORS []`) and, for online changes, `python3 tests/online_game.py 3` (ends with `ERRORS []`; it runs `tools/devserver.js`) `python3 tests/admin_test.py`, `node tests/tabletop_core.js`, `python3 tests/announce_to.py` (who an announcement is sent to) and `python3 tests/tabletop_link.py` and, for admin portal changes, `python3 tests/admin_reload.py` (each ends with `ERRORS []`). For Table Screen layout changes, also `python3 tests/table_shapes.py N` for each N from 2 to 6, one at a time (all PASS). Add a rule check to `tests/unit.py` for any rule change.
 5. Publish the new `index.html` to the Claude artifact above so the owner can test it. For online changes, also push `index.html`, `admin.html`, `robots.txt`, `manifest.webmanifest`, `icons/`, `vendor/` and `.nojekyll` to the preview repository. If the app icon artwork (`src/app-icon.svg`) changes, run `python3 tools/icons.py` first. If `src/engine.js`, `server/core.js`, `server/admin.js`, `server/nights.js` or `server/supabase/store.ts` changed, redeploy the edge functions that use the changed code, `game` and/or `admin` (files in `server/supabase/functions/<name>/`, `verify_jwt` false; each checks its own callers). A change only one function calls (for example an admin-only store method) needs only that function redeployed; the other picks it up at its next deploy. Since v0.2.11 both functions use the same `engine.js`, `core.js` and `nights.js` (the build copies them).
 6. Commit with a short message naming the version and what changed, and push to `preview`.
 7. Tell the owner the version and what changed, then **ask them to test it and confirm whether to release it to GitHub**.

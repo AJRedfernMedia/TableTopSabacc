@@ -42,7 +42,7 @@ async def main():
             await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_timeout(300)
             await ad.click("[data-a=pick-player] >> nth=1"); await ad.wait_for_selector("[data-a=p-view]")
             check(await ad.locator("[data-a=p-code]").count() == 1 and await ad.locator(".acts [data-a=p-cancel]").count() == 1, "View Code, Cancel Code and Get a New Invite Code while active")
-            check("Table Top Sabacc v" in await ad.inner_text(".verline"), "version shown in admin")
+            check("Sabacc Datapad v" in await ad.inner_text(".verline"), "version shown in admin")
             await ad.screenshot(path=str(SHOTS / "np-2b-active.png"), full_page=True)
             await ad.click("[data-a=p-view]"); await ad.wait_for_selector(".mcode")
             check(await ad.inner_text(".mcode") == code, "View Code shows the same code")

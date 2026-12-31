@@ -25,13 +25,13 @@ async def run(p, compat, errs):
     if compat == 1:
         if not await pg.locator(".updbar").count(): errs.append("no home banner")
         await pg.screenshot(path=str(SHOTS / "upd-home.png"))
-        await pg.click("[data-a=play]"); await pg.wait_for_timeout(500)
+        await pg.click("[data-a=play]"); await pg.click("[data-a=game-ok]"); await pg.wait_for_timeout(500)
         if not await pg.locator(".updpop [data-a=upd-later]").count(): errs.append("no in-game prompt with Later")
         await pg.screenshot(path=str(SHOTS / "upd-game.png"))
         await pg.click(".updpop [data-a=upd-later]"); await pg.wait_for_timeout(200)
         if await pg.locator(".updpop").count(): errs.append("Later did not hide the prompt")
     else:
-        await pg.click("[data-a=play]"); await pg.wait_for_timeout(500)
+        await pg.click("[data-a=play]"); await pg.click("[data-a=game-ok]"); await pg.wait_for_timeout(500)
         if not await pg.locator(".updpop [data-a=update]").count() or await pg.locator(".updpop [data-a=upd-later]").count(): errs.append("must-reload prompt wrong")
         await pg.screenshot(path=str(SHOTS / "upd-game-must.png"))
     await b.close()

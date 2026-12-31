@@ -119,7 +119,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 <script>
 {
 /* ============================================================
-   Table Top Sabacc: admin portal.
+   Sabacc Datapad: admin portal.
    This page holds no data and no secrets. Everything it shows
    comes from the `admin` edge function, which only answers a
    signed-in account that has passed its authenticator code and
@@ -282,7 +282,7 @@ function authV(){
  if(S.stage==='signin')return `<form class="card auth" data-f="signin" autocomplete="on"><h1>Sabacc <span style="color:var(--sand)">Admin</span></h1><p>Sign in with your admin email and password.</p>
   <label>Email<input type="email" name="email" autocomplete="username" required></label>
   <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-  <button class="btn primary" type="submit">Continue</button><a class="homelink" href="./">Back to Tracker</a></form>`;
+  <button class="btn primary" type="submit">Continue</button><a class="homelink" href="./">Back to Datapad</a></form>`;
  if(S.stage==='mfa')return `<form class="card auth" data-f="mfa"><h1>Authenticator Code</h1><p>Enter the 6-digit code from your authenticator app for ${esc(S.email)}.</p>
   <input class="code-in" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code">
   <button class="btn primary" type="submit">Verify</button><button class="btn" type="button" data-a="signout">Use Another Account</button></form>`;
@@ -442,7 +442,7 @@ async function saveBackup(prefix){const b=await call('backup');const blob=new Bl
  link.download=`${prefix}-${b.at.slice(0,16).replace(/[T:]/g,'-')}.json`;document.body.appendChild(link);link.click();setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove()},2000)}
 async function pickRestore(file){if(!file)return;let b;
  try{b=JSON.parse(await file.text())}catch(e){flash('That file can’t be read. Choose a backup .json file.',true);return}
- if(!b||b.app!=='Table Top Sabacc'||b.kind!=='backup'){flash('That file isn’t a Table Top Sabacc backup.',true);return}
+ if(!b||b.app!=='Table Top Sabacc'||b.kind!=='backup'){flash('That file isn’t a Sabacc Datapad backup.',true);return}
  const rs=S.rs={name:file.name,at:b.at||null,backup:b,mode:'missing',prev:{}};render();
  try{await checkRestore(rs)}catch(e){S.rs=null;render()}}
 async function checkRestore(rs){for(const m of ['missing','all']){rs.prev[m]=await call('restore',{backup:rs.backup,mode:m,dry:true});render()}}
@@ -451,8 +451,8 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.3.6';   /* tools/build.py writes the app version here */
-const verV=()=>`<p class="verline">Table Top Sabacc v${VERSION}</p>`;
+const VERSION='0.4.0';   /* tools/build.py writes the app version here */
+const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
 function moveLink(code){const u=new URL('./',location.href);u.search='';u.hash='';u.searchParams.set('move',String(code).replace(/[^A-Z0-9]/gi,''));if(DEV)u.searchParams.set('api','/api');return u.toString()}
@@ -465,7 +465,7 @@ function render(){
  const tabs=[['overview','Overview'],['players','Players'],['games','Games'],['data','Backup and Clear Data'],['settings','Site Settings'],['log','Admin Log']];
  const body={overview:overviewV,players:playersV,games:gamesV,data:dataV,settings:settingsV,log:logV}[S.tab]();
  const menu=S.menu?`<div class="menuback" data-a="menu-x"></div><nav class="menu" aria-label="Sections">${tabs.map(([k,l])=>`<button class="mi ${S.tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}
-  <a class="mi" href="./">Back to Tracker</a>
+  <a class="mi" href="./">Back to Datapad</a>
   <div class="mwho"><span>Signed in as ${esc(S.email)}${DEV?' (local test)':''}</span><button class="btn sm" data-a="signout-x">Sign Out</button></div></nav>`:'';
  const was=app.querySelector('.tabs'),left=was?was.scrollLeft:0;
  app.innerHTML=`<div class="top"><h1>Sabacc <span>Admin</span>${PREVIEW_TAG}</h1><button class="btn burger rl ${S.reloading?'spin':''}" data-a="reload" aria-label="Reload" title="Reload" aria-busy="${!!S.reloading}">${RELOAD_SVG}</button><button class="btn burger" data-a="menu" aria-label="Menu" aria-expanded="${!!S.menu}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></button>${menu}</div>
@@ -533,9 +533,9 @@ app.addEventListener('click',async e=>{
   case 'np-col':{const f=app.querySelector('form[data-f=newp]');if(f)S.newp.name=f.name.value;S.newp.colour=el.dataset.c;return render()}
   case 'np-x':S.newp=null;return render();
   case 'p-share':case 'p-copy':{const url=moveLink(sel.code.code),nm=sel.data.player.name,c=sel.code;
-   const text=c.kind==='handover'?`Your Table Top Sabacc profile “${nm}” is ready. Open this link on your phone and tap Use Code to make it yours. It works once, ${codeFor(c)}.`
-    :`Your Table Top Sabacc ${codeName(c.kind).toLowerCase()} for “${nm}”. Open this link on your device and tap Use Code. It works once, ${codeFor(c)}.`;
-   if(a==='p-share'&&navigator.share){try{await navigator.share({title:'Table Top Sabacc',text,url})}catch(err){}return}
+   const text=c.kind==='handover'?`Your Sabacc Datapad profile “${nm}” is ready. Open this link on your phone and tap Use Code to make it yours. It works once, ${codeFor(c)}.`
+    :`Your Sabacc Datapad ${codeName(c.kind).toLowerCase()} for “${nm}”. Open this link on your device and tap Use Code. It works once, ${codeFor(c)}.`;
+   if(a==='p-share'&&navigator.share){try{await navigator.share({title:'Sabacc Datapad',text,url})}catch(err){}return}
    try{await navigator.clipboard.writeText(text+' '+url);flash('Link copied. Paste it into a message or email.')}catch(err){flash('Couldn’t copy. Long-press the QR code or read out the code instead.',true)}return}
   case 'p-view':{const c=sel.data.player.code;if(c&&c.code){sel.code=c;return render()}
    await ask({title:'This code can’t be shown again',text:'It was made before View Code was added, so only a scrambled copy was kept. Tap Get a New Invite Code to make one you can view and share. The old code then stops working.',ok:'OK'});return}

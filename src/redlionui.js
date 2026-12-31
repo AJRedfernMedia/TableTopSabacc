@@ -63,19 +63,19 @@ function lionV(seat){
 }
 /* one bet after Draw 1 and Draw 2, in credits */
 function lionBetV(seat,pane){
- const g=st.game,q=g.ps[seat],act=LE.actor(g),U=LE.UNIT,cr=n=>`${fmt(n)} credits`,left=LE.toCome(g),tb=targetBox();
+ const g=st.game,q=g.ps[seat],E=ENGINES[st.variant],sp=isSpike(st),J=foldWord(),act=E.actor(g),U=E.UNIT,cr=n=>`${fmt(n)} credits`,left=E.toCome(g),tb=sp?aimBox():targetBox();
  const nxt=nextLine(left.length?(left[0]===seat?'Your Turn':name(left[0])):'Spike Dice'),have=`You have ${cr(st.players[seat].credits)}.`;
- if(act!==seat)return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${q.acted&&LE.owed(g,seat)<1?`You’re in for ${cr(q.put)}.`:g.bet?`The bet is ${cr(g.bet)}.`:'Keep your cards hidden.'}</p>${nxt}`);
+ if(act!==seat)return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${q.acted&&E.owed(g,seat)<1?(q.put?`You’re in for ${cr(q.put)}.`:'You checked.'):g.bet?`The bet is ${cr(g.bet)}.`:'Keep your cards hidden.'}</p>${nxt}`);
  if(standIn(seat))return pane(tb,`<p class="say">Fold for ${name(seat)}</p><p class="muted">Credits can’t be bet for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="sh-fold">Fold for ${name(seat)}</button>`);
  const step=(max,verb)=>{const k=Math.min(max/U,picked(seat,1));return [k*U,`<div class="betbox cr"><button data-a="sh-n" data-n="${k-1}" aria-label="${verb} less" ${k<=1?'disabled':''}>−</button><b>${fmt(k*U)}</b><button data-a="sh-n" data-n="${k+1}" aria-label="${verb} more" ${k>=max/U?'disabled':''}>+</button></div>`]};
- const fold='<button class="btn" data-a="sh-fold">Fold<small>Out This Game</small></button>',two=(l,s)=>`<div class="row acts rl3 two">${fold}<button class="btn primary" data-a="rl-bet">${l}<small>${s}</small></button></div>`;
- const more=LE.raiseCap(st),owe=LE.owed(g,seat);
- if(g.bet==null){const cap=LE.betCap(st),[n,box]=step(cap,'Bet');
-  return pane(tb,`<p class="say">Bet or Fold?</p><p class="muted">Everyone must match it to stay in. ${cap<LE.betMax(st)?`${fmt(cap)} is the most everyone can cover.`:`${fmt(cap)} is the most.`}</p>${box}${nxt}`,two(`Bet ${fmt(n)}`,'Credits'))}
+ const fold=`<button class="btn" data-a="sh-fold">${J}<small>Out This Game</small></button>`,two=(l,s,mid)=>`<div class="row acts rl3 ${mid?'':'two'}">${fold}${mid||''}<button class="btn primary" data-a="rl-bet">${l}<small>${s}</small></button></div>`;
+ const more=E.raiseCap(st),owe=E.owed(g,seat);
+ if(g.bet==null){const cap=E.betCap(st),[n,box]=step(cap,'Bet');
+  return pane(tb,`<p class="say">${sp?'Check, Bet or Junk?':'Bet or Fold?'}</p><p class="muted">Everyone must match${sp?' a bet':' it'} to stay in. ${cap<E.betMax(st)?`${fmt(cap)} is the most everyone can cover.`:`${fmt(cap)} is the most.`}</p>${box}${nxt}`,two(`Bet ${fmt(n)}`,'Credits',sp?'<button class="btn" data-a="rl-check">Check<small>Bet Nothing</small></button>':''))}
  if(more){const [n,box]=step(more,'Raise by');
-  return pane(tb,`<p class="say">Match, Raise or Fold?</p><p class="muted">The bet is ${cr(g.bet)}. ${more>U?'Raise it by:':`You can raise it to ${fmt(g.bet+n)}, once only.`}</p>${more>U?box:''}${nxt}`,`<div class="row acts rl3">${fold}<button class="btn" data-a="rl-raise">Raise<small>To ${fmt(g.bet+n)}</small></button><button class="btn primary" data-a="rl-bet">Match<small>${fmt(owe)} Credits</small></button></div>`)}
+  return pane(tb,`<p class="say">Match, Raise or ${J}?</p><p class="muted">The bet is ${cr(g.bet)}. ${more>U?'Raise it by:':`You can raise it to ${fmt(g.bet+n)}, once only.`}</p>${more>U?box:''}${nxt}`,`<div class="row acts rl3">${fold}<button class="btn" data-a="rl-raise">Raise<small>To ${fmt(g.bet+n)}</small></button><button class="btn primary" data-a="rl-bet">Match<small>${fmt(owe)} Credits</small></button></div>`)}
  if(g.raised!=null&&owe<g.bet)return pane(tb,`<p class="say">${name(g.raised)} Raised to ${fmt(g.bet)}</p><p class="muted">Put in ${fmt(owe)} more to match. ${have}</p>${nxt}`,two(`Match ${fmt(owe)}`,'Credits'));
- return pane(tb,`<p class="say">Match ${fmt(g.bet)} Credits or Fold?</p><p class="muted">${have} Fold and you lose what you’ve already put in.</p>${nxt}`,two(`Match ${fmt(g.bet)}`,'Credits'));
+ return pane(tb,`<p class="say">Match ${fmt(g.bet)} Credits or ${J}?</p><p class="muted">${have} ${J} and you lose what you’ve already put in.</p>${nxt}`,two(`Match ${fmt(g.bet)}`,'Credits'));
 }
 const LION_HOW={suits:t=>`Most ${suitWord(t.suit,2)}.`,cards:()=>'Most cards.',high:()=>'Higher card.',draw:()=>'Won the card draw.'};
 function lionHow(R,r,t){

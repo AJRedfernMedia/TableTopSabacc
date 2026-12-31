@@ -40,6 +40,8 @@ def main():
                        ("/*ENGINE*/", (SRC / "engine.js").read_text()),
                        ("/*SHIFT*/", (SRC / "shift.js").read_text()),
                        ("/*REDLION*/", (SRC / "redlion.js").read_text()),
+                       ("/*SPIKE*/", (SRC / "spike.js").read_text()),
+                       ("/*SPIKEUI*/", (SRC / "spikeui.js").read_text()),
                        ("/*ONLINE*/", (SRC / "online.js").read_text()),
                        ("/*SHIFTUI*/", (SRC / "shiftui.js").read_text()),
                        ("/*SHIFTNET*/", (SRC / "shiftnet.js").read_text()),

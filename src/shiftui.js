@@ -2,12 +2,16 @@
    Sabacc Datapad: Choose Your Game, and the Coruscant Shift screens
    for Table Top (v0.4.0). The rules are in src/shift.js.
    ============================================================ */
-const SE=ShiftEngine, LE=RedLionEngine;
-/* the games with their own rules (Kessel uses engine.js): isShift is true for any of them, isLion for Red Lion Shift alone */
-const ENGINES={shift:SE,redlion:LE}, isShift=s=>!!s&&!!ENGINES[s.variant], isLion=s=>!!s&&s.variant==='redlion';
+const SE=ShiftEngine, LE=RedLionEngine, KE=SpikeEngine;
+/* the games with their own rules (Kessel uses engine.js): isShift is true for any of them, isLion for Red Lion Shift alone, isSpike for Corellian Spike.
+   oneDeal: one deal is a whole game, and bets are credits (Red Lion Shift and Corellian Spike) */
+const ENGINES={shift:SE,redlion:LE,spike:KE}, isShift=s=>!!s&&!!ENGINES[s.variant], isLion=s=>!!s&&s.variant==='redlion', isSpike=s=>!!s&&s.variant==='spike', oneDeal=s=>isLion(s)||isSpike(s);
+const foldWord=()=>isSpike(st)?'Junk':'Fold', canSit=i=>isSpike(st)?KE.canPlay(st,i):canPlay(st,i);
 const actorOf=()=>{const i=ENGINES[st.variant].actor(st.game);return i==null?-1:i};
 /* the gold and silver dice, corner-on so each shows three sides (AJ's choice, v0.4.3) */
 const SHIFT_DICE=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 28.000 21.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 38.960 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 17.040 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 66.000 30.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#f8fbfc" stroke="#f8fbfc" stroke-width="5"/><g fill="#17130c"><path d="M0-27 27 21H-27Z"/></g></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 76.960 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#8697a0" stroke="#8697a0" stroke-width="5"/><g fill="#17130c"><rect x="-22" y="-22" width="44" height="44"/></g></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 55.040 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ccd6db" stroke="#ccd6db" stroke-width="5"/><g fill="#17130c"><circle r="24"/></g></g></svg>`;
+/* two matching Spike dice, corner-on like the Shift dice */
+const SPIKE_DICE=(()=>{const f=(m,c,v)=>`<g transform="matrix(${m})"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="${c}" stroke="${c}" stroke-width="5"/><use href="#i-v-${v}" x="-34" y="-34" width="68" height="68" color="#17130c"/></g>`,d=(x,y,a,b)=>f(`0.2192 0.1257 -0.2192 0.1257 ${x} ${y}`,'#fffaf0',4)+f(`0.2192 -0.1257 0 0.2539 ${x+10.96} ${y+18.983}`,'#c9bd9f',a)+f(`0.2192 0.1257 0 0.2539 ${x-10.96} ${y+18.983}`,'#eaddbd',b);return `<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true">${d(28,21.303,2,5)}${d(66,30.303,2,5)}</svg>`})();
 /* the games on Choose Your Game, by category. Kessel stays first and is always the one already picked */
 const GAMES=[
  {id:'kessel',cat:'Kessel',name:'Kessel Sabacc',text:'Match your Sand and Blood cards. The last player with chips wins.',tags:['Kessel Deck','Shift Cards'],
@@ -15,9 +19,11 @@ const GAMES=[
  {id:'shift',cat:'Shift',name:'Coruscant Shift',text:'The dice set a target. Keep the cards that get you closest to it.',tags:['62-Card Deck','Betting On or Off'],
   art:()=>SHIFT_DICE},
  {id:'redlion',cat:'Shift',name:'Red Lion Shift',text:'Coruscant Shift with extra dice that can swap your whole hand.',tags:['62-Card Deck','Extra Dice'],
-  art:()=>LION_ART}];
+  art:()=>LION_ART},
+ {id:'spike',cat:'Spike',name:'Corellian Spike',text:'Get your cards as close to zero as you can. Matching dice change every hand.',tags:['62-Card Deck','Two Pots'],
+  art:()=>SPIKE_DICE}];
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
-draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);
+draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);draft.spike=Object.assign({},KE.DEFAULTS);
 
 /* ---------- pictures ---------- */
 const sgn=n=>n>0?'+'+n:n<0?'−'+-n:'0';
@@ -44,7 +50,9 @@ function chooseV(){
 }
 const SHIFT_LIMITS={chips:[5,20],deals:[1,5]};
 function stepShift(s,k,d){
- if(k==='startCredits'||k==='buyIn')return stepSettings(s,k,d);
+ if(k==='startCredits'||k==='buyIn'){const was=s.startCredits;stepSettings(s,k,d);
+  if(s===draft.spike||s.spike){if(s.startCredits<KE.stake(s))s.startCredits=k==='buyIn'?s.buyIn*2:was}   /* Corellian Spike also needs enough for the Sabacc Pot */
+  return s}
  const [lo,hi]=SHIFT_LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+d));return s}
 const setTwo=(s,k,a,b,p='sh')=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="${p}-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
 /* the plus/minus rows and card colours, the same for every game with its own settings page. p: whose settings the taps
@@ -56,7 +64,7 @@ const setBits=(s,p='sh')=>({
  <p class="muted small">${s.colours==='gold'?'Gold cards are plus and silver cards are minus.':'Green cards are plus and red cards are minus.'}</p>`});
 /* the betting rule comes from the admin portal (v0.4.10). It is kept on the phone, so Table Top has it without a signal;
    a night keeps the rule it started with */
-const raiseRule=id=>{const l=id==='redlion';if(net.site&&net.site.play)return !!net.site.play[l?'lionRaise':'shiftRaise'];try{return localStorage.getItem(RAISE_KEY+(l?'-lion':''))==='1'}catch(e){return false}};
+const raiseRule=id=>{const k={redlion:'lion',spike:'spike'}[id];if(net.site&&net.site.play)return !!net.site.play[(k||'shift')+'Raise'];try{return localStorage.getItem(RAISE_KEY+(k?'-'+k:''))==='1'}catch(e){return false}};
 const raiseName=s=>s.raise?'One Raise':'Match or Fold';
 /* the settings people rarely change sit in one closed row that sums them up, and opens when tapped */
 const cardWord=s=>s.colours==='gold'?'Gold and silver cards':'Green and red cards';
@@ -73,9 +81,9 @@ function shiftBody(s,p){
 }
 const betLead=s=>s.betting===undefined?'':s.betting?`Betting On, ${raiseName(s)}`:'Betting Off';
 function shiftSetV(){
- const lion=draft.variant==='redlion';
- return `<div class="pane page scroll choose"><header class="who"><span class="nm">${lion?'Red Lion Shift':'Coruscant Shift'}</span></header>
- ${lion?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
+ const v=draft.variant;
+ return `<div class="pane page scroll choose"><header class="who"><span class="nm">${nameOf(v)}</span></header>
+ ${v==='spike'?spikeBody():v==='redlion'?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
  <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
 }
 const statNote=()=>net.profile&&ONLINE_OK&&!gameOK(draft.variant)?`<br>${nameOf(draft.variant)} nights don’t count towards profile stats yet.`:'';
@@ -87,12 +95,12 @@ const stage=()=>{const g=st.game;return `${g.no}.${g.round}.${g.phase}.${g.draw|
 const picked=(seat,def)=>{const u=ui[seat];return u.shk===stage()&&u.shn!=null?u.shn:def};
 const setPick=(seat,n)=>{const u=ui[seat];u.shk=stage();u.shn=n};
 function shHead(seat,side){
- if(isLion(st))return lionHead(seat,side);
+ if(isLion(st))return lionHead(seat,side);if(isSpike(st))return spikeHead(seat,side);
  const g=st.game,q=g.ps[seat],on=st.settings.betting;
  return stageHeader(seat,`Game ${g.no}`,`<span class="nwr">Deal ${g.round}<small>/${g.deals}</small></span>`,side,q.sitOut?'':on?`<span class="cs"><b>${q.chips}</b> ${q.chips===1?'Chip':'Chips'} Left</span>`:`<span class="cs"><b>${q.won}</b> Won</span>`);
 }
 /* Coruscant Shift bets chips. Red Lion Shift bets credits, straight into the pot */
-const chipsOn=()=>st.settings.betting&&!isLion(st);
+const chipsOn=()=>st.settings.betting&&!oneDeal(st);
 const waitFor=l=>`Waiting for ${l.map(name).join(', ')}.`;
 const numKeys=(list,sel,off)=>`<div class="keep" style="--n:${list.length}">${list.map(n=>`<button class="${n===sel?'on':''}" data-a="sh-n" data-n="${n}" aria-pressed="${n===sel}" ${off&&off(n)?'disabled':''}>${n}</button>`).join('')}</div>`;
 const upTo=n=>Array.from({length:n+1},(_,i)=>i);
@@ -160,12 +168,12 @@ function shiftV(seat){
 function shiftCoinV(seat){
  const g=st.game,r=g.coin,h=coinV(seat);
  /* the same spinning arrow as Kessel Sabacc, but it picks the first dealer */
- return h.replace('Who Starts?','Who Deals?').replace(/<div class="ob">[\s\S]*?<\/div><div class="tools/,`<div class="ob">${isLion(st)?obTop('Red Lion Shift','Ready','','Spin Next'):obTop('Coruscant Shift',st.settings.betting?'Halcyon':'Printed','',`${plural(g.deals,'Deal')}`)}</div><div class="tools`)
-  .replace('whoever starts.','the first dealer.').replace('Spin to Start','Spin for Dealer').replace('You Start!','You Deal First!').replace(' Starts</p>',' Deals First</p>').replace('Start Round 1',isLion(st)?'Start Game 1':'Start Deal 1');
+ return h.replace('Who Starts?','Who Deals?').replace(/<div class="ob">[\s\S]*?<\/div><div class="tools/,`<div class="ob">${oneDeal(st)?obTop(gameName(st),'Ready','','Spin Next'):obTop('Coruscant Shift',st.settings.betting?'Halcyon':'Printed','',`${plural(g.deals,'Deal')}`)}</div><div class="tools`)
+  .replace('whoever starts.','the first dealer.').replace('Spin to Start','Spin for Dealer').replace('You Start!','You Deal First!').replace(' Starts</p>',' Deals First</p>').replace('Start Round 1',oneDeal(st)?'Start Game 1':'Start Deal 1');
 }
 function shiftDealV(seat){
- const g=st.game,d=g.dealer,me=d===seat,lion=isLion(st),n=lion?'two':'five';
- return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}"><span class="fan ${lion?'f2':''}">${'<i></i>'.repeat(lion?2:5)}</span><span class="tw">${lion?`Game ${g.no}`:`Deal ${g.round} of ${g.deals}`}</span><b>${me?'Dealer':name(d)+' Deals'}</b><span class="tx">${me?`Shuffle, then deal ${n} cards to each player, face down.`:`${lion?'Two':'Five'} cards each. Keep yours hidden.`}${chipsOn()?' 1 chip each goes in.':''}</span>${me?'<button class="btn primary" data-a="dealt">Dealt</button>':''}</div></div>`;
+ const g=st.game,d=g.dealer,me=d===seat,lion=oneDeal(st),n=lion?'two':'five';
+ return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}"><span class="fan ${lion?'f2':''}">${'<i></i>'.repeat(lion?2:5)}</span><span class="tw">${lion?`Game ${g.no}`:`Deal ${g.round} of ${g.deals}`}</span><b>${me?'Dealer':name(d)+' Deals'}</b><span class="tx">${me?`Shuffle, then deal ${n} cards to each player, face down.${isSpike(st)?' Turn over the top card to start the discard pile.':''}`:`${lion?'Two':'Five'} cards each. Keep yours hidden.`}${chipsOn()?' 1 chip each goes in.':''}</span>${me?'<button class="btn primary" data-a="dealt">Dealt</button>':''}</div></div>`;
 }
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n;
@@ -189,7 +197,7 @@ function shiftTieV(seat,pane){
 /* online, each phone can say its own player won, and the host can say it for anyone */
 const highRow=seat=>`<div class="row acts">${st.game.tied.filter(i=>mode!=='online'||net.view.me.host||(i===seat&&!standIn(seat))).map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`;
 const howText=(R,r,t)=>{
- if(isLion(st))return lionHow(R,r,t);
+ if(isLion(st))return lionHow(R,r,t);if(isSpike(st))return spikeHow(R,r);
  if(r.fold)return 'Folded.';
  const took=R.took==null?'Wins the deal.':`Wins ${plural(R.took,'chip')}.`;
  if(R.how==='fold')return `Everyone else folded. ${took}`;
@@ -198,22 +206,22 @@ const howText=(R,r,t)=>{
 const shRows=g=>g.results.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat);
- return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(isLion(st)?'This Game':'This Deal',me.win?'You Won':me.fold?'You Folded':'You Lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat Out'))}
+ return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(oneDeal(st)?'This Game':'This Deal',me.win?'You Won':me.fold?`You ${foldWord()}ed`:'You Lost',me.win?'var(--good)':'var(--blood)',isSpike(st)?(g.took?'Both Pots Won':'Sabacc Pot Stays'):`Target ${sgn(g.target.v)}`):obTop(oneDeal(st)?'This Game':'This Deal','Sat Out'))}
  <div class="grow"><div class="r3">${shRows(g)}</div></div>
  <button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button></div>`;
 }
 function shiftSplashV(seat){
  const R=st.game.results,r=R&&R.rows.find(x=>x.i===seat);if(!r)return '';
- return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?'Winner':r.fold?'Folded':'Loser'}</span>${r.total==null?'':`<span class="hand">${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}</span>`}<span class="muted">${r.win?(isLion(st)?`You win ${fmt(st.game.pot)} credits.`:R.took==null?'You win the deal.':`You win ${plural(R.took,'chip')}.`):`${name(R.rows.find(x=>x.win).i)} wins the ${isLion(st)?'pot':'deal'}.`}</span><span class="tap">Tap to See the ${isLion(st)?'Cards':'Deal'}</span></button>`;
+ return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?'Winner':r.fold?foldWord()+'ed':'Loser'}</span>${r.total==null?'':`<span class="hand">${isSpike(st)?`${r.hand}, Total ${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span>`}<span class="muted">${r.win?(oneDeal(st)?`You win ${isSpike(st)?bothPots():`${fmt(st.game.pot)} credits`}.`:R.took==null?'You win the deal.':`You win ${plural(R.took,'chip')}.`):`${name(R.rows.find(x=>x.win).i)} wins the ${oneDeal(st)?isSpike(st)&&st.game.took?'both pots':'pot':'deal'}.`}</span><span class="tap">Tap to See the ${oneDeal(st)?'Cards':'Deal'}</span></button>`;
 }
 function shiftHistoryV(g){
  if(!g.history.length)return '';
- return `<div class="rh ${cardSet()}"><h3 class="rht">${isLion(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
-  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${isLion(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}${h.rolls?`. ${['No Spike Match','1 Spike Match','2 Spike Matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?'Folded':r.total==null?'Everyone Else Folded':`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(isLion(st)?`+${fmt(g.pot)}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
+ return `<div class="rh ${cardSet()}"><h3 class="rht">${oneDeal(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
+  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${oneDeal(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">${h.target?`Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}`:`Sabacc Pot ${h.took?'Won':'Carried Over'}`}${h.rolls?`. ${['No Spike Match','1 Spike Match','2 Spike Matches','3 Spike Matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?foldWord()+'ed':r.total==null?`Everyone Else ${foldWord()}ed`:isSpike(st)?`${r.hand}, ${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(oneDeal(st)?`+${fmt(g.pot+(g.took||0))}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
 }
 function shiftMid(){
- const g=st.game,on=chipsOn(),lion=isLion(st),lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
- const row=c=>`<div class="pots ${c} ${on?'':'off'}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
+ const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st),lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
+ const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(g.pot)} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(g.over?g.took||st.night.sabacc:g.sabacc)}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
  return `<div class="mid" aria-label="Pot and ${on?'chips':lion?'cards':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 
@@ -270,8 +278,9 @@ function shiftHandle(a,el,seat,u){
  case 'sh-un':return go({type:'UNCARD',i:+el.dataset.i});
  case 'rl-aimed':return go({type:'AIMED'});
  case 'rl-move':return go({type:'MOVE',m:el.dataset.m});
- case 'rl-bet':return go({type:'STAY',n:Math.min(LE.betCap(st),picked(seat,1)*LE.UNIT)});
- case 'rl-raise':return go({type:'RAISE',n:Math.min(LE.raiseCap(st),picked(seat,1)*LE.UNIT)});
+ case 'rl-bet':return go({type:'STAY',n:Math.min(ENGINES[st.variant].betCap(st),picked(seat,1)*LE.UNIT)});
+ case 'rl-check':return go({type:'STAY',n:0});
+ case 'rl-raise':return go({type:'RAISE',n:Math.min(ENGINES[st.variant].raiseCap(st),picked(seat,1)*LE.UNIT)});
  case 'rl-spike':if(dispatch({type:'SPIKE'})&&mode!=='online'){tumble(0);tumble(1)}return false;
  case 'rl-go':return go({type:'GO'});
  case 'sh-high':dispatch({type:'HIGH',seat:+el.dataset.i});return false;

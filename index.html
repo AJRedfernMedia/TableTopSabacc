@@ -667,6 +667,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
 .spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.solo .tn .nwr{font-size:.9em}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
 .spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
+.row.acts.four{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row.acts.four .btn{min-height:52px}.ckeys.c2{grid-template-columns:1fr 1fr}.ckeys.c2 button{font-size:30px}.ckeys.c2 .bk{font-size:16px}.hds{display:flex;gap:3px;justify-content:flex-end}.hlist{display:flex;flex-direction:column;gap:6px}.hlist>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 12px;border-radius:12px;background:#0005}.hlist .hds .shc{width:24px;height:30px;font-size:11.5px}.hlist .hds .shc svg{width:9px;height:9px}.hlist>div>span:last-child{grid-column:1/-1;font-size:14px;color:var(--mute)}
 .row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}.guide .tchip.g{width:30px;height:30px;--oc:var(--sand)}
 .lbs{font:600 14px Barlow,sans-serif;color:var(--mute);letter-spacing:0;text-transform:none}.potbar{color:var(--mute);gap:16px!important;margin-top:6px!important}.potbar b{color:var(--ink)}
 .sctk .scp,.scr>.scp{align-items:baseline}.dmark{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:4px;background:var(--oc);color:#151208;font:800 10px/1 var(--disp);vertical-align:1px}
@@ -792,7 +793,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.14
+   Sabacc Datapad v0.4.15
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -809,7 +810,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.14', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.15', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1492,6 +1493,175 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RedLionEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
+/* ============================================================
+   Sabacc Datapad: the Corellian Spike rules (v0.4.15, Table Top).
+   Kept apart from the other games; it borrows only shift.js's betting helpers.
+   reduce(state, action) is pure, and random values (who deals first,
+   the Spike dice) arrive inside the action.
+
+   One game is one deal: Two cards each, then three rounds of a draw
+   (gain, trade, swap or stand), a bet and the Spike dice. If the dice match,
+   everyone still in replaces their whole hand with the same number of cards.
+   The best hand takes the Game Pot. If it totals exactly zero it takes the
+   Sabacc Pot too, which otherwise carries over to the next game.
+   With Betting Off nobody bets or junks. Both pots stay.
+   ============================================================ */
+(function(root){
+"use strict";
+const S=typeof module!=='undefined'&&module.exports?require('./shift.js'):root.ShiftEngine;
+const VERSION='0.1.0', DEAL=2, ROUNDS=3, MOVES=['gain','trade','swap','stand'], UNIT=25;
+const {total,owed,toCome}=S;
+const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+const isN=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+const units=n=>Math.max(0,Math.floor(n/UNIT)*UNIT);
+/* half the buy-in, in 25s: what each player puts in the Sabacc Pot, and the most anyone can bet in a round */
+const half=st=>Math.max(UNIT,units(st.buyIn/2)), betMax=s=>half(s.settings);
+const stake=st=>st.buyIn+half(st);
+const canPlay=(s,i)=>s.players[i].credits>=stake(s.settings)&&!s.players[i].left;
+const live=g=>g.order.filter(i=>!g.ps[i].fold);
+const actor=g=>g.phase==='draw'||g.phase==='bet'?g.order[g.pos]:null;
+/* nobody is asked for more than the poorest player still in can cover, so there are no side pots */
+const betCap=s=>Math.min(betMax(s),...live(s.game).map(i=>units(s.players[i].credits)));
+const raiseCap=s=>{const g=s.game;return s.settings.betting&&s.settings.raise&&g.bet&&g.raised==null?units(Math.min(betMax(s)-g.bet,...live(g).map(i=>s.players[i].credits-owed(g,i)))):0};
+/* any deck has three of each number, plus and minus, and two Sylops. The shapes never matter in this game */
+const canAdd=(q,v)=>isN(v,-10,10)&&q.cards.filter(c=>c.v===v).length<(v?3:2);
+
+/* ---------- hands ----------
+   In order, best first. A pair, three or four of a kind means the same number, plus or minus */
+const HANDS=['Pure Sabacc','Full Sabacc','Fleet','Yee-Haa','Rhylet','Squadron','Gee Whiz','Straight Khyron','Bantha’s Wild','Rule of Two','Sabacc','Sabacc','Nulrhek'];
+function rank(cards){
+ const v=cards.map(c=>c.v),t=v.reduce((a,b)=>a+b,0),z=v.filter(x=>!x).length,n={};
+ v.forEach(x=>{if(x)n[Math.abs(x)]=(n[Math.abs(x)]||0)+1});
+ const nums=Object.keys(n).map(Number).sort((a,b)=>a-b),of=k=>nums.filter(x=>n[x]>=k),low=l=>l.map(x=>-x);
+ const pos=v.filter(x=>x>0),rest=[v.length,pos.reduce((a,b)=>a+b,0),Math.max(0,...pos)];
+ const is=(r,tie)=>({r,name:HANDS[r-1],total:t,tie:(tie||[]).concat(rest)});
+ if(t)return is(13,[-Math.abs(t),t>0?1:0]);
+ const run=nums.find(x=>n[x+1]&&n[x+2]&&n[x+3]),two=of(2),three=of(3),four=of(4);
+ if(z===2&&v.length===2)return is(1);
+ if(z&&four.length)return four[0]===10?is(2):is(3,low(four));
+ if(z&&two.length)return is(4,low(two.slice(0,1)));
+ if(three.length&&two.length>1)return is(5,low(three));
+ if(four.length)return is(6,low(four));
+ if(v.length===5&&nums.join()==='1,2,3,4,10')return is(7);
+ if(run)return is(8,[-run]);
+ if(three.length)return is(9,low(three));
+ if(two.length>1)return is(10,low(two));
+ if(two.length)return is(11,low(two));
+ return is(12);
+}
+/* above 0 if a beats b, 0 if only a card draw can split them */
+function better(a,b){if(a.r!==b.r)return b.r-a.r;for(let i=0;i<a.tie.length;i++)if(a.tie[i]!==b.tie[i])return a.tie[i]-b.tie[i];return 0}
+
+const dealerFrom=(s,from,inn)=>{const n=inn.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(inn[i])return i}return from};
+function newGame(s,last){
+ const st=s.settings,inn=s.players.map((p,i)=>canPlay(s,i)),n=inn.filter(Boolean).length,sab=half(st);
+ s.players.forEach((p,i)=>{if(inn[i])p.credits-=st.buyIn+sab});
+ s.game={no:s.night.games.length+1,n,pot:st.buyIn*n,sabacc:(s.night.sabacc||0)+sab*n,carried:s.night.sabacc||0,took:0,coin:null,dealer:null,round:1,phase:'coin',order:[],pos:0,draw:0,
+  spike:null,rolls:[],tied:null,events:[],results:null,winners:null,over:false,history:[],bet:null,raised:null,noBet:false,
+  ps:s.players.map((p,i)=>({out:!inn[i],sitOut:!inn[i],fold:false,acted:false,put:0,paid:0,keep:0,did:[],ready:false,cards:[]}))};
+ if(last!=null)deal(s,dealerFrom(s,last,inn));
+}
+function deal(s,d){
+ const g=s.game,n=g.ps.length;g.dealer=d;g.phase='deal';g.order=[];
+ for(let k=1;k<=n;k++){const i=(d+k)%n;if(!g.ps[i].out)g.order.push(i)}
+ g.order.forEach(i=>g.ps[i].keep=DEAL);
+}
+const first=g=>g.order.indexOf(live(g)[0]);
+const unready=g=>g.order.forEach(i=>g.ps[i].ready=false);
+function startDraw(g){g.phase='draw';g.draw++;g.pos=first(g);g.spike=null;unready(g)}
+function toDice(g){g.phase='spike';g.spike=null;unready(g)}
+function startBet(s){
+ const g=s.game;g.bet=null;g.raised=null;g.noBet=!betCap(s);if(g.noBet)return toDice(g);
+ g.phase='bet';g.pos=first(g);g.ps.forEach(q=>{q.put=0;q.acted=false})}
+function nextBet(s){
+ const g=s.game,l=live(g);if(l.length===1)return award(s,l[0],'fold');
+ const n=toCome(g)[0];if(n==null)toDice(g);else g.pos=g.order.indexOf(n)}
+function afterDice(g){if(g.draw>=ROUNDS){g.phase='reveal';unready(g)}else startDraw(g)}
+function pay(s,i,n){s.players[i].credits-=n;s.game.pot+=n;s.game.ps[i].paid+=n}
+const matched=g=>!!g.spike&&g.spike[0]===g.spike[1];
+const allReady=g=>live(g).every(i=>g.ps[i].ready);
+function score(s){
+ const g=s.game,h=i=>rank(g.ps[i].cards);let top=live(g)[0];
+ live(g).forEach(i=>{if(better(h(i),h(top))>0)top=i});
+ const l=live(g).filter(i=>!better(h(i),h(top)));
+ if(l.length===1)return award(s,l[0],'hand');
+ g.phase='tie';g.tied=l;
+}
+/* how: 'fold' (everyone else junked), 'hand' (the best hand), 'draw' (the card draw) */
+function award(s,w,how){
+ const g=s.game,seen=q=>how!=='fold'&&!q.fold;
+ const rows=g.order.map(i=>{const q=g.ps[i],k=seen(q)?rank(q.cards):null;return {i,win:i===w,fold:!!q.fold,cards:clone(q.cards),n:q.keep,total:k?k.total:null,rank:k?k.r:null,hand:k?k.name:null,did:q.did.slice(),paid:q.paid}});
+ g.took=how!=='fold'&&rank(g.ps[w].cards).total===0?g.sabacc:0;s.night.sabacc=g.sabacc-g.took;
+ g.results={rows,how,took:g.took};g.phase='result';g.winners=[w];g.over=true;
+ s.players[w].credits+=g.pot+g.took;s.players[w].wins++;g.order.forEach(i=>s.players[i].played=(s.players[i].played||0)+1);
+ g.history.push({round:1,dealer:g.dealer,how,rolls:clone(g.rolls),took:g.took,rows:clone(rows)});
+ s.night.games.push({no:g.no,winners:[w],pot:g.pot,sabacc:g.took,rounds:1,matches:g.rolls.filter(r=>r[0]===r[1]).length,history:clone(g.history),credits:s.players.map(p=>p.credits),sat:g.ps.map(q=>!!q.sitOut)});
+}
+const cr=n=>Number(n).toLocaleString('en-GB');
+function endNight(s){
+ const g=s.game,notes=[];let left=s.night.sabacc||0;
+ if(g&&!g.over){const st=s.settings;s.players.forEach((p,i)=>{if(!g.ps[i].sitOut)p.credits+=stake(st)+g.ps[i].paid});
+  notes.push(`Game ${g.no} was stopped early, so its buy-ins${st.betting?' and bets':''} were returned.`)}
+ if(left){const n=s.players.length,each=Math.floor(left/n);s.players.forEach((p,i)=>p.credits+=each+(i<left-each*n?1:0));
+  notes.push(`Nobody won the last Sabacc Pot, so its ${cr(left)} credits were shared equally.`)}
+ s.night.sabacc=0;s.game=null;s.screen='final';s.ended=notes.join(' ')||null;return s;
+}
+function reduce(s0,a){
+ const s=clone(s0),g=s&&s.game;
+ if(a.type==='START'){
+  const n={v:3,variant:'spike',version:VERSION,mode:a.mode||'duo',screen:'game',settings:clone(a.settings),
+   players:a.players.map(p=>({name:p.name,pid:p.pid||null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[],sabacc:0},game:null,ended:null};
+  newGame(n);return n}
+ if(!s)return s0;
+ if(a.type==='END_NIGHT')return s.screen==='final'?s0:endNight(s);
+ if(!g)return s0;
+ const q=g.ps[a.seat],mine=!!q&&g.order.includes(a.seat)&&!q.fold,ph=g.phase;
+ switch(a.type){
+ case 'FLIP':if(ph!=='coin'||g.coin!=null||!g.ps[a.result]||g.ps[a.result].out)return s0;g.coin=a.result;return s;
+ case 'COIN_OK':if(ph!=='coin'||g.coin==null)return s0;deal(s,g.coin);return s;
+ case 'DEALT':if(ph!=='deal')return s0;startDraw(g);return s;
+ case 'MOVE':
+  if(ph!=='draw'||actor(g)!==a.seat||!MOVES.includes(a.m))return s0;
+  q.did.push(a.m);if(a.m==='gain')q.keep++;
+  do g.pos++;while(g.pos<g.order.length&&g.ps[g.order[g.pos]].fold);
+  if(g.pos>=g.order.length){g.pos=0;if(s.settings.betting)startBet(s);else toDice(g)}
+  return s;
+ case 'STAY':{   /* the first bet, or matching it. With no bet yet, a.n of 0 is a check */
+  if(ph!=='bet'||actor(g)!==a.seat)return s0;
+  if(g.bet==null){if(a.n!==0&&(!isN(a.n,UNIT,betCap(s))||a.n%UNIT))return s0;if(a.n)g.bet=a.n}
+  if(g.bet){pay(s,a.seat,owed(g,a.seat));q.put=g.bet}q.acted=true;nextBet(s);return s}
+ case 'RAISE':
+  if(ph!=='bet'||actor(g)!==a.seat||!isN(a.n,UNIT,raiseCap(s))||a.n%UNIT)return s0;
+  pay(s,a.seat,owed(g,a.seat)+a.n);g.bet+=a.n;g.raised=a.seat;q.put=g.bet;q.acted=true;nextBet(s);return s;
+ case 'FOLD':if(ph!=='bet'||actor(g)!==a.seat)return s0;q.fold=true;nextBet(s);return s;
+ case 'SPIKE':if(ph!=='spike'||g.spike||!isN(a.a,1,6)||!isN(a.b,1,6))return s0;g.spike=[a.a,a.b];g.rolls.push([a.a,a.b]);return s;
+ case 'GO':if(ph!=='spike'||!g.spike||!(mine||(q&&a.seat===g.dealer&&!matched(g)))||q.ready)return s0;q.ready=true;if(!matched(g)||allReady(g))afterDice(g);return s;
+ case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready)return s0;q.ready=false;return s;
+ case 'CARD':if(ph!=='reveal'||!mine||q.ready||q.cards.length>=q.keep||!canAdd(q,a.v))return s0;q.cards.push({v:a.v,s:null});return s;
+ case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g))score(s);return s;
+ case 'HIGH':if(ph!=='tie'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
+ case 'NEXT':if(ph!=='result')return s0;g.phase='over';return s;
+ case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s,g.dealer);return s;
+ }
+ return s0;
+}
+function withRandom(s,a,rnd){
+ const g=s&&s.game,b=Object.assign({},a);
+ if(a.type==='FLIP'&&g){const l=g.ps.map((p,i)=>i).filter(i=>!g.ps[i].out);b.result=l[rnd(l.length)]}
+ if(a.type==='SPIKE'){b.a=1+rnd(6);b.b=1+rnd(6)}
+ return b;
+}
+/* undo never takes back dice */
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&a.rolls.length>b.rolls.length)}
+function viewFor(s,seats){
+ const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});
+ return v}
+const api={VERSION,DEAL,ROUNDS,MOVES,UNIT,HANDS,half,stake,betMax,betCap,raiseCap,owed,toCome,live,actor,matched,total,rank,better,canAdd,canPlay,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1000,buyIn:100,betting:true,raise:false,colours:'gold'}};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+root.SpikeEngine=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
 const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom,undoesRoll}=SabaccEngine;
 const LAYOUTS={duo:[{seat:1,cls:'top'},{seat:0,cls:'bot'}]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1503,7 +1673,7 @@ const draft={names:['',''],settings:{startCredits:1050,buyIn:350,chips:8,tokens:
 const mkUi=()=>({claim:null,fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'play',confirm:null,toast:null,info:null,give:false});
 const TABLE=6, ui=Array.from({length:7},mkUi);   /* one per seat, plus one for the Table Screen */
 const toastTimers=[];let splashTimer=0;
-function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&['shift','redlion'].includes(o.variant)))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
+function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&['shift','redlion','spike'].includes(o.variant)))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
 st=loadLocal();
 if(st){draft.names=st.players.map(p=>p.name)}
 function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}saveTT()}
@@ -1600,8 +1770,8 @@ const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</s
 function guideV(tab,n){
  const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(st.variant||'kessel'):draft.variant;
  const pick=view==='guide'?`<div class="tabs ggame">${GAMES.map(g=>`<button class="${gm===g.id?'on':''}" data-a="gg" data-g="${g.id}">${g.name}</button>`).join('')}</div>`:'';
- if(gm!=='kessel'){const t=SHIFT_TABS.some(x=>x[0]===tab)?tab:'play';
-  return pick+`<div class="tabs gtabs">${SHIFT_TABS.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+(gm==='redlion'?lionGuide:shiftGuide)(t)}
+ if(gm!=='kessel'){const tabs=gm==='spike'?[SHIFT_TABS[0],['hands','Winning Hands'],SHIFT_TABS[1]]:SHIFT_TABS,t=tabs.some(x=>x[0]===tab)?tab:'play';
+  return pick+`<div class="tabs gtabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+({redlion:lionGuide,spike:spikeGuide}[gm]||shiftGuide)(t)}
  tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'play';
  const tabs=`<div class="tabs gtabs">${GUIDE_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  let body;
@@ -1712,7 +1882,7 @@ function namesV(seat){
   ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
  return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2<i class="pside">(Top)</i></span>${p2}</div>
- ${draft.variant==='redlion'?lionSummary():shift?shiftSummary():settingsV(s,'step')}
+ ${draft.variant==='redlion'?lionSummary():draft.variant==='spike'?spikeSummary():shift?shiftSummary():settingsV(s,'step')}
  <div class="row"><button class="btn ghost" data-a="${shift?'sh-back':'play'}">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){
@@ -1838,16 +2008,16 @@ function historyV(g){
   return `<div class="rhr ${ws.length===1?'hw':''}" style="--wc:${wc}"><span class="rn">R${h.round}</span><div>${rows.map(r=>`<span class="rhp ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b>${handIcons(r)}<span class="lbl">${esc(hl(r.label))}</span>${out(r)}</span>`).join('')}</div></div>`}).join('')}</div>`;
 }
 function overV(seat){
- const g=st.game,w=g.winners,iWon=w.includes(seat),share=Math.floor(g.pot/w.length);
- const can=st.players.filter((p,i)=>canPlay(st,i)).length>=2, short=st.players.map((p,i)=>i).filter(i=>!canPlay(st,i));
+ const g=st.game,w=g.winners,iWon=w.includes(seat),share=Math.floor(g.pot/w.length)+(g.took||0), both=isSpike(st)&&g.took;
+ const can=st.players.filter((p,i)=>canSit(i)).length>=2, short=st.players.map((p,i)=>i).filter(i=>!canSit(i));
  const host=mode!=='online'||net.view.me.host;
  const side=obTop(w.length>1?'Winners':'Winner',w.map(name).join(' & '),col(w[0]),`Takes ${fmt(share)} cr`);
  return `<div class="pane">${stageHeader(seat,`Game ${g.no}`,'Game Over',side)}
- <p class="big-win" style="color:${col(w[0])}">${iWon?(w.length>1?'You Share the Pot!':'You Win the Pot!'):`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} the Pot`}</p>
- <p class="muted">${isLion(st)?'':`Game ${g.no} took ${plural(g.round,isShift(st)?'deal':'round')}. `}${w.length>1?'Each winner':'The winner'} collects ${fmt(share)} credits.</p>
+ <p class="big-win" style="color:${col(w[0])}">${iWon?(w.length>1?'You Share the Pot!':both?'You Win Both Pots!':isSpike(st)?'You Win the Game Pot!':'You Win the Pot!'):`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${both?'Both Pots':isSpike(st)?'the Game Pot':'the Pot'}`}</p>
+ <p class="muted">${oneDeal(st)?'':`Game ${g.no} took ${plural(g.round,isShift(st)?'deal':'round')}. `}${w.length>1?'Each winner':'The winner'} collects ${fmt(share)} credits.${isSpike(st)&&!g.took?` The Sabacc Pot of ${fmt(st.night.sabacc)} carries over.`:''}</p>
  ${standings()}
  ${!can?'<p class="warn">Not enough players can cover the next buy-in, so the night is over.</p>':short.length?`<p class="warn">${short.map(name).join(' and ')} can’t cover the buy-in and ${short.length>1?'sit':'sits'} out the next game.</p>`:''}
- ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${can?'':'disabled'}>New Game <small>${fmt(st.settings.buyIn)} cr</small></button></div>`:'<p class="muted">The host starts the next game or ends the night.</p>'}
+ ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${can?'':'disabled'}>New Game <small>${fmt(isSpike(st)?KE.stake(st.settings):st.settings.buyIn)} cr</small></button></div>`:'<p class="muted">The host starts the next game or ends the night.</p>'}
  ${isShift(st)?shiftHistoryV(g):historyV(g)}</div>`;
 }
 function standings(){
@@ -1859,7 +2029,7 @@ function standings(){
 function finalV(seat){
  const top=Math.max(...st.players.map(p=>p.credits)),lead=st.players.map((p,i)=>i).filter(i=>st.players[i].credits===top);
  const msg=lead.length>1?'It’s a Draw on Credits':seat>=0&&lead[0]===seat?'You Win the Night!':`${name(lead[0])} Wins the Night`;
- const hist=st.night.games.map(x=>`<span>Game ${x.no}: ${x.winners.map(name).join(' & ')} Won ${fmt(x.pot)} cr${isLion(st)?'':` in ${plural(x.rounds,isShift(st)?'Deal':'Round')}`}</span>`).join('');
+ const hist=st.night.games.map(x=>`<span>Game ${x.no}: ${x.winners.map(name).join(' & ')} Won ${fmt(x.pot+(x.sabacc||0))} cr${oneDeal(st)?'':` in ${plural(x.rounds,isShift(st)?'Deal':'Round')}`}</span>`).join('');
  return `<div class="pane">${seat>=0&&st.players[seat]?header(seat):'<header class="who"><span class="nm">Night Over</span></header>'}<p class="big-win" style="color:${lead.length>1?'var(--ink)':col(lead[0])}">${msg}</p>
  <p class="muted">Most Galactic Credits at the end of the night takes it.${st.ended?' '+esc(st.ended):''}</p>
  ${standings()}${hist?`<div class="hist">${hist}</div>`:''}
@@ -1925,7 +2095,7 @@ function seatHTML(seat){
  if(view==='names')return namesV(seat)+(seat===0?tools(seat):'')+overlays(seat);
  let h;
  if(st.screen==='final')h=finalV(seat);
- else if(isShift(st))h=isLion(st)?lionV(seat):shiftV(seat);
+ else if(isShift(st))h=isLion(st)?lionV(seat):isSpike(st)?spikeV(seat):shiftV(seat);
  else if(mode==='online'&&net.view.me.seat!==seat&&st.game.phase==='pick')h=proxyPickV(seat);
  else{const p=st.game.phase;h=p==='pick'?pickV(seat):p==='coin'?coinV(seat):p==='play'||p==='deal'?playV(seat)+(p==='deal'?dealV(seat):''):p==='preveal'?prevealV(seat):p==='reveal'?revealV(seat):overV(seat)}
  const sp=st.screen==='game'&&st.game.phase==='reveal'&&st.game.results&&ui[seat].splash?splashV(seat):isShift(st)&&st.game&&st.game.phase==='result'&&ui[seat].splash?shiftSplashV(seat):'';
@@ -2972,12 +3142,16 @@ function onlineHandle(a,el,seat,u){
    Sabacc Datapad: Choose Your Game, and the Coruscant Shift screens
    for Table Top (v0.4.0). The rules are in src/shift.js.
    ============================================================ */
-const SE=ShiftEngine, LE=RedLionEngine;
-/* the games with their own rules (Kessel uses engine.js): isShift is true for any of them, isLion for Red Lion Shift alone */
-const ENGINES={shift:SE,redlion:LE}, isShift=s=>!!s&&!!ENGINES[s.variant], isLion=s=>!!s&&s.variant==='redlion';
+const SE=ShiftEngine, LE=RedLionEngine, KE=SpikeEngine;
+/* the games with their own rules (Kessel uses engine.js): isShift is true for any of them, isLion for Red Lion Shift alone, isSpike for Corellian Spike.
+   oneDeal: one deal is a whole game, and bets are credits (Red Lion Shift and Corellian Spike) */
+const ENGINES={shift:SE,redlion:LE,spike:KE}, isShift=s=>!!s&&!!ENGINES[s.variant], isLion=s=>!!s&&s.variant==='redlion', isSpike=s=>!!s&&s.variant==='spike', oneDeal=s=>isLion(s)||isSpike(s);
+const foldWord=()=>isSpike(st)?'Junk':'Fold', canSit=i=>isSpike(st)?KE.canPlay(st,i):canPlay(st,i);
 const actorOf=()=>{const i=ENGINES[st.variant].actor(st.game);return i==null?-1:i};
 /* the gold and silver dice, corner-on so each shows three sides (AJ's choice, v0.4.3) */
 const SHIFT_DICE=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 28.000 21.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 38.960 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 17.040 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 66.000 30.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#f8fbfc" stroke="#f8fbfc" stroke-width="5"/><g fill="#17130c"><path d="M0-27 27 21H-27Z"/></g></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 76.960 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#8697a0" stroke="#8697a0" stroke-width="5"/><g fill="#17130c"><rect x="-22" y="-22" width="44" height="44"/></g></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 55.040 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ccd6db" stroke="#ccd6db" stroke-width="5"/><g fill="#17130c"><circle r="24"/></g></g></svg>`;
+/* two matching Spike dice, corner-on like the Shift dice */
+const SPIKE_DICE=(()=>{const f=(m,c,v)=>`<g transform="matrix(${m})"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="${c}" stroke="${c}" stroke-width="5"/><use href="#i-v-${v}" x="-34" y="-34" width="68" height="68" color="#17130c"/></g>`,d=(x,y,a,b)=>f(`0.2192 0.1257 -0.2192 0.1257 ${x} ${y}`,'#fffaf0',4)+f(`0.2192 -0.1257 0 0.2539 ${x+10.96} ${y+18.983}`,'#c9bd9f',a)+f(`0.2192 0.1257 0 0.2539 ${x-10.96} ${y+18.983}`,'#eaddbd',b);return `<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true">${d(28,21.303,2,5)}${d(66,30.303,2,5)}</svg>`})();
 /* the games on Choose Your Game, by category. Kessel stays first and is always the one already picked */
 const GAMES=[
  {id:'kessel',cat:'Kessel',name:'Kessel Sabacc',text:'Match your Sand and Blood cards. The last player with chips wins.',tags:['Kessel Deck','Shift Cards'],
@@ -2985,9 +3159,11 @@ const GAMES=[
  {id:'shift',cat:'Shift',name:'Coruscant Shift',text:'The dice set a target. Keep the cards that get you closest to it.',tags:['62-Card Deck','Betting On or Off'],
   art:()=>SHIFT_DICE},
  {id:'redlion',cat:'Shift',name:'Red Lion Shift',text:'Coruscant Shift with extra dice that can swap your whole hand.',tags:['62-Card Deck','Extra Dice'],
-  art:()=>LION_ART}];
+  art:()=>LION_ART},
+ {id:'spike',cat:'Spike',name:'Corellian Spike',text:'Get your cards as close to zero as you can. Matching dice change every hand.',tags:['62-Card Deck','Two Pots'],
+  art:()=>SPIKE_DICE}];
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
-draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);
+draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);draft.spike=Object.assign({},KE.DEFAULTS);
 
 /* ---------- pictures ---------- */
 const sgn=n=>n>0?'+'+n:n<0?'−'+-n:'0';
@@ -3014,7 +3190,9 @@ function chooseV(){
 }
 const SHIFT_LIMITS={chips:[5,20],deals:[1,5]};
 function stepShift(s,k,d){
- if(k==='startCredits'||k==='buyIn')return stepSettings(s,k,d);
+ if(k==='startCredits'||k==='buyIn'){const was=s.startCredits;stepSettings(s,k,d);
+  if(s===draft.spike||s.spike){if(s.startCredits<KE.stake(s))s.startCredits=k==='buyIn'?s.buyIn*2:was}   /* Corellian Spike also needs enough for the Sabacc Pot */
+  return s}
  const [lo,hi]=SHIFT_LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+d));return s}
 const setTwo=(s,k,a,b,p='sh')=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="${p}-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
 /* the plus/minus rows and card colours, the same for every game with its own settings page. p: whose settings the taps
@@ -3026,7 +3204,7 @@ const setBits=(s,p='sh')=>({
  <p class="muted small">${s.colours==='gold'?'Gold cards are plus and silver cards are minus.':'Green cards are plus and red cards are minus.'}</p>`});
 /* the betting rule comes from the admin portal (v0.4.10). It is kept on the phone, so Table Top has it without a signal;
    a night keeps the rule it started with */
-const raiseRule=id=>{const l=id==='redlion';if(net.site&&net.site.play)return !!net.site.play[l?'lionRaise':'shiftRaise'];try{return localStorage.getItem(RAISE_KEY+(l?'-lion':''))==='1'}catch(e){return false}};
+const raiseRule=id=>{const k={redlion:'lion',spike:'spike'}[id];if(net.site&&net.site.play)return !!net.site.play[(k||'shift')+'Raise'];try{return localStorage.getItem(RAISE_KEY+(k?'-'+k:''))==='1'}catch(e){return false}};
 const raiseName=s=>s.raise?'One Raise':'Match or Fold';
 /* the settings people rarely change sit in one closed row that sums them up, and opens when tapped */
 const cardWord=s=>s.colours==='gold'?'Gold and silver cards':'Green and red cards';
@@ -3043,9 +3221,9 @@ function shiftBody(s,p){
 }
 const betLead=s=>s.betting===undefined?'':s.betting?`Betting On, ${raiseName(s)}`:'Betting Off';
 function shiftSetV(){
- const lion=draft.variant==='redlion';
- return `<div class="pane page scroll choose"><header class="who"><span class="nm">${lion?'Red Lion Shift':'Coruscant Shift'}</span></header>
- ${lion?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
+ const v=draft.variant;
+ return `<div class="pane page scroll choose"><header class="who"><span class="nm">${nameOf(v)}</span></header>
+ ${v==='spike'?spikeBody():v==='redlion'?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
  <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
 }
 const statNote=()=>net.profile&&ONLINE_OK&&!gameOK(draft.variant)?`<br>${nameOf(draft.variant)} nights don’t count towards profile stats yet.`:'';
@@ -3057,12 +3235,12 @@ const stage=()=>{const g=st.game;return `${g.no}.${g.round}.${g.phase}.${g.draw|
 const picked=(seat,def)=>{const u=ui[seat];return u.shk===stage()&&u.shn!=null?u.shn:def};
 const setPick=(seat,n)=>{const u=ui[seat];u.shk=stage();u.shn=n};
 function shHead(seat,side){
- if(isLion(st))return lionHead(seat,side);
+ if(isLion(st))return lionHead(seat,side);if(isSpike(st))return spikeHead(seat,side);
  const g=st.game,q=g.ps[seat],on=st.settings.betting;
  return stageHeader(seat,`Game ${g.no}`,`<span class="nwr">Deal ${g.round}<small>/${g.deals}</small></span>`,side,q.sitOut?'':on?`<span class="cs"><b>${q.chips}</b> ${q.chips===1?'Chip':'Chips'} Left</span>`:`<span class="cs"><b>${q.won}</b> Won</span>`);
 }
 /* Coruscant Shift bets chips. Red Lion Shift bets credits, straight into the pot */
-const chipsOn=()=>st.settings.betting&&!isLion(st);
+const chipsOn=()=>st.settings.betting&&!oneDeal(st);
 const waitFor=l=>`Waiting for ${l.map(name).join(', ')}.`;
 const numKeys=(list,sel,off)=>`<div class="keep" style="--n:${list.length}">${list.map(n=>`<button class="${n===sel?'on':''}" data-a="sh-n" data-n="${n}" aria-pressed="${n===sel}" ${off&&off(n)?'disabled':''}>${n}</button>`).join('')}</div>`;
 const upTo=n=>Array.from({length:n+1},(_,i)=>i);
@@ -3130,12 +3308,12 @@ function shiftV(seat){
 function shiftCoinV(seat){
  const g=st.game,r=g.coin,h=coinV(seat);
  /* the same spinning arrow as Kessel Sabacc, but it picks the first dealer */
- return h.replace('Who Starts?','Who Deals?').replace(/<div class="ob">[\s\S]*?<\/div><div class="tools/,`<div class="ob">${isLion(st)?obTop('Red Lion Shift','Ready','','Spin Next'):obTop('Coruscant Shift',st.settings.betting?'Halcyon':'Printed','',`${plural(g.deals,'Deal')}`)}</div><div class="tools`)
-  .replace('whoever starts.','the first dealer.').replace('Spin to Start','Spin for Dealer').replace('You Start!','You Deal First!').replace(' Starts</p>',' Deals First</p>').replace('Start Round 1',isLion(st)?'Start Game 1':'Start Deal 1');
+ return h.replace('Who Starts?','Who Deals?').replace(/<div class="ob">[\s\S]*?<\/div><div class="tools/,`<div class="ob">${oneDeal(st)?obTop(gameName(st),'Ready','','Spin Next'):obTop('Coruscant Shift',st.settings.betting?'Halcyon':'Printed','',`${plural(g.deals,'Deal')}`)}</div><div class="tools`)
+  .replace('whoever starts.','the first dealer.').replace('Spin to Start','Spin for Dealer').replace('You Start!','You Deal First!').replace(' Starts</p>',' Deals First</p>').replace('Start Round 1',oneDeal(st)?'Start Game 1':'Start Deal 1');
 }
 function shiftDealV(seat){
- const g=st.game,d=g.dealer,me=d===seat,lion=isLion(st),n=lion?'two':'five';
- return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}"><span class="fan ${lion?'f2':''}">${'<i></i>'.repeat(lion?2:5)}</span><span class="tw">${lion?`Game ${g.no}`:`Deal ${g.round} of ${g.deals}`}</span><b>${me?'Dealer':name(d)+' Deals'}</b><span class="tx">${me?`Shuffle, then deal ${n} cards to each player, face down.`:`${lion?'Two':'Five'} cards each. Keep yours hidden.`}${chipsOn()?' 1 chip each goes in.':''}</span>${me?'<button class="btn primary" data-a="dealt">Dealt</button>':''}</div></div>`;
+ const g=st.game,d=g.dealer,me=d===seat,lion=oneDeal(st),n=lion?'two':'five';
+ return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}"><span class="fan ${lion?'f2':''}">${'<i></i>'.repeat(lion?2:5)}</span><span class="tw">${lion?`Game ${g.no}`:`Deal ${g.round} of ${g.deals}`}</span><b>${me?'Dealer':name(d)+' Deals'}</b><span class="tx">${me?`Shuffle, then deal ${n} cards to each player, face down.${isSpike(st)?' Turn over the top card to start the discard pile.':''}`:`${lion?'Two':'Five'} cards each. Keep yours hidden.`}${chipsOn()?' 1 chip each goes in.':''}</span>${me?'<button class="btn primary" data-a="dealt">Dealt</button>':''}</div></div>`;
 }
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n;
@@ -3159,7 +3337,7 @@ function shiftTieV(seat,pane){
 /* online, each phone can say its own player won, and the host can say it for anyone */
 const highRow=seat=>`<div class="row acts">${st.game.tied.filter(i=>mode!=='online'||net.view.me.host||(i===seat&&!standIn(seat))).map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`;
 const howText=(R,r,t)=>{
- if(isLion(st))return lionHow(R,r,t);
+ if(isLion(st))return lionHow(R,r,t);if(isSpike(st))return spikeHow(R,r);
  if(r.fold)return 'Folded.';
  const took=R.took==null?'Wins the deal.':`Wins ${plural(R.took,'chip')}.`;
  if(R.how==='fold')return `Everyone else folded. ${took}`;
@@ -3168,22 +3346,22 @@ const howText=(R,r,t)=>{
 const shRows=g=>g.results.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat);
- return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(isLion(st)?'This Game':'This Deal',me.win?'You Won':me.fold?'You Folded':'You Lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat Out'))}
+ return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(oneDeal(st)?'This Game':'This Deal',me.win?'You Won':me.fold?`You ${foldWord()}ed`:'You Lost',me.win?'var(--good)':'var(--blood)',isSpike(st)?(g.took?'Both Pots Won':'Sabacc Pot Stays'):`Target ${sgn(g.target.v)}`):obTop(oneDeal(st)?'This Game':'This Deal','Sat Out'))}
  <div class="grow"><div class="r3">${shRows(g)}</div></div>
  <button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button></div>`;
 }
 function shiftSplashV(seat){
  const R=st.game.results,r=R&&R.rows.find(x=>x.i===seat);if(!r)return '';
- return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?'Winner':r.fold?'Folded':'Loser'}</span>${r.total==null?'':`<span class="hand">${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}</span>`}<span class="muted">${r.win?(isLion(st)?`You win ${fmt(st.game.pot)} credits.`:R.took==null?'You win the deal.':`You win ${plural(R.took,'chip')}.`):`${name(R.rows.find(x=>x.win).i)} wins the ${isLion(st)?'pot':'deal'}.`}</span><span class="tap">Tap to See the ${isLion(st)?'Cards':'Deal'}</span></button>`;
+ return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?'Winner':r.fold?foldWord()+'ed':'Loser'}</span>${r.total==null?'':`<span class="hand">${isSpike(st)?`${r.hand}, Total ${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span>`}<span class="muted">${r.win?(oneDeal(st)?`You win ${isSpike(st)?bothPots():`${fmt(st.game.pot)} credits`}.`:R.took==null?'You win the deal.':`You win ${plural(R.took,'chip')}.`):`${name(R.rows.find(x=>x.win).i)} wins the ${oneDeal(st)?isSpike(st)&&st.game.took?'both pots':'pot':'deal'}.`}</span><span class="tap">Tap to See the ${oneDeal(st)?'Cards':'Deal'}</span></button>`;
 }
 function shiftHistoryV(g){
  if(!g.history.length)return '';
- return `<div class="rh ${cardSet()}"><h3 class="rht">${isLion(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
-  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${isLion(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}${h.rolls?`. ${['No Spike Match','1 Spike Match','2 Spike Matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?'Folded':r.total==null?'Everyone Else Folded':`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(isLion(st)?`+${fmt(g.pot)}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
+ return `<div class="rh ${cardSet()}"><h3 class="rht">${oneDeal(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
+  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${oneDeal(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">${h.target?`Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}`:`Sabacc Pot ${h.took?'Won':'Carried Over'}`}${h.rolls?`. ${['No Spike Match','1 Spike Match','2 Spike Matches','3 Spike Matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?foldWord()+'ed':r.total==null?`Everyone Else ${foldWord()}ed`:isSpike(st)?`${r.hand}, ${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(oneDeal(st)?`+${fmt(g.pot+(g.took||0))}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
 }
 function shiftMid(){
- const g=st.game,on=chipsOn(),lion=isLion(st),lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
- const row=c=>`<div class="pots ${c} ${on?'':'off'}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
+ const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st),lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
+ const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(g.pot)} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(g.over?g.took||st.night.sabacc:g.sabacc)}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
  return `<div class="mid" aria-label="Pot and ${on?'chips':lion?'cards':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 
@@ -3240,8 +3418,9 @@ function shiftHandle(a,el,seat,u){
  case 'sh-un':return go({type:'UNCARD',i:+el.dataset.i});
  case 'rl-aimed':return go({type:'AIMED'});
  case 'rl-move':return go({type:'MOVE',m:el.dataset.m});
- case 'rl-bet':return go({type:'STAY',n:Math.min(LE.betCap(st),picked(seat,1)*LE.UNIT)});
- case 'rl-raise':return go({type:'RAISE',n:Math.min(LE.raiseCap(st),picked(seat,1)*LE.UNIT)});
+ case 'rl-bet':return go({type:'STAY',n:Math.min(ENGINES[st.variant].betCap(st),picked(seat,1)*LE.UNIT)});
+ case 'rl-check':return go({type:'STAY',n:0});
+ case 'rl-raise':return go({type:'RAISE',n:Math.min(ENGINES[st.variant].raiseCap(st),picked(seat,1)*LE.UNIT)});
  case 'rl-spike':if(dispatch({type:'SPIKE'})&&mode!=='online'){tumble(0);tumble(1)}return false;
  case 'rl-go':return go({type:'GO'});
  case 'sh-high':dispatch({type:'HIGH',seat:+el.dataset.i});return false;
@@ -3314,19 +3493,19 @@ function lionV(seat){
 }
 /* one bet after Draw 1 and Draw 2, in credits */
 function lionBetV(seat,pane){
- const g=st.game,q=g.ps[seat],act=LE.actor(g),U=LE.UNIT,cr=n=>`${fmt(n)} credits`,left=LE.toCome(g),tb=targetBox();
+ const g=st.game,q=g.ps[seat],E=ENGINES[st.variant],sp=isSpike(st),J=foldWord(),act=E.actor(g),U=E.UNIT,cr=n=>`${fmt(n)} credits`,left=E.toCome(g),tb=sp?aimBox():targetBox();
  const nxt=nextLine(left.length?(left[0]===seat?'Your Turn':name(left[0])):'Spike Dice'),have=`You have ${cr(st.players[seat].credits)}.`;
- if(act!==seat)return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${q.acted&&LE.owed(g,seat)<1?`You’re in for ${cr(q.put)}.`:g.bet?`The bet is ${cr(g.bet)}.`:'Keep your cards hidden.'}</p>${nxt}`);
+ if(act!==seat)return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${q.acted&&E.owed(g,seat)<1?(q.put?`You’re in for ${cr(q.put)}.`:'You checked.'):g.bet?`The bet is ${cr(g.bet)}.`:'Keep your cards hidden.'}</p>${nxt}`);
  if(standIn(seat))return pane(tb,`<p class="say">Fold for ${name(seat)}</p><p class="muted">Credits can’t be bet for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="sh-fold">Fold for ${name(seat)}</button>`);
  const step=(max,verb)=>{const k=Math.min(max/U,picked(seat,1));return [k*U,`<div class="betbox cr"><button data-a="sh-n" data-n="${k-1}" aria-label="${verb} less" ${k<=1?'disabled':''}>−</button><b>${fmt(k*U)}</b><button data-a="sh-n" data-n="${k+1}" aria-label="${verb} more" ${k>=max/U?'disabled':''}>+</button></div>`]};
- const fold='<button class="btn" data-a="sh-fold">Fold<small>Out This Game</small></button>',two=(l,s)=>`<div class="row acts rl3 two">${fold}<button class="btn primary" data-a="rl-bet">${l}<small>${s}</small></button></div>`;
- const more=LE.raiseCap(st),owe=LE.owed(g,seat);
- if(g.bet==null){const cap=LE.betCap(st),[n,box]=step(cap,'Bet');
-  return pane(tb,`<p class="say">Bet or Fold?</p><p class="muted">Everyone must match it to stay in. ${cap<LE.betMax(st)?`${fmt(cap)} is the most everyone can cover.`:`${fmt(cap)} is the most.`}</p>${box}${nxt}`,two(`Bet ${fmt(n)}`,'Credits'))}
+ const fold=`<button class="btn" data-a="sh-fold">${J}<small>Out This Game</small></button>`,two=(l,s,mid)=>`<div class="row acts rl3 ${mid?'':'two'}">${fold}${mid||''}<button class="btn primary" data-a="rl-bet">${l}<small>${s}</small></button></div>`;
+ const more=E.raiseCap(st),owe=E.owed(g,seat);
+ if(g.bet==null){const cap=E.betCap(st),[n,box]=step(cap,'Bet');
+  return pane(tb,`<p class="say">${sp?'Check, Bet or Junk?':'Bet or Fold?'}</p><p class="muted">Everyone must match${sp?' a bet':' it'} to stay in. ${cap<E.betMax(st)?`${fmt(cap)} is the most everyone can cover.`:`${fmt(cap)} is the most.`}</p>${box}${nxt}`,two(`Bet ${fmt(n)}`,'Credits',sp?'<button class="btn" data-a="rl-check">Check<small>Bet Nothing</small></button>':''))}
  if(more){const [n,box]=step(more,'Raise by');
-  return pane(tb,`<p class="say">Match, Raise or Fold?</p><p class="muted">The bet is ${cr(g.bet)}. ${more>U?'Raise it by:':`You can raise it to ${fmt(g.bet+n)}, once only.`}</p>${more>U?box:''}${nxt}`,`<div class="row acts rl3">${fold}<button class="btn" data-a="rl-raise">Raise<small>To ${fmt(g.bet+n)}</small></button><button class="btn primary" data-a="rl-bet">Match<small>${fmt(owe)} Credits</small></button></div>`)}
+  return pane(tb,`<p class="say">Match, Raise or ${J}?</p><p class="muted">The bet is ${cr(g.bet)}. ${more>U?'Raise it by:':`You can raise it to ${fmt(g.bet+n)}, once only.`}</p>${more>U?box:''}${nxt}`,`<div class="row acts rl3">${fold}<button class="btn" data-a="rl-raise">Raise<small>To ${fmt(g.bet+n)}</small></button><button class="btn primary" data-a="rl-bet">Match<small>${fmt(owe)} Credits</small></button></div>`)}
  if(g.raised!=null&&owe<g.bet)return pane(tb,`<p class="say">${name(g.raised)} Raised to ${fmt(g.bet)}</p><p class="muted">Put in ${fmt(owe)} more to match. ${have}</p>${nxt}`,two(`Match ${fmt(owe)}`,'Credits'));
- return pane(tb,`<p class="say">Match ${fmt(g.bet)} Credits or Fold?</p><p class="muted">${have} Fold and you lose what you’ve already put in.</p>${nxt}`,two(`Match ${fmt(g.bet)}`,'Credits'));
+ return pane(tb,`<p class="say">Match ${fmt(g.bet)} Credits or ${J}?</p><p class="muted">${have} ${J} and you lose what you’ve already put in.</p>${nxt}`,two(`Match ${fmt(g.bet)}`,'Credits'));
 }
 const LION_HOW={suits:t=>`Most ${suitWord(t.suit,2)}.`,cards:()=>'Most cards.',high:()=>'Higher card.',draw:()=>'Won the card draw.'};
 function lionHow(R,r,t){
@@ -3346,6 +3525,99 @@ function lionGuide(tab){
   ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'6. Spike Dice','After the first and second draws, the dealer rolls the two Spike dice.'+rx('A Match','Everyone bins their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')+rx('How Often','A match comes up about once in every six rolls.'))}
   ${gCard(goldDie('0'),'7. The Reveal','After the third draw, everyone still in enters their cards. The closest total wins the pot. Enter one card at a time: Tap its number, then the matching card.')}
   ${gCard(suitDie('s'),'8. A Tie','The Datapad checks these in order:'+rx('First','The most cards with the silver die’s shape. Zeros count as every shape.')+rx('Second','The most cards.')+rx('Third','The higher card, plus or minus. If those match, the next highest, and so on.')+rx('Still a Tie','Each tied player draws a card. The highest wins.'))}</div>${LION_CREDIT}`;
+}
+
+/* ============================================================
+   Sabacc Datapad: the Corellian Spike screens for Table Top (v0.4.15).
+   The rules are in src/spike.js. Betting, ties, results and history are
+   shared with the Shift games (src/redlionui.js and src/shiftui.js).
+   ============================================================ */
+const spikeSet=()=>Object.assign({},draft.spike,{raise:raiseRule('spike')});
+const spikeRule=s=>s.betting?`Bet up to ${fmt(KE.half(s))} credits each round · ${raiseName(s)}`:'No bets or junking · Best hand wins';
+function spikeBody(){
+ const s=spikeSet(),x=setBits(s,'sh');
+ return `<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'])}<p class="muted small rl">${spikeRule(s)}</p>
+ ${setRow(s,`<div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Game Pot Buy-In',fmt(s.buyIn))}</div>${x.colours}`)}
+ <p class="muted small">Each game also costs ${fmt(KE.half(s))} credits for the Sabacc Pot, so ${fmt(KE.stake(s))} in all.</p>`;
+}
+const spikeSummary=()=>{const s=spikeSet();return `<p class="nb"><b>Corellian Spike</b><br>${fmt(s.buyIn)} buy-in + ${fmt(KE.half(s))} Sabacc Pot · ${s.betting?`Betting On, ${raiseName(s)}`:'Betting Off'}${statNote()}</p>`};
+const aimBox=()=>obTop('Aim For','0','','Wins Both Pots');
+function spikeHead(seat,side){
+ const g=st.game,q=g.ps[seat],ph=g.phase;
+ const big=['draw','bet','spike'].includes(ph)?`<span class="nwr">Round ${g.draw}<small>/${KE.ROUNDS}</small></span>`:ph==='deal'?'Deal':'Reveal';
+ return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut||q.fold?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'Card':'Cards'}</span>`);
+}
+const spikeMoved={gain:'You gained a card.',trade:'You traded a card.',swap:'You swapped a card.',stand:'You stood.'};
+function spikeV(seat){
+ const g=st.game,q=g.ps[seat],ph=g.phase,act=KE.actor(g),deals=seat===g.dealer,last=g.draw>=KE.ROUNDS,after=last?'Reveal':`Round ${g.draw+1}`;
+ if(ph==='coin')return shiftCoinV(seat);
+ if(ph==='result')return shiftResultV(seat);
+ if(ph==='over')return overV(seat);
+ const wait=KE.live(g).filter(i=>!g.ps[i].ready),pane=(side,mid,foot)=>`<div class="pane sh ${cardSet()}">${spikeHead(seat,side)}<div class="grow ctr">${mid}</div>${foot||''}</div>`;
+ if(ph==='deal')return pane(obTop('Dealer',deals?'You':name(g.dealer),col(g.dealer),'Dealing'),'<p class="muted">Your cards are being dealt.</p>')+shiftDealV(seat);
+ if(q.sitOut)return pane(aimBox(),'<p class="say">You’re Sitting Out</p><p class="muted">You didn’t have enough credits for this game.</p>');
+ if(q.fold){const mine=deals&&ph==='spike';return pane(aimBox(),`<p class="say">You Junked</p><p class="muted">Put your cards on the discard pile. You’re out until the next game${q.paid?`, and your ${fmt(q.paid)} credits stay in the pot`:''}.</p>${mine?nextLine('Spike Dice'):waitLine('Next Game Soon')}`,mine?(!g.spike?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':!tumbling(seat)&&!KE.matched(g)?`<button class="btn primary" data-a="rl-go">${last?'Reveal Hands':`Start ${after}`}</button>`:''):'')}
+ if(ph==='bet')return lionBetV(seat,pane);
+ if(ph==='draw'){
+  const nx=g.order.slice(g.pos+1).find(i=>!g.ps[i].fold),nxt=nextLine(nx!=null?(nx===seat?'Your Turn':name(nx)):st.settings.betting?'Bets':'Spike Dice');
+  if(act!==seat){const m=q.did[g.draw-1];
+   return pane(aimBox(),`<p class="say">${name(act)} Is Choosing</p><p class="muted">${m?`${spikeMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
+  const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
+  return pane(aimBox(),`<p class="say">Take Your Turn</p><p class="muted">Pick one, then do it with your cards.</p>${nxt}`,
+   `<div class="row acts rl3 four">${b('gain','Gain','Draw 1')}${b('trade','Trade','Discard 1, Then Draw 1')}${b('swap','Swap','Take the Top Discard')}${b('stand','Stand','Keep All','primary')}</div>`);
+ }
+ if(ph==='spike'){
+  const roll=tumbling(seat),hit=g.spike&&!roll&&KE.matched(g),nxt=nextLine(after),lab='<p class="lab">Spike Dice</p>';
+  if(!g.spike)return pane(aimBox(),`${lab}<p class="say">${deals?'Will the Dice Match?':`${name(g.dealer)} Rolls the Dice`}</p><p class="muted">${g.noBet?'No bet this time, because someone has too few credits. ':''}If they match, everyone discards their hand and is dealt the same number of new cards.</p>${nxt}`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
+  const [a,b]=roll?[1+rnd(6),1+rnd(6)]:g.spike;
+  return pane(aimBox(),`${lab}<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}</div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Sabacc Shift!</p><p class="muted">Discard your whole hand and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No Match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}${roll||hit||!deals?nxt:''}`,
+   roll?'':hit?`<button class="btn primary" data-a="rl-go" ${q.ready?'disabled':''}>${q.ready?'Ready':'I’ve Got My New Cards'}</button>`:deals?`<button class="btn primary" data-a="rl-go">${last?'Reveal Hands':`Start ${after}`}</button>`:'');
+ }
+ if(ph==='reveal')return spikeRevealV(seat,wait);
+ if(ph==='tie')return pane(aimBox(),'<p class="say flash">Still a Tie!</p><p class="muted">These hands are exactly equal, so each tied player draws a card. The highest card wins. Draw again if they match.</p>',highRow(seat));
+ return '';
+}
+/* one card at a time, like the Shift games. The shapes never matter here, so it only asks for the number, then plus or minus */
+function spikeRevealV(seat,wait){
+ const g=st.game,q=g.ps[seat],n=q.keep,k=q.cards.length,full=k===n,sum=KE.total(q),R=full?KE.rank(q.cards):null,pk=full?null:picked(seat,null),head=spikeHead(seat,aimBox());
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${R.name}, Total ${sgn(sum)}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${sgn(q.cards[i].v)}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> <em>${sgn(sum)}</em></b><span class="${sum||!k?'':'ok'}">${!k?'&nbsp;':sum?`${Math.abs(sum)} Away`:'Sabacc'}</span></span></div>`;
+ const ask=b=>`<div class="oq"><small>Card ${k+1} of ${n}</small><b>${b}</b></div>`,free=v=>KE.canAdd(q,v);
+ const num=v=>`<button class="num ${v?'':'w z'}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${v}" ${free(v)||free(-v)?'':'disabled'} ${v?'':'aria-label="0, Sylop"'}><span>${v}</span>${v?'':icon('v-sylop')}</button>`;
+ const card=v=>`<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" ${free(v)?'':'disabled'}><span>${sgn(v)}</span></button>`;
+ const body=full?`<p class="say">${R.name}</p><p class="muted">${sum?'Tap a card to change it.':`A total of 0 can win the Sabacc Pot too. Tap a card to change it.`}</p>`
+  :pk?ask('Plus or Minus?')+`<div class="ckeys c2">${card(pk)}${card(-pk)}<button class="w bk" data-a="sh-nback">${icon('undo')}Back</button></div>`
+  :ask('What Number Is It?')+`<div class="ckeys c5">${[1,2,3,4,5,6,7,8,9,10,0].map(num).join('')}</div>`;
+ return `<div class="pane sh rv one ${cardSet()}">${head}<div class="grow ${full?'ctr':''}">${tally}${body}</div>${full?'<button class="btn primary" data-a="lock">Lock In Cards</button>':''}</div>`;
+}
+const bothPots=()=>{const g=st.game;return g.took?`${fmt(g.pot+g.took)} credits from both pots`:`${fmt(g.pot)} credits`};
+function spikeHow(R,r){
+ if(r.fold)return 'Junked.';if(R.how==='fold')return `Everyone else junked. Wins ${bothPots()}.`;
+ return `${r.hand}.${r.win?`${R.how==='draw'?' Won the card draw.':''} Wins ${bothPots()}.`:''}`}
+
+/* ---------- the Guide ---------- */
+const hd=l=>`<span class="hds">${l.map(v=>shCard(v)).join('')}</span>`;
+const SPIKE_HANDS=[['Pure Sabacc',[0,0],'Two Sylops and nothing else.'],['Full Sabacc',[10,10,-10,-10,0],'Four 10s and a Sylop.'],['Fleet',[2,2,-2,-2,0],'Four of a kind and a Sylop.'],['Yee-Haa',[5,-5,0],'A pair and a Sylop.'],['Rhylet',[2,2,2,-3,-3],'Three of a kind and a pair.'],['Squadron',[7,7,-7,-7],'Four of a kind.'],['Gee Whiz',[1,2,3,4,-10],'1, 2, 3 and 4 against a 10.'],['Straight Khyron',[3,-4,-5,6],'Four numbers in a row.'],['Bantha’s Wild',[3,3,3,-9],'Three of a kind.'],['Rule of Two',[4,-4,9,-9],'Two pairs.'],['Sabacc',[8,-8],'One pair. After that, any other hand that makes 0.'],['Nulrhek',[3,-2],'Any total that isn’t 0. The closest wins, and plus beats minus.']];
+function spikeGuide(tab){
+ if(tab==='hands')return `<div class="rules cards shcol-gold"><p>Best hand first. Every hand except Nulrhek must total exactly 0. The Datapad names your hand for you.</p>
+  <div class="hlist">${SPIKE_HANDS.map(([n,c,t],i)=>`<div><b>${i+1}. ${n}</b>${hd(c)}<span>${t}</span></div>`).join('')}</div>
+  <p>A pair, three or four of a kind means the same number, plus or minus.</p>
+  <div class="guide rulecards">${gCard(shCard(2),'Same Hand?','The Datapad checks these in order:'+rx('First','The lower number, so a pair of 2s beats a pair of 9s.')+rx('Second','The most cards.')+rx('Third','The highest total of plus cards, then the highest single plus card.')+rx('Still a Tie','Each tied player draws a card. The highest wins.'))}</div></div>`;
+ if(tab==='cards')return `<div class="rules cards shcol-gold"><p>Corellian Spike uses the same 62-card deck as the Shift games: +1 to +10 and −1 to −10 in three shapes, and two zeros.</p><div class="guide">
+  ${gCard(`${shCard(7)}${shCard(-4)}`,'Plus and Minus','Gold cards add and silver cards take away. In other decks, green adds and red takes away. Pick your deck’s colours in the settings.')}
+  ${gCard(shCard(5,'t'),'Shapes','Circles, triangles and squares don’t matter in this game. Only the numbers count.')}
+  ${gCard(shCard(0),'Sylops (Zeros)','There are two. A zero adds nothing to your total, but it makes some of the best hands.')}
+  ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'Spike Dice','Two matching dice with six symbols each. The Datapad rolls them for you.')}</div></div>`;
+ const raise=view==='game'&&st&&isSpike(st)?st.settings.raise:raiseRule('spike');
+ return `<div class="guide rulecards shcol-gold">
+  ${gCard(shCard(0),'1. The Aim','Finish three rounds with cards that total as close to 0 as you can.'+rx('Example','+5 and −5 make exactly 0.'))}
+  ${gCard('<span class="tchip g"></span>','2. Two Pots','Everyone pays into both before each game.'+rx('Game Pot','The best hand wins it.')+rx('Sabacc Pot','The winner takes this too if their hand totals exactly 0. If not, it carries over and grows.'))}
+  ${gCard(shCard(3,'t'),'3. The Deal','Everyone gets two cards, face down. The dealer turns over the top card to start the discard pile. The dealer changes every game, moving to the left.')}
+  ${gCard(shCard(-4,'s'),'4. Your Turn','The player to the dealer’s left goes first. Pick one:'+rx('Gain','Draw a card, so you have one more.')+rx('Trade','Discard a card, then draw a new one.')+rx('Swap','Take the top card of the discard pile and put one of yours in its place.')+rx('Stand','Keep your cards as they are.'))}
+  ${gCard('<span class="tchip g"></span>','5. Bets','After everyone’s turn, in the same order:'+rx('Check','Bet nothing, if nobody has bet yet.')+rx('Bet','Put in 25 credits or more, up to half the buy-in. It can’t be more than every player still in can afford.')+rx('Match','Put in the same, and stay in.')+(raise?rx('Raise','Make the bet bigger. Only one raise is allowed each round, and the total can’t go above half the buy-in.'):'')+rx('Junk','Discard your hand. You’re out until the next game, and what you put in stays in the pot.')+rx('Last One In','If everyone else junks, you win the Game Pot without showing your cards. The Sabacc Pot carries over.')+rx('Betting Off','Skip this step.'))}
+  ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'6. Spike Dice','The dealer rolls both dice at the end of every round, including the last.'+rx('A Match','It’s a Sabacc Shift! Everyone discards their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.'))}
+  ${gCard(shCard(0),'7. The Reveal','After three rounds, everyone still in enters their cards. Enter one card at a time: Tap its number, then plus or minus. The Datapad names each hand and finds the winner.')}
+  ${gCard('<span class="tchip g"></span>','8. End of the Night','If nobody has won the last Sabacc Pot, it’s shared equally between the players.')}</div>`;
 }
 
 /* ============================================================
@@ -3563,11 +3835,11 @@ function recapData(s){
  const order=s.players.map((p,i)=>i).sort((a,b)=>s.players[b].credits-s.players[a].credits);
  const top=s.players[order[0]].credits, lead=order.filter(i=>s.players[i].credits===top);
  let rounds=0,sabaccs=0,best=null,pot=null;
- games.forEach(g=>{rounds+=g.rounds||0;if(!pot||g.pot>pot.pot)pot={pot:g.pot,who:g.winners};
+ games.forEach(g=>{rounds+=g.rounds||0;if(!pot||g.pot+(g.sabacc||0)>pot.pot)pot={pot:g.pot+(g.sabacc||0),who:g.winners};
   (g.history||[]).forEach(r=>(r.rows||[]).forEach(x=>{if(/Sabacc/.test(x.label||''))sabaccs++;
-   if(shift){if(x.off===0)sabaccs++;return}
+   if(shift){if(x.off===0||isSpike(s)&&x.total===0)sabaccs++;return}
    if(x.win){const k=handScore(x.label);if(!best||k<best.k)best={k,label:x.label,i:x.i,sand:x.sand,blood:x.blood}}}))});
- return {game:gameName(s),shift,lion:isLion(s),matches:games.reduce((a,x)=>a+(x.matches||0),0),date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+ return {game:gameName(s),shift,lion:oneDeal(s),spike:isSpike(s),matches:games.reduce((a,x)=>a+(x.matches||0),0),date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
   players:order.map(i=>({name:s.players[i].name,colour:s.players[i].colour,credits:s.players[i].credits,net:s.players[i].credits-start})),
   lead:lead.map(i=>s.players[i]),games:games.length,rounds,sabaccs,pot,best:best&&best.k<10?Object.assign(best,{name:s.players[best.i].name,colour:s.players[best.i].colour}):null,
   potName:pot?pot.who.map(i=>s.players[i].name).join(' & '):''};
@@ -3600,7 +3872,7 @@ async function drawRecap(d){
   x.textAlign='right';x.font=`600 30px ${B}`;x.fillStyle=p.net<0?'#e0525a':'#9ad77e';x.fillText((p.net<0?'−':'+')+Math.abs(p.net).toLocaleString('en-GB'),W-120,mid);
   x.fillStyle='#eef6f2';x.font=`700 34px ${D}`;x.fillText(p.credits.toLocaleString('en-GB')+' cr',W-270,mid)});
  /* the numbers */
- const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],d.lion?[d.matches,d.matches===1?'Dice Match':'Dice Matches']:[d.rounds,(d.shift?'Deal':'Round')+(d.rounds===1?'':'s')],[d.sabaccs,d.shift?'On Target':d.sabaccs===1?'Sabacc':'Sabaccs']];
+ const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],d.lion?[d.matches,d.matches===1?'Dice Match':'Dice Matches']:[d.rounds,(d.shift?'Deal':'Round')+(d.rounds===1?'':'s')],[d.sabaccs,d.shift&&!d.spike?'On Target':d.sabaccs===1?'Sabacc':'Sabaccs']];
  tiles.forEach(([v,l],k)=>{const tw=(W-180-40)/3,tx=90+k*(tw+20);x.fillStyle='#00000055';rr(tx,ty,tw,130,18);x.fill();
   x.textAlign='center';x.fillStyle='#38cbbb';x.font=`800 56px ${D}`;x.fillText(String(v),tx+tw/2,ty+68);x.fillStyle='#9cb9b2';x.font=`500 28px ${B}`;x.fillText(l,tx+tw/2,ty+108)});
  let ly=ty+180;x.textAlign='center';x.font=`500 32px ${B}`;

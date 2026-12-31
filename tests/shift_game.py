@@ -27,9 +27,15 @@ async def main():
             await pg.screenshot(path=str(SHOTS / f"sh-{n}.png"))
         async def tap(i, a, extra=""): await pg.click(S(i) + f"[data-a={a}]{extra}")
         async def num(i, n, ok): await tap(i, "sh-n", f'[data-n="{n}"]'); await tap(i, ok)
-        async def hand(i, *v):
+        async def hand(i, *v, first=None):
+            """Enter cards. Each takes a shape that isn't the target's while it can, or `first` for all of them."""
             for x in v:
-                await tap(i, "sh-sign", '[data-m="1"]' if x < 0 else '[data-m=""]'); await tap(i, "sh-card", f'[data-v="{x}"]')
+                if x == 0: await tap(i, "sh-card", '[data-v="0"]'); continue
+                g = (await st())["game"]; ts = g["target"]["suit"]; had = [c["s"] for c in g["ps"][i]["cards"] if c["v"] == x]
+                s = next(k for k in ([first] if first else []) + [k for k in "cts" if k != ts] + [ts] if k not in had)
+                await tap(i, "sh-sign", '[data-m="1"]' if x < 0 else '[data-m=""]'); await tap(i, "sh-n", f'[data-n="{abs(x)}"]')
+                if x == 3: await shot(f"16-shape-{i}")
+                await tap(i, "sh-card", f'[data-s="{s}"]')
         async def splash():
             await pg.wait_for_timeout(150)
             while await pg.locator("[data-a=splash-x]").count(): await pg.locator("[data-a=splash-x]").first.click()
@@ -76,19 +82,19 @@ async def main():
                     if deal < 2: await shot(f"15-choice2-{k}")
                     await tap(o, "sh-stay"); await tap(d, "sh-stay")
                 for f in ((improve, second) if betting else (second, improve)): await f()
+                g2 = (await st())["game"]
                 # deal 0: a clear win for the other player. deal 1: a win on suits. deal 2: a card draw.
                 if deal == 0: await hand(o, 10, 3, -4, -9); await shot(f"16-reveal-part-{k}"); await hand(o, tv or 1) if abs(tv) != 10 else await hand(o, tv); await hand(d, 9, 9, 9, 8)
-                elif deal == 1: await hand(o, tv or 3, 0) if tv else await hand(o, 3, -3); await hand(d, 1, -1, 2, -2, tv)
-                else: await hand(o, 4, -4, 1, -1, tv); await hand(d, 3, -3, 1, tv - 1 if tv > -10 else -10) if tv > -10 else await hand(d, 3, -3, 5, -5)
+                elif deal == 1: await hand(o, *((tv, 0) if tv else (3, -3)), first=g2["target"]["suit"]); await hand(d, 1, -1, 2, -2, tv)
+                else:
+                    ts = g2["target"]["suit"]; await hand(o, 4, -4, 1, -1); await hand(o, tv, first=ts); await hand(d, 3, first=ts)
+                    await hand(d, -3, 1, tv - 1) if tv > -10 else await hand(d, -3, 5, -5)
                 if deal == 2 and tv == -10: await pg.click(S(d) + '[data-a=sh-un][data-i="2"] >> nth=0'); await pg.click(S(d) + '[data-a=sh-un][data-i="2"] >> nth=0'); await hand(d, -5, -5)
                 if deal < 2: await shot(f"17-reveal-{k}")
                 await tap(o, "lock")
                 if deal == 0: await shot(f"18-one-locked-{k}")
                 await tap(d, "lock")
-                if deal:
-                    await shot(f"19-tie-{k}")
-                    await tap(o, "sh-n", '[data-n="2"]'); await tap(o, "sh-suits"); await num(d, 1 if deal == 1 else 2, "sh-suits")
-                    if deal == 2: await shot(f"20-draw-{k}"); await tap(0, "sh-high", f'[data-i="{o}"]')
+                if deal == 2: await shot(f"20-draw-{k}"); await tap(0, "sh-high", f'[data-i="{o}"]')
                 R = (await st())["game"]["results"]; check(next(r["i"] for r in R["rows"] if r["win"]) == o and R["how"] == ["close", "suits", "draw"][deal], f"{k}: won by {R['how']}")
                 if deal == 0: await shot(f"21-splash-{k}")
                 await splash(); await shot(f"22-result-{k}")

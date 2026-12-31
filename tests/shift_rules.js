@@ -6,7 +6,8 @@ const start=(o={},n=2)=>{let s=R(null,{type:'START',players:Array.from({length:n
 const roll=(s,v=5,suit='c')=>R(R(s,{type:'DEALT'}),{type:'DICE',v,suit});
 const act=(s,...l)=>l.reduce((x,a)=>{const n=R(x,a);if(n===x)throw Error('refused '+JSON.stringify(a)+' in '+x.game.phase);return n},s);
 const keep=(seat,n)=>({type:'KEEP',seat,n}),stay=(seat,n)=>({type:'STAY',seat,n}),fold=seat=>({type:'FOLD',seat}),drawn=seat=>({type:'DRAWN',seat}),add=(seat,n)=>({type:'ADD',seat,n});
-const hand=(seat,...v)=>[...v.map(x=>({type:'CARD',seat,v:x})),{type:'LOCK',seat}];
+/* cards as '5c', '-2t' or 0; a plain number takes the next free shape */
+const hand=(seat,...v)=>{const had=[];return [...v.map(x=>{const n=parseInt(x),s=n?(typeof x==='string'?x.slice(-1):['s','t','c'].find(k=>!had.includes(n+k))):null;had.push(n+s);return {type:'CARD',seat,v:n,s}}),{type:'LOCK',seat}]};
 const no=(s,a)=>R(s,a)===s;
 // ---- Halcyon (betting on)
 let s=start();
@@ -28,12 +29,14 @@ ok('cannot lock without every card',no(s,{type:'LOCK',seat:0}));
 let t=act(s,...hand(0,7,-2,0),...hand(1,10,-3,-1));
 ok('closest to the target wins the chips',t.game.results.how==='close'&&t.game.ps[0].chips===14&&t.game.ps[1].chips===6&&t.game.results.rows.find(r=>r.i===1).off===1);
 t=act(t,{type:'NEXT'});ok('dealer moves on, 1 chip again',t.game.dealer===1&&t.game.round===2&&t.game.ps[0].chips===13&&t.game.chipsIn===2);
-t=act(s,...hand(0,4,0,0),...hand(1,6,1,-1));ok('equal distance either side goes to suits',t.game.phase==='suits'&&t.game.tied.length===2);
-ok('zeros count as the suit',no(t,{type:'SUITS',seat:0,n:1}));
-let u=act(t,{type:'SUITS',seat:0,n:2},{type:'SUITS',seat:1,n:3});ok('most of the suit wins',u.game.results.how==='suits'&&u.game.results.rows.find(r=>r.win).i===1);
-u=act(t,{type:'SUITS',seat:0,n:2},{type:'SUITS',seat:1,n:2});ok('then a card draw',u.game.phase==='draw');
+let u;
+u=act(s,...hand(0,'4s',0,0),...hand(1,'6c','1c','-1c'));ok('equal distance either side: most of the suit wins',u.game.results.how==='suits'&&u.game.results.rows.find(r=>r.win).i===1&&u.game.results.rows.find(r=>r.win).suits===3);
+ok('zeros count as the suit',u.game.results.rows.find(r=>r.i===0).suits===2);
+u=act(s,...hand(0,'4s',0,0),...hand(1,'6c','1c','-1t'));ok('then a card draw',u.game.phase==='draw'&&u.game.tied.length===2);
 u=act(u,{type:'HIGH',seat:0});ok('card draw winner',u.game.results.how==='draw'&&u.game.ps[0].chips===14);
-ok('three of a value, two zeros at most',(()=>{let x=s;x=act(x,{type:'CARD',seat:0,v:0},{type:'CARD',seat:0,v:0});return no(x,{type:'CARD',seat:0,v:0})})());
+ok('each card once, and it needs a shape',(()=>{const x=act(s,{type:'CARD',seat:0,v:4,s:'c'});return no(x,{type:'CARD',seat:0,v:4,s:'c'})&&no(x,{type:'CARD',seat:0,v:4})&&!no(x,{type:'CARD',seat:0,v:-4,s:'c'})})());
+ok('a v0.4.0 reveal with no shapes is entered again',(()=>{const x=JSON.parse(JSON.stringify(s));x.game.phase='suits';x.game.ps[0].cards=[1,2];const y=S.upgrade(x);return y.game.phase==='reveal'&&!y.game.ps[0].cards.length})());
+ok('two zeros at most',(()=>{let x=s;x=act(x,{type:'CARD',seat:0,v:0},{type:'CARD',seat:0,v:0});return no(x,{type:'CARD',seat:0,v:0})})());
 // folding
 t=act(roll(start()),keep(0,1),keep(1,1),fold(1));ok('last player in wins without a reveal',t.game.phase==='result'&&t.game.results.how==='fold'&&t.game.ps[0].chips===11&&t.game.ps[1].chips===9);
 // keeping all five skips the shift
@@ -53,8 +56,8 @@ let games=0;for(let k=0;k<400;k++){const n=2+k%5,on=k%2===0;let x=start({betting
  while(x.game.phase!=='over'&&steps++<3000){const g=x.game,ph=g.phase,L=S.live(g);let a;
   if(ph==='deal')a={type:'DEALT'};else if(ph==='roll')a=S.withRandom(x,{type:'DICE'},rnd);else if(ph==='result')a={type:'NEXT'};else if(ph==='draw')a={type:'HIGH',seat:g.tied[0]};
   else if(ph==='bet1'||ph==='bet2'){const i=S.actor(g);a=rnd(6)?stay(i,g.bet==null?Math.min(S.betCap(g),1+rnd(3)):undefined):fold(i)}
-  else{const i=(ph==='suits'?g.tied:L).find(i=>!g.ps[i].ready),q=g.ps[i];
-   a=ph==='select'?keep(i,rnd(6)):ph==='shift'?drawn(i):ph==='improve'?add(i,q.keep?rnd(S.drawn(q)+1):1):ph==='suits'?{type:'SUITS',seat:i,n:q.cards.length}:q.cards.length<S.held(q)?{type:'CARD',seat:i,v:rnd(21)-10}:{type:'LOCK',seat:i}}
+  else{const i=L.find(i=>!g.ps[i].ready),q=g.ps[i];
+   a=ph==='select'?keep(i,rnd(6)):ph==='shift'?drawn(i):ph==='improve'?add(i,q.keep?rnd(S.drawn(q)+1):1):q.cards.length<S.held(q)?{type:'CARD',seat:i,v:rnd(21)-10,s:S.SUITS[rnd(3)]}:{type:'LOCK',seat:i}}
   x=R(x,a);
   if(on&&x.game.chipsIn+x.game.ps.reduce((m,p)=>m+p.chips,0)!==n*10){bad.push('chips lost');break}}
  if(x.game.phase!=='over')bad.push('stuck '+x.game.phase);else{games++;const c=x.players.reduce((m,p)=>m+p.credits,0);if(c>n*1050||c<n*1050-n)bad.push('credits '+c);if(!on&&x.game.round!==x.game.deals)bad.push('deals')}}

@@ -19,7 +19,10 @@ const goldDie=t=>`<span class="dd g">${t}</span>`, suitDie=s=>`<span class="dd s
 const suitWord=(s,n)=>SE.SUIT_NAME[s]+(n===1?'':'s');
 const Suits=s=>{const w=suitWord(s,2);return w[0].toUpperCase()+w.slice(1)};
 const cardCls=v=>v>0?'p':v<0?'m':'z';
-const shCard=v=>`<span class="shc ${cardCls(v)}">${sgn(v)}</span>`;
+/* a card's face: its number over its shape, or the Sylop symbol on a zero */
+const face=c=>c.s?sgn(c.v)+suitSvg(c.s):c.v===0?'0'+icon('v-sylop'):sgn(c.v);
+const shCard=(v,s)=>{const c=typeof v==='object'?v:{v,s:s||null};return `<span class="shc ${cardCls(c.v)}">${face(c)}</span>`};
+const cardSay=c=>c.v===0?'zero':`${sgn(c.v)} ${SE.SUIT_NAME[c.s]}`;
 const cardSet=()=>'shcol-'+(st&&st.settings.colours==='green'?'green':'gold');
 function targetLine(seat){const t=st.game.target;return t?`<div class="tline">Target ${goldDie(sgn(t.v))}${suitDie(t.suit)}</div>`:''}
 
@@ -111,7 +114,7 @@ function shiftV(seat){
    `<button class="btn primary" data-a="sh-add" ${n==null?'disabled':''}>${n==null?'Pick a Number':n?`Add ${n}, Discard ${d-n}`:'Add None'}</button>`,'');
  }
  if(ph==='reveal')return shiftRevealV(seat,wait);
- if(ph==='suits'||ph==='draw')return shiftTieV(seat,pane);
+ if(ph==='draw')return shiftTieV(seat,pane);
  return '';
 }
 function shiftCoinV(seat){
@@ -127,22 +130,21 @@ function shiftDealV(seat){
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n,neg=ui[seat].shneg===stage();
  const head=shHead(seat,`<span class="nw"><em>Target</em><span class="tline l">${goldDie(sgn(t.v))}${suitDie(t.suit)}</span></span>`);
- const line=full?`${sgn(sum)}<small>${off?`Off by ${off}`:'On target'}</small>`:`${q.cards.length}/${n}<small>cards entered</small>`;
- if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(shCard).join('')}</div><p class="say">${sgn(sum)}, ${off?`off by ${off}`:'on target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
- const cnt=v=>q.cards.filter(c=>c===v).length, key=k=>{const v=k?(neg?-k:k):0;return `<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" ${full||cnt(v)>=(v?3:2)?'disabled':''}>${sgn(v)}</button>`};
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`off by ${off}`:'on target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ /* tap a number, then its shape. A zero has no shape, so it goes straight in */
+ const free=v=>v?SE.SUITS.some(x=>SE.canAdd(q,v,x)):SE.canAdd(q,0),pk=full?null:picked(seat,null);
+ const key=k=>{const v=k?(neg?-k:k):0;return `<button class="num ${cardCls(v)} ${v&&pk===k?'on':''}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${k}" ${full||!free(v)?'disabled':''}>${sgn(v)}</button>`};
+ const pv=pk?(neg?-pk:pk):null, shape=x=>`<button class="${pv?cardCls(pv):''}" data-a="sh-card" data-v="${pv}" data-s="${x}" ${pv&&SE.canAdd(q,pv,x)?'':'disabled'} aria-label="${pv?cardSay({v:pv,s:x}):SE.SUIT_NAME[x]}">${pv?sgn(pv):''}${suitSvg(x)}</button>`;
+ const line=full?`${sgn(sum)}<small>${off?`Off by ${off}`:'On target'}</small>`:`${q.cards.length}/${n}<small>${pv?'Now tap its shape':'cards entered'}</small>`;
  const sg=(m,l)=>`<button class="sg ${m?'m':'p'} ${neg===m?'on':''}" data-a="sh-sign" data-m="${m?1:''}" aria-pressed="${neg===m}" aria-label="${m?'Minus':'Plus'} cards">${l}</button>`;
- return `<div class="pane sh rv ${cardSet()}">${head}<div class="grow"><div class="slots">${Array.from({length:n},(_,i)=>i<q.cards.length?`<button class="shc ${cardCls(q.cards[i])}" data-a="sh-un" data-i="${i}" aria-label="Remove ${sgn(q.cards[i])}">${sgn(q.cards[i])}</button>`:'<span class="shc e"></span>').join('')}</div>
- <div class="skeys">${sg(false,'+')}${[1,2,3,4,5,0].map(key).join('')}${sg(true,'−')}${[6,7,8,9,10].map(key).join('')}<button class="del" data-a="sh-un" data-i="${q.cards.length-1}" ${q.cards.length?'':'disabled'} aria-label="Remove the last card">${icon('undo')}</button></div></div>
+ return `<div class="pane sh rv ${cardSet()}">${head}<div class="grow"><div class="slots">${Array.from({length:n},(_,i)=>i<q.cards.length?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${cardSay(q.cards[i])}">${face(q.cards[i])}</button>`:'<span class="shc e"></span>').join('')}</div>
+ <div class="skeys">${sg(false,'+')}${[1,2,3,4,5,0].map(key).join('')}${sg(true,'−')}${[6,7,8,9,10].map(key).join('')}<button class="del" data-a="sh-un" data-i="${q.cards.length-1}" ${q.cards.length?'':'disabled'} aria-label="Remove the last card">${icon('undo')}</button></div><div class="ssuits">${SE.SUITS.map(shape).join('')}</div></div>
  <div class="lockrow"><p class="hand shsum">${line}</p><button class="btn primary" data-a="lock" ${full?'':'disabled'}>Lock In Cards</button></div></div>`;
 }
 function shiftTieV(seat,pane){
- const g=st.game,q=g.ps[seat],t=g.target,inn=g.tied.includes(seat),ph=g.phase,wait=g.tied.filter(i=>!g.ps[i].ready);
- if(ph==='draw')return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} each draw a card. The highest card wins. Draw again if they match.</p>`,
+ const g=st.game,t=g.target,q0=g.ps[g.tied[0]];
+ return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} have ${plural(q0.suits,SE.SUIT_NAME[t.suit])} each, so each draws a card. The highest card wins. Draw again if they match.</p>`,
   `<div class="row acts">${g.tied.map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`);
- const side=obTop('Tie',Suits(t.suit),'var(--sand)','Most wins');
- if(!inn||q.ready)return pane(side,`${targetLine()}<p class="say">It’s a tie!</p><p class="muted">${inn?`You have ${q.suits} ${suitWord(t.suit,q.suits)}. `:''}${waitFor(wait)}</p>`,inn?'<button class="btn ghost" data-a="sh-change">Change</button>':'');
- const n=picked(seat,null),z=q.cards.filter(c=>c===0).length;
- return pane(side,`<p class="say">It’s a tie! How many ${suitWord(t.suit,2)}?</p><div class="tline">${suitDie(t.suit)} Count yours. Zeros count too.</div>${numKeys(upTo(q.cards.length),n,k=>k<z)}`,`<button class="btn primary" data-a="sh-suits" ${n==null?'disabled':''}>${n==null?'Pick a Number':`I Have ${n}`}</button>`,'');
 }
 const howText=(R,r,t)=>{
  if(r.fold)return 'Folded.';
@@ -153,7 +155,7 @@ const howText=(R,r,t)=>{
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat),rows=R.rows.slice().sort((a,b)=>b.win-a.win);
  return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop('This Deal',me.win?'You won':me.fold?'You folded':'You lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat out'))}
- <div class="grow"><div class="r3">${rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(shCard).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(R,r,g.target)}</span></div>`).join('')}</div></div>
+ <div class="grow"><div class="r3">${rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(R,r,g.target)}</span></div>`).join('')}</div></div>
  <button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button></div>`;
 }
 function shiftSplashV(seat){
@@ -176,20 +178,24 @@ const SHIFT_TABS=[['play','How to Play'],['cards','Cards and Dice']];
 function shiftGuide(tab){
  const rx=(b,t)=>`<i class="rx"><b>${b}:</b> ${t}</i>`, card=(art,h,body)=>`<div><span class="gic">${art}</span><b>${h}</b><span>${body}</span></div>`;
  if(tab==='cards')return `<div class="rules cards shcol-gold"><p>Coruscant Shift uses a 62-card deck: Three shapes, each with cards from +1 to +10 and −1 to −10, and two zeros.</p>
-  <div class="guide">${card(`${shCard(7)}${shCard(-4)}`,'Plus and Minus','Gold cards add and silver cards take away. In other decks, green adds and red takes away. Pick your deck’s colours in the settings.')}
-  ${card(shCard(0),'Zeros','A zero adds nothing to your total, but it counts as every shape when there’s a tie.')}
+  <div class="guide">${card(`${shCard(7,'c')}${shCard(-4,'s')}`,'Plus and Minus','Gold cards add and silver cards take away. In other decks, green adds and red takes away. Pick your deck’s colours in the settings.')}
+  ${card(`${shCard(5,'c')}${shCard(-5,'c')}`,'Circles','20 cards: +1 to +10 and −1 to −10.')}
+  ${card(`${shCard(5,'t')}${shCard(-5,'t')}`,'Triangles','20 cards: +1 to +10 and −1 to −10.')}
+  ${card(`${shCard(5,'s')}${shCard(-5,'s')}`,'Squares','20 cards: +1 to +10 and −1 to −10.')}
+  ${card(`${shCard(10,'t')}${shCard(-9,'t')}`,'Finding the Shape',rx('Gold and silver decks','Low cards show a plain shape. Some high cards have a decorated emblem, so look for the small black shape inside it.')+rx('Green and red decks','The shape is repeated to match the number. Three triangles on a green card is +3.'))}
+  ${card(shCard(0),'Sylops (Zeros)','There are two. A zero adds nothing to your total, but it counts as every shape when there’s a tie.')}
   ${card(goldDie('+5'),'Gold Die','The number to aim for: 0, +5, −5, +10 or −10. There are two sides with 0, so it comes up more often.')}
   ${card(suitDie('t'),'Silver Die','The shape that breaks a tie: Circle, triangle or square.')}</div></div>`;
  return `<div class="guide rulecards shcol-gold">
   ${card(goldDie('+5'),'1. The Aim','Get your cards as close as you can to the number on the gold die.'+rx('Example','The target is +5. Cards of +7 and −2 make exactly +5.'))}
-  ${card(shCard(3),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
-  ${card(shCard(5),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be careful','Once you keep a card, you can’t take it back.'))}
+  ${card(shCard(3,'t'),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
+  ${card(shCard(5,'s'),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be careful','Once you keep a card, you can’t take it back.'))}
   ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. Everyone else matches it or folds.')+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
-  ${card(shCard(-4),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
-  ${card(shCard(2),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
+  ${card(shCard(-4,'c'),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
+  ${card(shCard(2,'t'),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
   ${card(suitDie('s'),'7. Second Choice',rx('Betting On','Bet or fold again after you improve.')+rx('Betting Off','Stay in or fold after you draw, before you improve.'))}
-  ${card(goldDie('0'),'8. The Reveal','Everyone enters their cards and the closest total wins.'+rx('A tie','The most cards with the silver die’s shape wins. Zeros count as every shape.')+rx('Still a tie','Each tied player draws a card. The highest wins.'))}
-  ${card(goldDie('+10'),'9. Winning','The game ends when everyone has dealt the set number of times.'+rx('Betting On (Halcyon rules)','The most chips wins the credits pot.')+rx('Betting Off (printed rules)','The most deals won wins the credits pot.'))}</div>`;
+  ${card(goldDie('0'),'8. The Reveal','Everyone enters their cards and the closest total wins. Tap a card’s number, then its shape.'+rx('A tie','The most cards with the silver die’s shape wins. Zeros count as every shape. The Datapad counts them for you.')+rx('Still a tie','Each tied player draws a card. The highest wins.'))}
+  ${card(goldDie('+10'),'9. Winning','The game ends when everyone has dealt the set number of times.'+rx('Betting On (Halcyon Rules)','The most chips wins the credits pot.')+rx('Betting Off (Printed Rules)','The most deals won wins the credits pot.'))}</div>`;
 }
 
 /* ---------- taps ---------- */
@@ -207,13 +213,12 @@ function shiftHandle(a,el,seat,u){
  case 'sh-n':setPick(seat,n);return true;
  case 'sh-keep':return go({type:'KEEP',n:picked(seat,null)});
  case 'sh-add':return go({type:'ADD',n:picked(seat,null)});
- case 'sh-suits':return go({type:'SUITS',n:picked(seat,null)});
  case 'sh-change':return go({type:'CHANGE'});
  case 'sh-drawn':return go({type:'DRAWN'});
  case 'sh-fold':return go({type:'FOLD'});
  case 'sh-stay':return go({type:'STAY',n:Math.min(SE.betCap(st.game),picked(seat,1))});
  case 'sh-sign':u.shneg=el.dataset.m?stage():null;return true;
- case 'sh-card':return go({type:'CARD',v:+el.dataset.v});
+ case 'sh-card':u.shn=null;return go({type:'CARD',v:+el.dataset.v,s:el.dataset.s||null});
  case 'sh-un':return go({type:'UNCARD',i:+el.dataset.i});
  case 'sh-high':dispatch({type:'HIGH',seat:+el.dataset.i});return false;
  }

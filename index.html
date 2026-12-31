@@ -89,7 +89,7 @@ button:disabled{cursor:default;opacity:.38}
 .guide svg{width:36px;height:36px;color:var(--teal);grid-row:span 2}
 .guide b{font-size:15px}.guide span{font-size:13.5px;color:var(--mute);line-height:1.3}
 .guide .x{opacity:.45}
-.rulecards>div{align-items:start;padding:16px 12px}.rulecards svg{grid-row:span 2;align-self:start}.rulecards .rxh,.rulecards .rx{display:block;font-style:normal;margin-top:6px}.rulecards .rx b{color:var(--ink)}.gtip{margin:10px 2px 0;font-size:13px;color:var(--mute)}.rulecards ol{margin:4px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.rulecards>div{align-items:start;padding:16px 12px}.rulecards svg{grid-row:span 2;align-self:start}.rulecards .rxh,.guide .rx{display:block;font-style:normal;margin-top:6px}.guide .rx b{color:var(--ink)}.gtip{margin:10px 2px 0;font-size:13px;color:var(--mute)}.rulecards ol{margin:4px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .gtabs{flex-wrap:wrap}.gtabs button{flex:1 1 22%;min-height:40px;padding:2px 4px;font-size:13.5px;line-height:1.1}
 .rules .sand{color:var(--sand)}.rules .blood{color:var(--blood)}
 .rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
@@ -648,19 +648,19 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .nb{padding:9px 12px;border-radius:12px;background:#0005;border:1px solid var(--edge);font-size:14px;color:var(--mute);text-align:center}.nb b{color:var(--ink)}
 .keep{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;width:100%}.keep button{min-height:46px;border-radius:10px;border:1px solid var(--edge);background:#06262b;font:800 20px var(--disp)}.keep .on{background:var(--pc);color:#151208;border-color:transparent}
 .betbox{display:flex;align-items:center;justify-content:center;gap:14px}.betbox button{width:54px;height:48px;border-radius:12px;border:1px solid var(--edge);background:#0d3236;font-size:24px;line-height:1}.betbox b{font:800 32px/1 var(--disp);min-width:86px;text-align:center}
-.shc{display:inline-grid;place-items:center;width:27px;height:34px;padding:0;border-radius:6px;border:1.5px solid var(--cl);background:var(--cb);color:var(--cc);font:800 13.5px/1 var(--disp)}
-.shcol-gold{--pb:#ffe2a0;--pl:#d79c36;--pt:#6b4707;--mb:#e3e9ec;--ml:#93a3ab;--mt:#38474f}.shcol-green{--pb:#c9efb5;--pl:#6fbf4c;--pt:#1c5316;--mb:#ffc9cc;--ml:#e0525a;--mt:#7a1119}
+.shc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:27px;height:36px;padding:0;border-radius:6px;border:1.5px solid var(--cl);background:var(--cb);color:var(--cc);font:800 13.5px/1 var(--disp)}
+.shc svg{width:10px;height:10px;fill:currentColor;flex:none}.shcol-gold{--pb:#ffe2a0;--pl:#d79c36;--pt:#6b4707;--mb:#e3e9ec;--ml:#93a3ab;--mt:#38474f}.shcol-green{--pb:#c9efb5;--pl:#6fbf4c;--pt:#1c5316;--mb:#ffc9cc;--ml:#e0525a;--mt:#7a1119}
 .p{--cb:var(--pb);--cl:var(--pl);--cc:var(--pt)}.m{--cb:var(--mb);--cl:var(--ml);--cc:var(--mt)}.z{--cb:#1a1a1a;--cl:#f3ead6;--cc:#f3ead6}
-.slots{display:flex;gap:6px;justify-content:center}.slots .shc{width:40px;height:44px;font-size:18px;border-radius:8px}.shc.e{border:1.5px dashed #ffffff40;background:#0004}
+.slots{display:flex;gap:6px;justify-content:center}.slots .shc{width:42px;height:46px;font-size:17px;border-radius:8px}.slots .shc svg{width:14px;height:14px}.ssuits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.ssuits button{min-height:42px;padding:0;border-radius:9px;border:1.5px solid var(--cl,var(--edge));background:#06262b;color:var(--mute);font:800 17px/1 var(--disp);display:flex;align-items:center;justify-content:center;gap:7px}.ssuits svg{width:17px;height:17px;fill:currentColor}.ssuits .p,.ssuits .m,.skeys .num.on{background:var(--cb);color:var(--cc)}.ssuits button:disabled{opacity:.5}.shc.e{border:1.5px dashed #ffffff40;background:#0004}
 .skeys{display:grid;grid-template-columns:1.15fr repeat(6,minmax(0,1fr));gap:4px}.skeys button{min-height:42px;padding:0;border-radius:9px;border:1.5px solid var(--cl,var(--edge));background:#06262b;color:var(--cb,var(--ink));font:800 17px/1 var(--disp)}.skeys .z{color:#fff}.skeys .sg{font-size:24px}.skeys .sg.on{background:var(--cb);color:var(--cc)}.skeys .sg:not(.on){opacity:.6}.skeys .del svg{width:20px;height:20px;display:block;margin:auto}
 .sh .nxl{white-space:normal;line-height:1.15}
 .shsum small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:var(--mute)}
-.rv.sh.tight .skeys button{min-height:36px}.rv.sh.tight .slots .shc{height:36px}.rv.sh.tight2 .skeys button{min-height:32px}.rv.sh.tight2 .slots .shc{height:31px}
+.rv.sh.tight :is(.skeys,.ssuits) button{min-height:36px}.rv.sh.tight .slots .shc{height:38px;font-size:15px;gap:2px}.rv.sh.tight2 :is(.skeys,.ssuits) button{min-height:32px}.rv.sh.tight2 .slots .shc{height:32px;font-size:13px;gap:1px}
 .r3{display:flex;flex-direction:column;gap:7px}.r3>div{padding:5px 11px;border-radius:12px;background:#0006;border-left:3px solid var(--oc);display:grid;grid-template-columns:1fr auto 38px;gap:1px 8px;align-items:center}.r3 .win{border-left-width:6px;background:color-mix(in srgb,var(--oc) 16%,#0006)}.r3 .n{font-weight:700;color:var(--oc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r3 .v{font:800 18px var(--disp);text-align:right}.r3 .d{grid-column:1/-1;font-size:13.5px;color:var(--mute)}.r3 .hr{display:flex;gap:3px}
 .pots{display:grid;grid-template-columns:.8fr .8fr 1fr 1fr;gap:4px;padding:3px 5px}.pots.off{grid-template-columns:.8fr 1.2fr 1.2fr}.pots.flip{transform:rotate(180deg)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
-.sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:26px;font-size:10.5px}.guide .gic .shc:only-child{width:30px;height:38px;font-size:15px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
+.sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 </style>
 </head>
@@ -780,7 +780,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.0
+   Sabacc Datapad v0.4.1
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -797,7 +797,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.0', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.1', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1178,7 +1178,7 @@ root.SabaccEngine=api;
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.1.0';
+const VERSION='0.2.0';
 const HAND=5, MAX_BET=3;
 const GOLD=[0,0,5,-5,10,-10];   /* the gold die */
 const SUITS=['c','t','s'];      /* the silver die: circle, triangle, square */
@@ -1193,7 +1193,11 @@ const drawn=q=>HAND-q.keep;             /* cards discarded in the Sabacc Shift, 
 const held=q=>q.keep+(q.add||0);        /* cards in the final selection */
 /* nobody can be asked for more than the poorest player still in can cover, so there are no side pots */
 const betCap=g=>Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips));
-const total=q=>q.cards.reduce((a,b)=>a+b,0);
+/* a card is {v,s}: its number and its shape. The two zeros have no shape (s is null) and count as every one */
+const val=c=>typeof c==='number'?c:c.v;   /* v0.4.0 nights saved the number alone */
+const total=q=>q.cards.reduce((a,c)=>a+val(c),0);
+const ofSuit=(cards,s)=>cards.filter(c=>c.v===0||c.s===s).length;
+const canAdd=(q,v,s)=>v===0?q.cards.filter(c=>c.v===0).length<2:SUITS.includes(s)&&!q.cards.some(c=>c.v===v&&c.s===s);
 function nextSeat(g,from){const n=g.ps.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(!g.ps[i].out)return i}return from}
 function newGame(s){
  const st=s.settings,inGame=s.players.map((p,i)=>canPlay(s,i)),n=inGame.filter(Boolean).length;
@@ -1227,7 +1231,9 @@ function nextTurn(s){
 function score(s){
  const g=s.game,l=live(g),d=i=>Math.abs(total(g.ps[i])-g.target.v),best=Math.min(...l.map(d)),t=l.filter(i=>d(i)===best);
  if(t.length===1){award(s,t[0],'close');return}
- g.phase='suits';g.tied=t;t.forEach(i=>g.ps[i].ready=false);
+ t.forEach(i=>g.ps[i].suits=ofSuit(g.ps[i].cards,g.target.suit));
+ const most=Math.max(...t.map(i=>g.ps[i].suits)),u=t.filter(i=>g.ps[i].suits===most);
+ if(u.length===1)award(s,u[0],'suits');else{g.phase='draw';g.tied=u}
 }
 /* how: 'fold' (everyone else folded), 'close' (nearest the target), 'suits' (most of the target suit) or 'draw' (the card draw) */
 function award(s,w,how){
@@ -1277,18 +1283,12 @@ function reduce(s0,a){
  case 'DRAWN':if(ph!=='shift'||!mine||q.ready)return s0;q.ready=true;allReady(s);return s;
  /* the final selection needs at least one card: an empty one would always match a target of 0 */
  case 'ADD':if(ph!=='improve'||!mine||q.ready||!isN(a.n,q.keep?0:1,drawn(q)))return s0;q.add=a.n;q.ready=true;allReady(s);return s;
- case 'CHANGE':if(!['select','improve','reveal','suits'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q))||(ph==='suits'&&!g.tied.includes(a.seat)))return s0;q.ready=false;return s;
+ case 'CHANGE':if(!['select','improve','reveal'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q)))return s0;q.ready=false;return s;
  case 'CARD':
-  if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=held(q))return s0;
-  if(q.cards.filter(c=>c===a.v).length>=(a.v?3:2))return s0;   /* three of every value in the deck, and two zeros */
-  q.cards.push(a.v===0?0:a.v);return s;
+  if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=held(q)||!canAdd(q,a.v,a.s))return s0;   /* one of each card in the deck, and two zeros */
+  q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
  case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==held(q))return s0;q.ready=true;if(live(g).every(i=>g.ps[i].ready))score(s);return s;
- case 'SUITS':{
-  if(ph!=='suits'||!g.tied.includes(a.seat)||q.ready||!isN(a.n,q.cards.filter(c=>c===0).length,q.cards.length))return s0;
-  q.suits=a.n;q.ready=true;if(!g.tied.every(i=>g.ps[i].ready))return s;
-  const best=Math.max(...g.tied.map(i=>g.ps[i].suits)),t=g.tied.filter(i=>g.ps[i].suits===best);
-  if(t.length===1)award(s,t[0],'suits');else{g.phase='draw';g.tied=t}return s}
  case 'HIGH':if(ph!=='draw'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;if(g.over){g.phase='over';return s}newDeal(s,nextSeat(g,g.dealer));return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s);return s;
@@ -1303,7 +1303,12 @@ function withRandom(s,a,rnd){
 }
 /* undo never takes back the dice, so a target can't be rolled again */
 function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
+/* a v0.4.0 night left open at the reveal has cards with no shapes, so those hands are entered again */
+function upgrade(s){
+ const g=s.game;if(g&&(g.phase==='suits'||(g.phase==='reveal'&&g.ps.some(q=>q.cards&&q.cards.some(c=>typeof c==='number'))))){
+  g.phase='reveal';g.tied=null;g.ps.forEach(q=>{q.cards=[];q.suits=null;q.ready=false})}
+ return s}
+const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1319,7 +1324,7 @@ const draft={names:['',''],settings:{startCredits:1050,buyIn:350,chips:8,tokens:
 const mkUi=()=>({claim:null,fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'play',confirm:null,toast:null,info:null,give:false});
 const TABLE=6, ui=Array.from({length:7},mkUi);   /* one per seat, plus one for the Table Screen */
 const toastTimers=[];let splashTimer=0;
-function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&o.variant==='shift'))&&o.mode!=='online')return o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
+function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&o.variant==='shift'))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
 st=loadLocal();
 if(st){draft.names=st.players.map(p=>p.name)}
 function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}saveTT()}
@@ -2790,7 +2795,10 @@ const goldDie=t=>`<span class="dd g">${t}</span>`, suitDie=s=>`<span class="dd s
 const suitWord=(s,n)=>SE.SUIT_NAME[s]+(n===1?'':'s');
 const Suits=s=>{const w=suitWord(s,2);return w[0].toUpperCase()+w.slice(1)};
 const cardCls=v=>v>0?'p':v<0?'m':'z';
-const shCard=v=>`<span class="shc ${cardCls(v)}">${sgn(v)}</span>`;
+/* a card's face: its number over its shape, or the Sylop symbol on a zero */
+const face=c=>c.s?sgn(c.v)+suitSvg(c.s):c.v===0?'0'+icon('v-sylop'):sgn(c.v);
+const shCard=(v,s)=>{const c=typeof v==='object'?v:{v,s:s||null};return `<span class="shc ${cardCls(c.v)}">${face(c)}</span>`};
+const cardSay=c=>c.v===0?'zero':`${sgn(c.v)} ${SE.SUIT_NAME[c.s]}`;
 const cardSet=()=>'shcol-'+(st&&st.settings.colours==='green'?'green':'gold');
 function targetLine(seat){const t=st.game.target;return t?`<div class="tline">Target ${goldDie(sgn(t.v))}${suitDie(t.suit)}</div>`:''}
 
@@ -2882,7 +2890,7 @@ function shiftV(seat){
    `<button class="btn primary" data-a="sh-add" ${n==null?'disabled':''}>${n==null?'Pick a Number':n?`Add ${n}, Discard ${d-n}`:'Add None'}</button>`,'');
  }
  if(ph==='reveal')return shiftRevealV(seat,wait);
- if(ph==='suits'||ph==='draw')return shiftTieV(seat,pane);
+ if(ph==='draw')return shiftTieV(seat,pane);
  return '';
 }
 function shiftCoinV(seat){
@@ -2898,22 +2906,21 @@ function shiftDealV(seat){
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n,neg=ui[seat].shneg===stage();
  const head=shHead(seat,`<span class="nw"><em>Target</em><span class="tline l">${goldDie(sgn(t.v))}${suitDie(t.suit)}</span></span>`);
- const line=full?`${sgn(sum)}<small>${off?`Off by ${off}`:'On target'}</small>`:`${q.cards.length}/${n}<small>cards entered</small>`;
- if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(shCard).join('')}</div><p class="say">${sgn(sum)}, ${off?`off by ${off}`:'on target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
- const cnt=v=>q.cards.filter(c=>c===v).length, key=k=>{const v=k?(neg?-k:k):0;return `<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" ${full||cnt(v)>=(v?3:2)?'disabled':''}>${sgn(v)}</button>`};
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`off by ${off}`:'on target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ /* tap a number, then its shape. A zero has no shape, so it goes straight in */
+ const free=v=>v?SE.SUITS.some(x=>SE.canAdd(q,v,x)):SE.canAdd(q,0),pk=full?null:picked(seat,null);
+ const key=k=>{const v=k?(neg?-k:k):0;return `<button class="num ${cardCls(v)} ${v&&pk===k?'on':''}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${k}" ${full||!free(v)?'disabled':''}>${sgn(v)}</button>`};
+ const pv=pk?(neg?-pk:pk):null, shape=x=>`<button class="${pv?cardCls(pv):''}" data-a="sh-card" data-v="${pv}" data-s="${x}" ${pv&&SE.canAdd(q,pv,x)?'':'disabled'} aria-label="${pv?cardSay({v:pv,s:x}):SE.SUIT_NAME[x]}">${pv?sgn(pv):''}${suitSvg(x)}</button>`;
+ const line=full?`${sgn(sum)}<small>${off?`Off by ${off}`:'On target'}</small>`:`${q.cards.length}/${n}<small>${pv?'Now tap its shape':'cards entered'}</small>`;
  const sg=(m,l)=>`<button class="sg ${m?'m':'p'} ${neg===m?'on':''}" data-a="sh-sign" data-m="${m?1:''}" aria-pressed="${neg===m}" aria-label="${m?'Minus':'Plus'} cards">${l}</button>`;
- return `<div class="pane sh rv ${cardSet()}">${head}<div class="grow"><div class="slots">${Array.from({length:n},(_,i)=>i<q.cards.length?`<button class="shc ${cardCls(q.cards[i])}" data-a="sh-un" data-i="${i}" aria-label="Remove ${sgn(q.cards[i])}">${sgn(q.cards[i])}</button>`:'<span class="shc e"></span>').join('')}</div>
- <div class="skeys">${sg(false,'+')}${[1,2,3,4,5,0].map(key).join('')}${sg(true,'−')}${[6,7,8,9,10].map(key).join('')}<button class="del" data-a="sh-un" data-i="${q.cards.length-1}" ${q.cards.length?'':'disabled'} aria-label="Remove the last card">${icon('undo')}</button></div></div>
+ return `<div class="pane sh rv ${cardSet()}">${head}<div class="grow"><div class="slots">${Array.from({length:n},(_,i)=>i<q.cards.length?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${cardSay(q.cards[i])}">${face(q.cards[i])}</button>`:'<span class="shc e"></span>').join('')}</div>
+ <div class="skeys">${sg(false,'+')}${[1,2,3,4,5,0].map(key).join('')}${sg(true,'−')}${[6,7,8,9,10].map(key).join('')}<button class="del" data-a="sh-un" data-i="${q.cards.length-1}" ${q.cards.length?'':'disabled'} aria-label="Remove the last card">${icon('undo')}</button></div><div class="ssuits">${SE.SUITS.map(shape).join('')}</div></div>
  <div class="lockrow"><p class="hand shsum">${line}</p><button class="btn primary" data-a="lock" ${full?'':'disabled'}>Lock In Cards</button></div></div>`;
 }
 function shiftTieV(seat,pane){
- const g=st.game,q=g.ps[seat],t=g.target,inn=g.tied.includes(seat),ph=g.phase,wait=g.tied.filter(i=>!g.ps[i].ready);
- if(ph==='draw')return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} each draw a card. The highest card wins. Draw again if they match.</p>`,
+ const g=st.game,t=g.target,q0=g.ps[g.tied[0]];
+ return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} have ${plural(q0.suits,SE.SUIT_NAME[t.suit])} each, so each draws a card. The highest card wins. Draw again if they match.</p>`,
   `<div class="row acts">${g.tied.map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`);
- const side=obTop('Tie',Suits(t.suit),'var(--sand)','Most wins');
- if(!inn||q.ready)return pane(side,`${targetLine()}<p class="say">It’s a tie!</p><p class="muted">${inn?`You have ${q.suits} ${suitWord(t.suit,q.suits)}. `:''}${waitFor(wait)}</p>`,inn?'<button class="btn ghost" data-a="sh-change">Change</button>':'');
- const n=picked(seat,null),z=q.cards.filter(c=>c===0).length;
- return pane(side,`<p class="say">It’s a tie! How many ${suitWord(t.suit,2)}?</p><div class="tline">${suitDie(t.suit)} Count yours. Zeros count too.</div>${numKeys(upTo(q.cards.length),n,k=>k<z)}`,`<button class="btn primary" data-a="sh-suits" ${n==null?'disabled':''}>${n==null?'Pick a Number':`I Have ${n}`}</button>`,'');
 }
 const howText=(R,r,t)=>{
  if(r.fold)return 'Folded.';
@@ -2924,7 +2931,7 @@ const howText=(R,r,t)=>{
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat),rows=R.rows.slice().sort((a,b)=>b.win-a.win);
  return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop('This Deal',me.win?'You won':me.fold?'You folded':'You lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat out'))}
- <div class="grow"><div class="r3">${rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(shCard).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(R,r,g.target)}</span></div>`).join('')}</div></div>
+ <div class="grow"><div class="r3">${rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(R,r,g.target)}</span></div>`).join('')}</div></div>
  <button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button></div>`;
 }
 function shiftSplashV(seat){
@@ -2947,20 +2954,24 @@ const SHIFT_TABS=[['play','How to Play'],['cards','Cards and Dice']];
 function shiftGuide(tab){
  const rx=(b,t)=>`<i class="rx"><b>${b}:</b> ${t}</i>`, card=(art,h,body)=>`<div><span class="gic">${art}</span><b>${h}</b><span>${body}</span></div>`;
  if(tab==='cards')return `<div class="rules cards shcol-gold"><p>Coruscant Shift uses a 62-card deck: Three shapes, each with cards from +1 to +10 and −1 to −10, and two zeros.</p>
-  <div class="guide">${card(`${shCard(7)}${shCard(-4)}`,'Plus and Minus','Gold cards add and silver cards take away. In other decks, green adds and red takes away. Pick your deck’s colours in the settings.')}
-  ${card(shCard(0),'Zeros','A zero adds nothing to your total, but it counts as every shape when there’s a tie.')}
+  <div class="guide">${card(`${shCard(7,'c')}${shCard(-4,'s')}`,'Plus and Minus','Gold cards add and silver cards take away. In other decks, green adds and red takes away. Pick your deck’s colours in the settings.')}
+  ${card(`${shCard(5,'c')}${shCard(-5,'c')}`,'Circles','20 cards: +1 to +10 and −1 to −10.')}
+  ${card(`${shCard(5,'t')}${shCard(-5,'t')}`,'Triangles','20 cards: +1 to +10 and −1 to −10.')}
+  ${card(`${shCard(5,'s')}${shCard(-5,'s')}`,'Squares','20 cards: +1 to +10 and −1 to −10.')}
+  ${card(`${shCard(10,'t')}${shCard(-9,'t')}`,'Finding the Shape',rx('Gold and silver decks','Low cards show a plain shape. Some high cards have a decorated emblem, so look for the small black shape inside it.')+rx('Green and red decks','The shape is repeated to match the number. Three triangles on a green card is +3.'))}
+  ${card(shCard(0),'Sylops (Zeros)','There are two. A zero adds nothing to your total, but it counts as every shape when there’s a tie.')}
   ${card(goldDie('+5'),'Gold Die','The number to aim for: 0, +5, −5, +10 or −10. There are two sides with 0, so it comes up more often.')}
   ${card(suitDie('t'),'Silver Die','The shape that breaks a tie: Circle, triangle or square.')}</div></div>`;
  return `<div class="guide rulecards shcol-gold">
   ${card(goldDie('+5'),'1. The Aim','Get your cards as close as you can to the number on the gold die.'+rx('Example','The target is +5. Cards of +7 and −2 make exactly +5.'))}
-  ${card(shCard(3),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
-  ${card(shCard(5),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be careful','Once you keep a card, you can’t take it back.'))}
+  ${card(shCard(3,'t'),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
+  ${card(shCard(5,'s'),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be careful','Once you keep a card, you can’t take it back.'))}
   ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. Everyone else matches it or folds.')+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
-  ${card(shCard(-4),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
-  ${card(shCard(2),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
+  ${card(shCard(-4,'c'),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
+  ${card(shCard(2,'t'),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
   ${card(suitDie('s'),'7. Second Choice',rx('Betting On','Bet or fold again after you improve.')+rx('Betting Off','Stay in or fold after you draw, before you improve.'))}
-  ${card(goldDie('0'),'8. The Reveal','Everyone enters their cards and the closest total wins.'+rx('A tie','The most cards with the silver die’s shape wins. Zeros count as every shape.')+rx('Still a tie','Each tied player draws a card. The highest wins.'))}
-  ${card(goldDie('+10'),'9. Winning','The game ends when everyone has dealt the set number of times.'+rx('Betting On (Halcyon rules)','The most chips wins the credits pot.')+rx('Betting Off (printed rules)','The most deals won wins the credits pot.'))}</div>`;
+  ${card(goldDie('0'),'8. The Reveal','Everyone enters their cards and the closest total wins. Tap a card’s number, then its shape.'+rx('A tie','The most cards with the silver die’s shape wins. Zeros count as every shape. The Datapad counts them for you.')+rx('Still a tie','Each tied player draws a card. The highest wins.'))}
+  ${card(goldDie('+10'),'9. Winning','The game ends when everyone has dealt the set number of times.'+rx('Betting On (Halcyon Rules)','The most chips wins the credits pot.')+rx('Betting Off (Printed Rules)','The most deals won wins the credits pot.'))}</div>`;
 }
 
 /* ---------- taps ---------- */
@@ -2978,13 +2989,12 @@ function shiftHandle(a,el,seat,u){
  case 'sh-n':setPick(seat,n);return true;
  case 'sh-keep':return go({type:'KEEP',n:picked(seat,null)});
  case 'sh-add':return go({type:'ADD',n:picked(seat,null)});
- case 'sh-suits':return go({type:'SUITS',n:picked(seat,null)});
  case 'sh-change':return go({type:'CHANGE'});
  case 'sh-drawn':return go({type:'DRAWN'});
  case 'sh-fold':return go({type:'FOLD'});
  case 'sh-stay':return go({type:'STAY',n:Math.min(SE.betCap(st.game),picked(seat,1))});
  case 'sh-sign':u.shneg=el.dataset.m?stage():null;return true;
- case 'sh-card':return go({type:'CARD',v:+el.dataset.v});
+ case 'sh-card':u.shn=null;return go({type:'CARD',v:+el.dataset.v,s:el.dataset.s||null});
  case 'sh-un':return go({type:'UNCARD',i:+el.dataset.i});
  case 'sh-high':dispatch({type:'HIGH',seat:+el.dataset.i});return false;
  }

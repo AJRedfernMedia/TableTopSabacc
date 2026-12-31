@@ -12,7 +12,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.1.0';
+const VERSION='0.2.0';
 const HAND=5, MAX_BET=3;
 const GOLD=[0,0,5,-5,10,-10];   /* the gold die */
 const SUITS=['c','t','s'];      /* the silver die: circle, triangle, square */
@@ -27,7 +27,11 @@ const drawn=q=>HAND-q.keep;             /* cards discarded in the Sabacc Shift, 
 const held=q=>q.keep+(q.add||0);        /* cards in the final selection */
 /* nobody can be asked for more than the poorest player still in can cover, so there are no side pots */
 const betCap=g=>Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips));
-const total=q=>q.cards.reduce((a,b)=>a+b,0);
+/* a card is {v,s}: its number and its shape. The two zeros have no shape (s is null) and count as every one */
+const val=c=>typeof c==='number'?c:c.v;   /* v0.4.0 nights saved the number alone */
+const total=q=>q.cards.reduce((a,c)=>a+val(c),0);
+const ofSuit=(cards,s)=>cards.filter(c=>c.v===0||c.s===s).length;
+const canAdd=(q,v,s)=>v===0?q.cards.filter(c=>c.v===0).length<2:SUITS.includes(s)&&!q.cards.some(c=>c.v===v&&c.s===s);
 function nextSeat(g,from){const n=g.ps.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(!g.ps[i].out)return i}return from}
 function newGame(s){
  const st=s.settings,inGame=s.players.map((p,i)=>canPlay(s,i)),n=inGame.filter(Boolean).length;
@@ -61,7 +65,9 @@ function nextTurn(s){
 function score(s){
  const g=s.game,l=live(g),d=i=>Math.abs(total(g.ps[i])-g.target.v),best=Math.min(...l.map(d)),t=l.filter(i=>d(i)===best);
  if(t.length===1){award(s,t[0],'close');return}
- g.phase='suits';g.tied=t;t.forEach(i=>g.ps[i].ready=false);
+ t.forEach(i=>g.ps[i].suits=ofSuit(g.ps[i].cards,g.target.suit));
+ const most=Math.max(...t.map(i=>g.ps[i].suits)),u=t.filter(i=>g.ps[i].suits===most);
+ if(u.length===1)award(s,u[0],'suits');else{g.phase='draw';g.tied=u}
 }
 /* how: 'fold' (everyone else folded), 'close' (nearest the target), 'suits' (most of the target suit) or 'draw' (the card draw) */
 function award(s,w,how){
@@ -111,18 +117,12 @@ function reduce(s0,a){
  case 'DRAWN':if(ph!=='shift'||!mine||q.ready)return s0;q.ready=true;allReady(s);return s;
  /* the final selection needs at least one card: an empty one would always match a target of 0 */
  case 'ADD':if(ph!=='improve'||!mine||q.ready||!isN(a.n,q.keep?0:1,drawn(q)))return s0;q.add=a.n;q.ready=true;allReady(s);return s;
- case 'CHANGE':if(!['select','improve','reveal','suits'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q))||(ph==='suits'&&!g.tied.includes(a.seat)))return s0;q.ready=false;return s;
+ case 'CHANGE':if(!['select','improve','reveal'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q)))return s0;q.ready=false;return s;
  case 'CARD':
-  if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=held(q))return s0;
-  if(q.cards.filter(c=>c===a.v).length>=(a.v?3:2))return s0;   /* three of every value in the deck, and two zeros */
-  q.cards.push(a.v===0?0:a.v);return s;
+  if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=held(q)||!canAdd(q,a.v,a.s))return s0;   /* one of each card in the deck, and two zeros */
+  q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
  case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==held(q))return s0;q.ready=true;if(live(g).every(i=>g.ps[i].ready))score(s);return s;
- case 'SUITS':{
-  if(ph!=='suits'||!g.tied.includes(a.seat)||q.ready||!isN(a.n,q.cards.filter(c=>c===0).length,q.cards.length))return s0;
-  q.suits=a.n;q.ready=true;if(!g.tied.every(i=>g.ps[i].ready))return s;
-  const best=Math.max(...g.tied.map(i=>g.ps[i].suits)),t=g.tied.filter(i=>g.ps[i].suits===best);
-  if(t.length===1)award(s,t[0],'suits');else{g.phase='draw';g.tied=t}return s}
  case 'HIGH':if(ph!=='draw'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;if(g.over){g.phase='over';return s}newDeal(s,nextSeat(g,g.dealer));return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s);return s;
@@ -137,7 +137,12 @@ function withRandom(s,a,rnd){
 }
 /* undo never takes back the dice, so a target can't be rolled again */
 function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
+/* a v0.4.0 night left open at the reveal has cards with no shapes, so those hands are entered again */
+function upgrade(s){
+ const g=s.game;if(g&&(g.phase==='suits'||(g.phase==='reveal'&&g.ps.some(q=>q.cards&&q.cards.some(c=>typeof c==='number'))))){
+  g.phase='reveal';g.tied=null;g.ps.forEach(q=>{q.cards=[];q.suits=null;q.ready=false})}
+ return s}
+const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

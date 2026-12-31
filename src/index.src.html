@@ -89,7 +89,7 @@ button:disabled{cursor:default;opacity:.38}
 .guide svg{width:36px;height:36px;color:var(--teal);grid-row:span 2}
 .guide b{font-size:15px}.guide span{font-size:13.5px;color:var(--mute);line-height:1.3}
 .guide .x{opacity:.45}
-.rulecards>div{align-items:start;padding:16px 12px}.rulecards svg{grid-row:span 2;align-self:start}.rulecards .rxh,.rulecards .rx{display:block;font-style:normal;margin-top:6px}.rulecards .rx b{color:var(--ink)}.gtip{margin:10px 2px 0;font-size:13px;color:var(--mute)}.rulecards ol{margin:4px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.rulecards>div{align-items:start;padding:16px 12px}.rulecards svg{grid-row:span 2;align-self:start}.rulecards .rxh,.guide .rx{display:block;font-style:normal;margin-top:6px}.guide .rx b{color:var(--ink)}.gtip{margin:10px 2px 0;font-size:13px;color:var(--mute)}.rulecards ol{margin:4px 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .gtabs{flex-wrap:wrap}.gtabs button{flex:1 1 22%;min-height:40px;padding:2px 4px;font-size:13.5px;line-height:1.1}
 .rules .sand{color:var(--sand)}.rules .blood{color:var(--blood)}
 .rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
@@ -648,19 +648,19 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .nb{padding:9px 12px;border-radius:12px;background:#0005;border:1px solid var(--edge);font-size:14px;color:var(--mute);text-align:center}.nb b{color:var(--ink)}
 .keep{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;width:100%}.keep button{min-height:46px;border-radius:10px;border:1px solid var(--edge);background:#06262b;font:800 20px var(--disp)}.keep .on{background:var(--pc);color:#151208;border-color:transparent}
 .betbox{display:flex;align-items:center;justify-content:center;gap:14px}.betbox button{width:54px;height:48px;border-radius:12px;border:1px solid var(--edge);background:#0d3236;font-size:24px;line-height:1}.betbox b{font:800 32px/1 var(--disp);min-width:86px;text-align:center}
-.shc{display:inline-grid;place-items:center;width:27px;height:34px;padding:0;border-radius:6px;border:1.5px solid var(--cl);background:var(--cb);color:var(--cc);font:800 13.5px/1 var(--disp)}
-.shcol-gold{--pb:#ffe2a0;--pl:#d79c36;--pt:#6b4707;--mb:#e3e9ec;--ml:#93a3ab;--mt:#38474f}.shcol-green{--pb:#c9efb5;--pl:#6fbf4c;--pt:#1c5316;--mb:#ffc9cc;--ml:#e0525a;--mt:#7a1119}
+.shc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:27px;height:36px;padding:0;border-radius:6px;border:1.5px solid var(--cl);background:var(--cb);color:var(--cc);font:800 13.5px/1 var(--disp)}
+.shc svg{width:10px;height:10px;fill:currentColor;flex:none}.shcol-gold{--pb:#ffe2a0;--pl:#d79c36;--pt:#6b4707;--mb:#e3e9ec;--ml:#93a3ab;--mt:#38474f}.shcol-green{--pb:#c9efb5;--pl:#6fbf4c;--pt:#1c5316;--mb:#ffc9cc;--ml:#e0525a;--mt:#7a1119}
 .p{--cb:var(--pb);--cl:var(--pl);--cc:var(--pt)}.m{--cb:var(--mb);--cl:var(--ml);--cc:var(--mt)}.z{--cb:#1a1a1a;--cl:#f3ead6;--cc:#f3ead6}
-.slots{display:flex;gap:6px;justify-content:center}.slots .shc{width:40px;height:44px;font-size:18px;border-radius:8px}.shc.e{border:1.5px dashed #ffffff40;background:#0004}
+.slots{display:flex;gap:6px;justify-content:center}.slots .shc{width:42px;height:46px;font-size:17px;border-radius:8px}.slots .shc svg{width:14px;height:14px}.ssuits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.ssuits button{min-height:42px;padding:0;border-radius:9px;border:1.5px solid var(--cl,var(--edge));background:#06262b;color:var(--mute);font:800 17px/1 var(--disp);display:flex;align-items:center;justify-content:center;gap:7px}.ssuits svg{width:17px;height:17px;fill:currentColor}.ssuits .p,.ssuits .m,.skeys .num.on{background:var(--cb);color:var(--cc)}.ssuits button:disabled{opacity:.5}.shc.e{border:1.5px dashed #ffffff40;background:#0004}
 .skeys{display:grid;grid-template-columns:1.15fr repeat(6,minmax(0,1fr));gap:4px}.skeys button{min-height:42px;padding:0;border-radius:9px;border:1.5px solid var(--cl,var(--edge));background:#06262b;color:var(--cb,var(--ink));font:800 17px/1 var(--disp)}.skeys .z{color:#fff}.skeys .sg{font-size:24px}.skeys .sg.on{background:var(--cb);color:var(--cc)}.skeys .sg:not(.on){opacity:.6}.skeys .del svg{width:20px;height:20px;display:block;margin:auto}
 .sh .nxl{white-space:normal;line-height:1.15}
 .shsum small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:var(--mute)}
-.rv.sh.tight .skeys button{min-height:36px}.rv.sh.tight .slots .shc{height:36px}.rv.sh.tight2 .skeys button{min-height:32px}.rv.sh.tight2 .slots .shc{height:31px}
+.rv.sh.tight :is(.skeys,.ssuits) button{min-height:36px}.rv.sh.tight .slots .shc{height:38px;font-size:15px;gap:2px}.rv.sh.tight2 :is(.skeys,.ssuits) button{min-height:32px}.rv.sh.tight2 .slots .shc{height:32px;font-size:13px;gap:1px}
 .r3{display:flex;flex-direction:column;gap:7px}.r3>div{padding:5px 11px;border-radius:12px;background:#0006;border-left:3px solid var(--oc);display:grid;grid-template-columns:1fr auto 38px;gap:1px 8px;align-items:center}.r3 .win{border-left-width:6px;background:color-mix(in srgb,var(--oc) 16%,#0006)}.r3 .n{font-weight:700;color:var(--oc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r3 .v{font:800 18px var(--disp);text-align:right}.r3 .d{grid-column:1/-1;font-size:13.5px;color:var(--mute)}.r3 .hr{display:flex;gap:3px}
 .pots{display:grid;grid-template-columns:.8fr .8fr 1fr 1fr;gap:4px;padding:3px 5px}.pots.off{grid-template-columns:.8fr 1.2fr 1.2fr}.pots.flip{transform:rotate(180deg)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
-.sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:26px;font-size:10.5px}.guide .gic .shc:only-child{width:30px;height:38px;font-size:15px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
+.sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 </style>
 </head>
@@ -681,7 +681,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.0
+   Sabacc Datapad v0.4.1
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -698,7 +698,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.0', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.1', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -755,7 +755,7 @@ const draft={names:['',''],settings:{startCredits:1050,buyIn:350,chips:8,tokens:
 const mkUi=()=>({claim:null,fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'play',confirm:null,toast:null,info:null,give:false});
 const TABLE=6, ui=Array.from({length:7},mkUi);   /* one per seat, plus one for the Table Screen */
 const toastTimers=[];let splashTimer=0;
-function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&o.variant==='shift'))&&o.mode!=='online')return o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
+function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&o.variant==='shift'))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
 st=loadLocal();
 if(st){draft.names=st.players.map(p=>p.name)}
 function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}saveTT()}

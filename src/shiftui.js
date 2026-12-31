@@ -22,6 +22,10 @@ const GAMES=[
   art:()=>LION_ART},
  {id:'spike',cat:'Spike',name:'Corellian Spike',text:'Get your cards as close to zero as you can. Matching dice change every hand.',tags:['62-Card Deck','Two Pots'],
   art:()=>SPIKE_DICE}];
+/* the game row on the Guide and More Stats: each game's picture over a short name (AJ's choice, v0.4.27) */
+const SHORT={all:'All',kessel:'Kessel',shift:'Coruscant',redlion:'Red Lion',spike:'Spike'};
+const ALL_ART='<svg viewBox="0 0 24 24" class="allg" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>';
+const gameTiles=(ids,on,act)=>`<div class="gtiles${ids.length>4?' five':''}">${ids.map(id=>{const g=GAMES.find(x=>x.id===id);return `<button class="${id===on?'on':''}" data-a="${act}" data-g="${id}" aria-pressed="${id===on}" aria-label="${g?g.name:'All Games'}"><span class="ga">${g?g.art():ALL_ART}</span><span class="gn">${SHORT[id]}</span></button>`}).join('')}</div>`;
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
 draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);draft.spike=Object.assign({},KE.DEFAULTS);
 

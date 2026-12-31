@@ -674,8 +674,12 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .stats.in>div{background:#ffffff0a}.stats.in.two{grid-template-columns:1fr 1fr}.hbar.how{grid-template-columns:150px 1fr 26px}.tgrow{display:grid;grid-template-columns:36px 1fr 44px 40px;align-items:center;gap:9px}.tgrow .dd{width:36px;border-radius:8px;font-size:15px;box-shadow:none}.tgb{height:12px;border-radius:6px;background:#ffffff14;overflow:hidden}.tgb i{display:block;height:100%;width:var(--w);background:var(--teal)}.tgrow b{font:700 15px var(--disp);text-align:right}.tgrow small{color:var(--mute);text-align:right}
 .nhc{display:flex;gap:3px;justify-content:flex-end}.nhc .shc{width:22px;height:30px;font-size:11.5px;gap:2px}.tcentre .r3,.tbc .r3{width:100%;text-align:left}.tbc .r3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.tcentre .bigdice .dd,.tbc .bigdice .dd{width:52px}@media(orientation:landscape) and (max-height:820px){.tseats.k1{--s:1.18}.tseats.k2{--s:1.06}}@media(orientation:landscape){.tbc .bigdice .dd{width:44px;font-size:18px}.tside.sh .tcb .sctk .mb{width:1.9em!important;height:2.3em!important}}.gcard[open]{padding-bottom:8px}.tside>.pane .st td{padding-block:3px}.tside>.pane{gap:6px}
 .fan.f2 i:nth-child(1){transform:rotate(-9deg)}.fan.f2 i:nth-child(2){transform:rotate(9deg)}.credit{margin-top:14px;line-height:1.45}.credit a{color:var(--teal)}
-.ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
-.gshort{gap:5px}.gshort button{flex:1 1 auto;padding:0 6px;font-size:14px;white-space:nowrap;min-width:0}
+.gtiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;flex:none}
+.gtiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;padding:10px 2px 9px;border:1.5px solid var(--edge);border-radius:12px;background:#0d3236;color:var(--ink);font-weight:600;font-size:14px;line-height:1.1;white-space:nowrap}
+.gtiles button.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,#0d3236);box-shadow:0 0 0 1.5px var(--pc)}
+.gtiles .ga{display:grid;place-items:center;height:42px}.gtiles .ga svg{display:block;width:auto;height:42px;margin:0;max-width:none}.gtiles .ga .logo{height:46px}
+.gtiles.five{gap:6px}.gtiles.five button{font-size:12px}.gtiles.five .ga,.gtiles.five .ga svg{height:36px}.gtiles.five .ga .logo{height:38px}.gtiles .ga .allg,.gtiles.five .ga .allg{height:26px;color:var(--teal)}
+@media (max-width:350px){.gtiles,.gtiles.five{gap:4px}.gtiles button{font-size:12.5px}.gtiles.five button{font-size:10.5px;padding-inline:0}.gtiles .ga .logo,.gtiles .ga svg{height:36px}.gtiles.five .ga .logo,.gtiles.five .ga svg{height:30px}}
 .bgrow{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 60px;gap:4px;align-items:center;width:100%;min-height:40px;padding:0;border:0;border-top:1px solid #38cbbb22;background:none;color:var(--ink);font-size:14px;text-align:right}.bgrow span{text-align:left}.bgrow.sh{border:0;min-height:0}.bgrow em{font-style:normal;font-size:12px;color:var(--mute)}.bgrow .npl{grid-column:2/-1}
 </style>
 </head>
@@ -795,7 +799,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.26
+   Sabacc Datapad v0.4.27
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -812,7 +816,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.26', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.27', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1784,7 +1788,7 @@ const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
 const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
 function guideV(tab,n){
  const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(st.variant||'kessel'):draft.variant;
- const pick=view==='guide'?`<div class="tabs ggame">${GAMES.map(g=>`<button class="${gm===g.id?'on':''}" data-a="gg" data-g="${g.id}">${g.name}</button>`).join('')}</div>`:'';
+ const pick=view==='guide'?gameTiles(GAMES.map(g=>g.id),gm,'gg'):'';
  if(gm!=='kessel'){const tabs=gm==='spike'&&!(view==='game'&&isBasic())?[SHIFT_TABS[0],['hands','Winning Hands'],SHIFT_TABS[1]]:SHIFT_TABS,t=tabs.some(x=>x[0]===tab)?tab:'play';
   return pick+`<div class="tabs gtabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+({redlion:lionGuide,spike:spikeGuide}[gm]||shiftGuide)(t)}
  tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'play';
@@ -3206,6 +3210,10 @@ const GAMES=[
   art:()=>LION_ART},
  {id:'spike',cat:'Spike',name:'Corellian Spike',text:'Get your cards as close to zero as you can. Matching dice change every hand.',tags:['62-Card Deck','Two Pots'],
   art:()=>SPIKE_DICE}];
+/* the game row on the Guide and More Stats: each game's picture over a short name (AJ's choice, v0.4.27) */
+const SHORT={all:'All',kessel:'Kessel',shift:'Coruscant',redlion:'Red Lion',spike:'Spike'};
+const ALL_ART='<svg viewBox="0 0 24 24" class="allg" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>';
+const gameTiles=(ids,on,act)=>`<div class="gtiles${ids.length>4?' five':''}">${ids.map(id=>{const g=GAMES.find(x=>x.id===id);return `<button class="${id===on?'on':''}" data-a="${act}" data-g="${id}" aria-pressed="${id===on}" aria-label="${g?g.name:'All Games'}"><span class="ga">${g?g.art():ALL_ART}</span><span class="gn">${SHORT[id]}</span></button>`}).join('')}</div>`;
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
 draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);draft.spike=Object.assign({},KE.DEFAULTS);
 
@@ -3863,11 +3871,10 @@ function shAlert(prev,next){
 const SH_STAT_TABS=[['over','Overview'],['wins','Wins'],['rivals','Rivals']];
 const statGames=()=>{const o=net.nights&&net.nights.others;return o?GAMES.filter(g=>g.id==='kessel'||o[g.id]):[]};
 /* the switch at the top: every game keeps its own numbers, and All puts them together (once the server sends it) */
-const SHORT={all:'All',kessel:'Kessel',shift:'Coruscant',redlion:'Red Lion',spike:'Spike'};
 const statTabs=()=>{const l=statGames().map(g=>g.id);return l.length>1&&net.nights.all?['all',...l]:l};
 const statGame=()=>{const l=statTabs();return l.includes(net.stGame)?net.stGame:l.includes('all')?'all':'kessel'};
 function statSwitch(){const l=statTabs(),on=statGame();
- return l.length>1?`<div class="tabs ggame gshort">${l.map(g=>`<button class="${g===on?'on':''}" data-a="st-game" data-g="${g}" aria-pressed="${g===on}" aria-label="${g==='all'?'All Games':nameOf(g)}">${SHORT[g]}</button>`).join('')}</div>`:''}
+ return l.length>1?gameTiles(l,on,'st-game'):''}
 /* every game together: only what means the same in all of them */
 function allStatsV(){
  const x=net.nights.all,tab=net.stTab==='rivals'?'rivals':'over',B=v=>`<b>${v}</b>`,cell=(b,l)=>`<div>${b}<span>${l}</span></div>`;

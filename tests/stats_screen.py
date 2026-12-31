@@ -56,7 +56,7 @@ async def main():
             if a["biggestPotWon"] != 1050: ERRORS.append("biggest pot across games")
             for t in ["over", "rivals"]:
                 await pg.click(f"[data-a=st-tab][data-t={t}]"); await pg.wait_for_timeout(150); await pg.screenshot(path=str(SHOTS / f"all-{t}.png"))
-                over = await pg.evaluate("[...document.querySelectorAll('.stbody *,.gshort,.gshort *')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className).slice(0,5)")
+                over = await pg.evaluate("[...document.querySelectorAll('.stbody *,.gtiles,.gtiles *')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className).slice(0,5)")
                 if over: ERRORS.append(f"all {t} overflow {over}")
             await pg.click("[data-a=st-tab][data-t=over]"); await pg.click(".bgrow[data-g=shift]")
             if not await pg.evaluate("document.querySelector('[data-a=st-game][data-g=shift]').classList.contains('on')"): ERRORS.append("By Game row did not open that game")

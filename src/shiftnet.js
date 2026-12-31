@@ -163,11 +163,10 @@ function shAlert(prev,next){
 const SH_STAT_TABS=[['over','Overview'],['wins','Wins'],['rivals','Rivals']];
 const statGames=()=>{const o=net.nights&&net.nights.others;return o?GAMES.filter(g=>g.id==='kessel'||o[g.id]):[]};
 /* the switch at the top: every game keeps its own numbers, and All puts them together (once the server sends it) */
-const SHORT={all:'All',kessel:'Kessel',shift:'Coruscant',redlion:'Red Lion',spike:'Spike'};
 const statTabs=()=>{const l=statGames().map(g=>g.id);return l.length>1&&net.nights.all?['all',...l]:l};
 const statGame=()=>{const l=statTabs();return l.includes(net.stGame)?net.stGame:l.includes('all')?'all':'kessel'};
 function statSwitch(){const l=statTabs(),on=statGame();
- return l.length>1?`<div class="tabs ggame gshort">${l.map(g=>`<button class="${g===on?'on':''}" data-a="st-game" data-g="${g}" aria-pressed="${g===on}" aria-label="${g==='all'?'All Games':nameOf(g)}">${SHORT[g]}</button>`).join('')}</div>`:''}
+ return l.length>1?gameTiles(l,on,'st-game'):''}
 /* every game together: only what means the same in all of them */
 function allStatsV(){
  const x=net.nights.all,tab=net.stTab==='rivals'?'rivals':'over',B=v=>`<b>${v}</b>`,cell=(b,l)=>`<div>${b}<span>${l}</span></div>`;

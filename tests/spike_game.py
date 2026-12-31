@@ -15,7 +15,8 @@ async def main():
         async def shot(pg, n, fit=True):
             await pg.wait_for_timeout(150)
             bad = await pg.evaluate("""()=>{const o=[];document.querySelectorAll('section>.pane').forEach((q,i)=>{if(q.scrollHeight>q.clientHeight+1)o.push(i+': '+(q.scrollHeight-q.clientHeight)+'px over');if(q.style.transform)o.push(i+': shrunk '+q.style.transform)});
-              document.querySelectorAll('.pane :is(b,span,p,button,small,h3)').forEach(e=>{if(e.scrollWidth>e.clientWidth+1&&e.clientWidth>0&&getComputedStyle(e).overflow!=='visible')o.push('cut: '+e.textContent.slice(0,40))});return o}""")
+              document.querySelectorAll('.pane :is(b,span,p,button,small,h3)').forEach(e=>{if(e.scrollWidth>e.clientWidth+1&&e.clientWidth>0&&getComputedStyle(e).overflow!=='visible')o.push('cut: '+e.textContent.slice(0,40))});
+              document.querySelectorAll('.hd .tb').forEach(t=>{t.querySelectorAll('*').forEach(e=>{const c=getComputedStyle(e);if(e.tagName!=='I'&&(parseFloat(c.borderBottomWidth)||parseFloat(c.borderTopWidth)))o.push('stray line in the round box: '+e.textContent)});const k=[...t.children].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);k.forEach((r,j)=>{if(j&&r.top<k[j-1].bottom-2)o.push('overlap in the round box: '+t.textContent)})});return o}""")
             if bad and fit: errs.append(f"{n}: {bad}")
             await pg.screenshot(path=str(SHOTS / f"spike-{n}.png"))
         G = lambda pg: pg.evaluate("window.__ks.state.game")

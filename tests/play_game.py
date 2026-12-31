@@ -40,6 +40,7 @@ async def main():
         st = await pg.evaluate('window.__ks.state')
         print('phase', st['game']['phase'], 'starter', st['game']['coin'], 'tokens', [[t['id'] for t in q['tokens']] for q in st['game']['ps']])
         await pg.screenshot(path=SHOTS+'/5-play.png')
+        bad=await pg.evaluate("""()=>{const o=[];document.querySelectorAll('.hd .tb').forEach(t=>{t.querySelectorAll('*').forEach(e=>{const c=getComputedStyle(e);if(e.tagName!=='I'&&(parseFloat(c.borderBottomWidth)||parseFloat(c.borderTopWidth)))o.push('stray line in the round box: '+e.textContent)});const k=[...t.children].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);k.forEach((r,j)=>{if(j&&r.top<k[j-1].bottom-2)o.push('overlap in the round box: '+t.textContent)})});return [o,document.querySelectorAll('.hd .tb').length]}"""); assert bad==[[],2], bad
         # play through 3 turns
         for step in range(6):
             st = await pg.evaluate('window.__ks.state'); g=st['game']

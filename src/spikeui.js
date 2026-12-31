@@ -17,7 +17,7 @@ const spikeSummary=()=>{const s=spikeSet();return `<p class="nb"><b>Corellian Sp
 const aimBox=()=>obTop('Aim For','0','',st.settings.betting?'Wins Both Pots':isBasic()?'Closest Wins':'Best Hand Wins');
 function spikeHead(seat,side){
  const g=st.game,q=g.ps[seat],ph=g.phase;
- const big=['draw','bet','spike'].includes(ph)?`<span class="nwr rnd">Round ${g.draw}<small>/${KE.ROUNDS}</small></span>`:ph==='deal'?'Deal':'Reveal';
+ const big=['draw','bet','spike'].includes(ph)?`<span class="nwr of3">Round ${g.draw}<small>/${KE.ROUNDS}</small></span>`:ph==='deal'?'Deal':'Reveal';
  return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut||q.fold?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'Card':'Cards'}</span>`);
 }
 const spikeMoved=m=>isBasic()?{gain:'You added a card.',trade:'You swapped a card.',stand:'You stayed.'}[m]:{gain:'You gained a card.',trade:'You traded a card.',swap:'You swapped a card.',stand:'You stood.'}[m];

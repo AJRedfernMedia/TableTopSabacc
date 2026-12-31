@@ -7,11 +7,8 @@
 const LION_ART=`/*LIONART*/`;
 const lionBuyIn=()=>{const s=draft.redlion;return `${fmt(s.buyIn)} buy-in · Winner takes the pot`};
 function lionBody(s,p){
- const x=setBits(s,p);
- return `<p class="nb"><b>How it works:</b> Two cards each, one target and three draws. If the Spike dice match between draws, everyone bins their hand. The closest to the target takes the pot.</p>
- <h3>Game Settings</h3><div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>
- <p class="muted small">Games are short: One deal each. There is no betting and no folding.</p>
- ${x.colours}`;
+ const x=setBits(s,p),boxes=`<div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>${x.colours}`;
+ return `${p==='lb'?'':'<p class="muted small rl">Two cards · Three draws · Closest to the target wins</p>'}${setRow(s,boxes)}`;
 }
 const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${statNote()}</p>`;
 

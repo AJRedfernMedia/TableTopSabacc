@@ -47,7 +47,8 @@ async def main():
             t = "on" if betting else "off"
             if betting: await pg.click("[data-g=shift]"); await pg.click("[data-a=game-ok]"); check(await pg.locator(".tabs .on").first.inner_text() == "On", "Halcyon is the default")
             else: await pg.click('[data-a=sh-set][data-v="false"]')
-            await shot(f"02-settings-{t}"); await pg.click("[data-a=sh-names]")
+            await shot(f"02-settings-{t}"); check(not await pg.locator(".set2").count(), f"{t}: Game Settings start closed")
+            await pg.click("[data-a=set-open]"); await shot(f"02-settings-open-{t}"); check(await pg.locator(".set2>div").count() == (4 if betting else 3), f"{t}: they open when tapped"); await pg.click("[data-a=set-open]"); await pg.click("[data-a=sh-names]")
             await pg.fill('input[data-name="0"]', N0); await pg.fill('input[data-name="1"]', N1); await shot(f"03-names-{t}")
             await tap(0, "confirm-names"); await shot(f"04-coin-{t}")
             await tap(0, "flip"); await pg.wait_for_timeout(1900); await shot(f"05-dealer-{t}"); await tap(1, "coin-ok")

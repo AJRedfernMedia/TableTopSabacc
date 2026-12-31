@@ -58,15 +58,20 @@ const setBits=(s,p='sh')=>({
    a night keeps the rule it started with */
 const raiseRule=()=>{if(net.site&&net.site.play)return !!net.site.play.shiftRaise;try{return localStorage.getItem(RAISE_KEY)==='1'}catch(e){return false}};
 const raiseName=s=>s.raise?'One Raise':'Match or Fold';
-const raiseNote=s=>s.betting?`<p class="nb"><b>${raiseName(s)}:</b> ${s.raise?'The first player bets. One player after them can raise it, up to 3 chips each in total.':'The first player bets, and everyone else matches it or folds.'}</p>`:'';
+/* the settings people rarely change sit in one closed row that sums them up, and opens when tapped */
+const cardWord=s=>s.colours==='gold'?'Gold and silver cards':'Green and red cards';
+const shSum=(s,lead)=>[[lead,`${fmt(s.startCredits)} credits`,`${fmt(s.buyIn)} buy-in`],s.tokens!=null?[plural(s.chips,'chip'),`${plural(s.tokens,'Shift Card')} each`]:[s.deals!=null?`${plural(s.deals,'deal')} each`:'One deal per game',s.betting?plural(s.chips,'chip'):'',cardWord(s)]].map(l=>l.filter(Boolean).join(' · ')).join('<br>');
+const setRow=(s,body,lead,fixed)=>fixed?`<div class="setrow"><span><b>Game Settings</b><small>${shSum(s,lead)}</small></span></div>`
+ :`<button class="setrow ${draft.open?'open':''}" data-a="set-open" aria-expanded="${!!draft.open}"><span><b>Game Settings</b>${draft.open?'':`<small>${shSum(s,lead)}</small>`}</span><i aria-hidden="true">›</i></button>${draft.open?`<div class="setin">${body}</div>`:''}`;
+const ruleLine=s=>s.betting?`Halcyon Rules · ${raiseName(s)} · Most chips wins the pot`:'Printed Rules · Most deals won takes the pot';
 function shiftBody(s,p){
+ s=p==='lb'?s:Object.assign({},s,{raise:raiseRule()});
  const on=s.betting,{step,colours}=setBits(s,p);
- return `<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'],p)}
- <p class="nb"><b>${on?'Halcyon Rules:</b> Bet or fold twice in every deal. The most chips at the end wins the pot.':'Printed Rules:</b> Stay in or fold twice in every deal. The most deals won takes the pot.'}</p>
- ${raiseNote(p==='lb'?s:Object.assign({},s,{raise:raiseRule()}))}
- <h3>Game Settings</h3><div class="set2 boxed">${step('startCredits','Starting Credits',fmt(s.startCredits))}${step('buyIn','Buy-In per Game',fmt(s.buyIn))}${step('deals','Deals Each',s.deals)}${on?step('chips','Chips per Game',s.chips):''}</div>
- ${colours}`;
+ const bet=`<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'],p)}<p class="muted small rl">${ruleLine(s)}</p>`;
+ const boxes=`<div class="set2 boxed">${step('startCredits','Starting Credits',fmt(s.startCredits))}${step('buyIn','Buy-In per Game',fmt(s.buyIn))}${step('deals','Deals Each',s.deals)}${on?step('chips','Chips per Game',s.chips):''}</div>${colours}`;
+ return p==='lb'?setRow(s,bet+boxes,betLead(s)):bet+setRow(s,boxes);
 }
+const betLead=s=>s.betting===undefined?'':s.betting?`Betting On, ${raiseName(s)}`:'Betting Off';
 function shiftSetV(){
  const lion=draft.variant==='redlion';
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">${lion?'Red Lion Shift':'Coruscant Shift'}</span></header>
@@ -166,7 +171,7 @@ function shiftRevealV(seat,wait){
  if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`off by ${off}`:'on target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
  /* one card at a time (AJ's choice, v0.4.6): its number, then the matching card from six. A zero needs one tap */
  const k=q.cards.length,free=v=>v?SE.SUITS.some(x=>SE.canAdd(q,v,x)||SE.canAdd(q,-v,x)):SE.canAdd(q,0),pk=full?null:picked(seat,null);
- const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${cardSay(q.cards[i])}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> ${sgn(sum)}</b><span class="${off||!k?'':'ok'}">${!k?'&nbsp;':off?`${off} away`:'On target'}</span></span></div>`;
+ const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${cardSay(q.cards[i])}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> <em>${sgn(sum)}</em></b><span class="${off||!k?'':'ok'}">${!k?'&nbsp;':off?`${off} away`:'On target'}</span></span></div>`;
  const ask=(b,small)=>`<div class="oq">${small?`<small>${small}</small>`:''}<b>${b}</b></div>`,num=v=>`<button class="num ${v?'':'w z'}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${v}" ${free(v)?'':'disabled'} ${v?'':'aria-label="0, Sylop"'}><span>${v}</span>${v?'':icon('v-sylop')}</button>`;
  const card=(v,x)=>`<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" data-s="${x}" ${SE.canAdd(q,v,x)?'':'disabled'} aria-label="${cardSay({v,s:x})}"><span>${sgn(v)}</span>${suitSvg(x)}</button>`;
  const body=full?`<div class="oq"><b>All cards in</b><small>Tap one to change it</small></div>`
@@ -241,7 +246,7 @@ function shiftHandle(a,el,seat,u){
  const n=el.dataset.n!=null?+el.dataset.n:null, go=x=>{dispatch(Object.assign({seat},x));return false};
  switch(a){
  case 'game':draft.variant=el.dataset.g;return true;
- case 'game-ok':if(draft.host){view='host';return true}ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
+ case 'game-ok':draft.open=false;if(draft.host){view='host';return true}ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
  case 'sh-step':stepShift(draft[draft.variant],el.dataset.k,+el.dataset.d);return true;
  case 'sh-set':{const v=el.dataset.v;draft[draft.variant][el.dataset.k]=v==='true'?true:v==='false'?false:v;return true}
  case 'sh-names':view='names';return true;

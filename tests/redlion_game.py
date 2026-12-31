@@ -45,6 +45,7 @@ async def main():
         await pg.click("[data-a=play]"); await shot("01-choose")
         check(await pg.locator(".vc .vt>b").all_inner_texts() == ["Kessel Sabacc", "Coruscant Shift", "Red Lion Shift"] and await pg.locator(".vc.on .vt>b").all_inner_texts() == ["Kessel Sabacc"], "listed last under Shift, Kessel still picked")
         await pg.click("[data-g=redlion]"); await pg.click("[data-a=game-ok]"); await shot("02-settings")
+        await pg.click("[data-a=set-open]"); await shot("02-settings-open")
         await pg.click('[data-a=sh-step][data-k=buyIn][data-d="1"]'); check("125" in await pg.inner_text(".set2"), "buy-in changes"); await pg.click('[data-a=sh-step][data-k=buyIn][data-d="-1"]')
         await pg.click("[data-a=sh-names]"); await pg.fill('input[data-name="0"]', N0); await pg.fill('input[data-name="1"]', N1); await shot("03-names")
         await tap(0, "confirm-names"); await shot("04-coin"); await tap(0, "flip"); await pg.wait_for_timeout(1900); await shot("05-dealer"); await tap(1, "coin-ok")

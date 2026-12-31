@@ -29,7 +29,7 @@ async function api(op,body={},as){
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
  return j;
 }
-function flash(text){net.msg=text;clearTimeout(flash.t);flash.t=setTimeout(()=>{net.msg=null;render()},3800);render()}
+function flash(text){net.msg=text;flash.n=(flash.n||0)+1;clearTimeout(flash.t);flash.t=setTimeout(()=>{net.msg=null;render()},3800);render()}
 function msgV(cls=''){return net.msg?`<button class="msg ${cls}" data-a="msg-x">${esc(net.msg)}</button>`:''}
 const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 function busy(on){net.busy=on;document.getElementById('app').classList.toggle('busy',on)}
@@ -399,12 +399,12 @@ function signOutV(){const so=net.so;
   <button class="btn ghost" data-a="so-close">Cancel</button></div></div>`}
 function hostV(){
  const r=net.hostRole,k=draft.variant;
- return `<div class="pane scroll page"><header class="who"><span class="nm">Host ${nameOf(k)}</span></header>
- <p class="muted">You set the game up and start it. Everyone else joins with the code you’ll get next.</p>
+ return `<div class="pane scroll page choose"><header class="who"><span class="nm">Host ${nameOf(k)}</span></header>
+ <p class="muted">Everyone else joins with the code you’ll get next.</p>
  <div class="roles"><button class="role ${r==='player'?'on':''}" data-a="hrole" data-r="player">${icon('back','mi')}<b>I’m Playing</b><span>This phone is my seat</span></button>
- <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>This phone or tablet sits in the middle and shows the whole table</span></button></div>
- ${k==='kessel'?`<h3>Game Settings</h3>${settingsV(draft.settings,'step')}`:setsFor(k,draft.on[k],'ho')}
- <div class="row"><button class="btn ghost" data-a="${siteGames().length?'ho-back':'title'}">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
+ <button class="role ${r==='table'?'on':''}" data-a="hrole" data-r="table">${icon('v-sylop','mi')}<b>Table Screen</b><span>Sits in the middle for everyone to see</span></button></div>
+ ${k==='kessel'?setRow(draft.settings,settingsV(draft.settings,'step')):setsFor(k,draft.on[k],'ho')}
+ <div class="row foot"><button class="btn ghost" data-a="${siteGames().length?'ho-back':'title'}">Back</button><button class="btn primary" data-a="host-go">Create Game</button></div></div>`;
 }
 function joinV(){
  const c=net.code, r=net.role;
@@ -435,7 +435,7 @@ function lobbyV(){
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- ${host?(roomGame()==='kessel'?`<h3>Settings</h3>${settingsV(s,'lstep')}`:setsFor(roomGame(),s,'lb')):`<h3>Settings</h3><p class="muted">${setsLine(s)}</p>${s.game==='shift'?raiseNote(s):''}`}
+ ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',betLead(s),true)}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -865,7 +865,7 @@ function onlineInput(el){
 function needProfile(next){if(net.profile)return false;net.next=next;net.pf=null;view='profile';return true}
 function onlineHandle(a,el,seat,u){
  switch(a){
- case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}{const go=()=>{draft.variant='kessel';draft.host=true;view=siteGames().length?'choose':'host';render()};
+ case 'go-host':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}{const go=()=>{draft.variant='kessel';draft.host=true;draft.open=false;view=siteGames().length?'choose':'host';render()};
   if(net.site){go();return false}busy(true);loadSite().finally(()=>{busy(false);if(onlineOff())flash(net.site.online.message);else if(view==='title')go()});return false}   /* which games can be hosted comes with the site settings */
  case 'ho-back':view='choose';break;
  case 'go-join':if(!ONLINE_OK){view='offline';break}if(onlineOff()){flash(net.site.online.message);return false}view='join';break;
@@ -907,7 +907,7 @@ function onlineHandle(a,el,seat,u){
  case 'pf-share':busy(true);api('profile.share').then(r=>{net.move={raw:r.code,code:r.code.slice(0,4)+'-'+r.code.slice(4),mins:r.expiresInMinutes}})
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
- case 'host-go':{if(net.busy)return false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
+ case 'host-go':{if(net.busy)return false;draft.open=false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
   busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;

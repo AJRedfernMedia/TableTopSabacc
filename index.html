@@ -640,7 +640,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .vc.on{border-color:var(--sand);background:color-mix(in srgb,var(--sand) 14%,#0d3236);box-shadow:0 0 0 2px color-mix(in srgb,var(--sand) 30%,transparent)}
 .vc .art{display:grid;place-items:center;height:76px}.vt{display:flex;flex-direction:column;gap:4px}.vt>b{font:700 20px/1.1 var(--disp)}.vt>span{font-size:14px;color:var(--mute);line-height:1.3}
 .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.tags i{font-style:normal;font-size:12px;font-weight:600;color:var(--ink);padding:2px 8px;border-radius:99px;background:#0006;border:1px solid var(--edge)}
-.vc .art .logo{width:112px;margin:0 -14px}.shart{display:flex}.shart .dd{width:46px;height:46px;border-radius:11px;font-size:18px;position:relative;transform:rotate(-9deg);box-shadow:inset 0 -5px 0 #0003,0 2px 5px #0006}.shart .dd::after{content:"";position:absolute;inset:4px 4px 8px;border:1.5px solid #17130c59;border-radius:7px}.shart .dd.s{margin:7px 0 0 -9px;transform:rotate(9deg)}.shart .dd svg{width:21px;height:21px}
+.vc .art .logo{width:112px;margin:0 -14px}.vc .art .sdice{margin:0 -6px}
 .dd{width:clamp(48px,calc(var(--hh,400px)*.2),84px);aspect-ratio:1/1;border-radius:14px;display:inline-grid;place-items:center;flex:none;font:800 27px/1 var(--disp);color:#17130c;box-shadow:inset 0 -4px 0 #0003}.dd.g{background:linear-gradient(#ffd982,#d79c36)}.dd.s{background:linear-gradient(#eef3f5,#a9b6bc)}.dd svg{width:55%;height:55%;fill:#17130c}
 .bigdice{display:flex;gap:16px;justify-content:center}.bigdice.rolling .dd{animation:shake .18s linear infinite}
 .tline{display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;color:var(--mute)}.tline .dd,.gic .dd{width:34px;border-radius:8px;font-size:15px;box-shadow:none}.tline.l{justify-content:flex-start;gap:6px;margin-top:3px}
@@ -780,7 +780,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.2
+   Sabacc Datapad v0.4.3
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -797,7 +797,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.2', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.3', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -2781,12 +2781,14 @@ function onlineHandle(a,el,seat,u){
    for Table Top (v0.4.0). The rules are in src/shift.js.
    ============================================================ */
 const SE=ShiftEngine, isShift=s=>!!s&&s.variant==='shift';
+/* the gold and silver dice, corner-on so each shows three sides (AJ's choice, v0.4.3) */
+const SHIFT_DICE=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 28.000 21.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 38.960 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 17.040 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 66.000 30.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#f8fbfc" stroke="#f8fbfc" stroke-width="5"/><g fill="#17130c"><path d="M0-27 27 21H-27Z"/></g></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 76.960 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#8697a0" stroke="#8697a0" stroke-width="5"/><g fill="#17130c"><rect x="-22" y="-22" width="44" height="44"/></g></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 55.040 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ccd6db" stroke="#ccd6db" stroke-width="5"/><g fill="#17130c"><circle r="24"/></g></g></svg>`;
 /* the games on Choose Your Game, by category. Kessel stays first and is always the one already picked */
 const GAMES=[
  {id:'kessel',cat:'Kessel',name:'Kessel Sabacc',text:'Match your Sand and Blood cards. The last player with chips wins.',tags:['Kessel deck','Shift Cards'],
   art:()=>LOGO},
  {id:'shift',cat:'Shift',name:'Coruscant Shift',text:'The dice set a target. Keep the cards that get you closest to it.',tags:['62-card deck','Betting On or Off'],
-  art:()=>`<span class="shart">${goldDie('+5')}${suitDie('c')}</span>`}];
+  art:()=>SHIFT_DICE}];
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
 draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);
 

@@ -3,12 +3,14 @@
    for Table Top (v0.4.0). The rules are in src/shift.js.
    ============================================================ */
 const SE=ShiftEngine, isShift=s=>!!s&&s.variant==='shift';
+/* the gold and silver dice, corner-on so each shows three sides (AJ's choice, v0.4.3) */
+const SHIFT_DICE=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 28.000 21.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 38.960 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 17.040 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 66.000 30.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#f8fbfc" stroke="#f8fbfc" stroke-width="5"/><g fill="#17130c"><path d="M0-27 27 21H-27Z"/></g></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 76.960 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#8697a0" stroke="#8697a0" stroke-width="5"/><g fill="#17130c"><rect x="-22" y="-22" width="44" height="44"/></g></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 55.040 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ccd6db" stroke="#ccd6db" stroke-width="5"/><g fill="#17130c"><circle r="24"/></g></g></svg>`;
 /* the games on Choose Your Game, by category. Kessel stays first and is always the one already picked */
 const GAMES=[
  {id:'kessel',cat:'Kessel',name:'Kessel Sabacc',text:'Match your Sand and Blood cards. The last player with chips wins.',tags:['Kessel deck','Shift Cards'],
   art:()=>LOGO},
  {id:'shift',cat:'Shift',name:'Coruscant Shift',text:'The dice set a target. Keep the cards that get you closest to it.',tags:['62-card deck','Betting On or Off'],
-  art:()=>`<span class="shart">${goldDie('+5')}${suitDie('c')}</span>`}];
+  art:()=>SHIFT_DICE}];
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
 draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);
 

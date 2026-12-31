@@ -101,7 +101,7 @@ const setPick=(seat,n)=>{const u=ui[seat];u.shk=stage();u.shn=n};
 function shHead(seat,side){
  if(isLion(st))return lionHead(seat,side);if(isSpike(st))return spikeHead(seat,side);
  const g=st.game,q=g.ps[seat],on=st.settings.betting;
- return stageHeader(seat,`Game ${g.no}`,`<span class="nwr">Deal ${g.round}<small>/${g.deals}</small></span>`,side,q.sitOut?'':on?`<span class="cs"><b>${q.chips}</b> ${q.chips===1?'Chip':'Chips'} Left</span>`:`<span class="cs"><b>${q.won}</b> Won</span>`);
+ return stageHeader(seat,`Game ${g.no}`,`<span class="nwr">Deal ${g.round}<small>/${g.deals}</small></span>`,side,q.sitOut?'':on?`<span class="cs"><b data-chips="${seat}">${q.chips}</b> ${q.chips===1?'Chip':'Chips'} Left</span>`:`<span class="cs"><b>${q.won}</b> Won</span>`);
 }
 /* Coruscant Shift bets chips. Red Lion Shift bets credits, straight into the pot */
 const chipsOn=()=>st.settings.betting&&!oneDeal(st);

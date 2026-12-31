@@ -71,8 +71,8 @@ function shSeat(i,big){
  return `<div class="seatc ${on?'on':''} ${q.out||q.fold?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${g.dealer===i&&g.phase!=='coin'?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(shStatus(i))}${off?' · Offline':''}</div>
- <div class="scr">${bet?`<span class="omc"><i></i>${q.chips}</span>`:oneDeal(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
- ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span></div>`:''}
+ <div class="scr">${bet?`<span class="omc"><i></i><span data-chips="${i}">${q.chips}</span></span>`:oneDeal(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
+ ${big?`<div class="scx"><span><span data-cr="${i}">${fmt(p.credits)}</span> cr</span></div>`:''}
  ${big&&canProxy()&&off&&shNeeds(i)?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
 }
@@ -135,8 +135,8 @@ function shTableSeat(i){
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealTag(i)}<span class="scs">${esc(shStatus(i))}${off?' · Offline':''}</span></div></div>
-  ${bet?`<div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b></div>`:`<div class="tcs"><span class="lb">${lion?'Wins':'Won'}</span><b>${lion?p.wins:q.won}</b></div>`}
-  <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
+  ${bet?`<div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i><span data-chips="${i}">${q.chips}</span></b></div>`:`<div class="tcs"><span class="lb">${lion?'Wins':'Won'}</span><b>${lion?p.wins:q.won}</b></div>`}
+  <div class="tcs"><span class="lb">Credits</span><b data-cr="${i}">${fmt(p.credits)}</b></div>
  </div>
  <div class="tcb"><span class="sctk">${n?icon('back','mb').repeat(n):`<span class="none">${q.fold?foldWord()+'ed':'No Cards'}</span>`}</span></div>
  ${g.dealer===i&&net.view.me.role==='table'?dealBtn('sdealt'):''}${canProxy()&&off&&shNeeds(i)?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}

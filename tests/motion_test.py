@@ -3,6 +3,7 @@ early, never blocks a tap, leaves nothing behind, and gives way to Reduce Motion
 Screenshots go to tests/shots/motion-*.png. Run: python3 tests/motion_test.py (ends with ERRORS [])"""
 import asyncio, pathlib
 from playwright.async_api import async_playwright
+from motion_fly import FLY
 ROOT = pathlib.Path(__file__).resolve().parent.parent; SHOTS = ROOT / "tests" / "shots"; SHOTS.mkdir(exist_ok=True); errs = []
 def check(ok, what):
     print("PASS" if ok else "FAIL", what)
@@ -14,7 +15,7 @@ async def main():
         async def page(**k):
             pg = await (await b.new_context(viewport={"width": 395, "height": 755}, **k)).new_page(); pg.set_default_timeout(5000)
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
-            await pg.goto((ROOT / "index.html").as_uri()); return pg
+            await pg.add_init_script("addEventListener('DOMContentLoaded',()=>{" + FLY + "})"); await pg.goto((ROOT / "index.html").as_uri()); return pg
         D = lambda pg, *a: pg.evaluate("l=>l.forEach(a=>__ks.dispatch(a))", list(a))
         G = lambda pg: pg.evaluate("__ks.state.game")
         run = lambda pg: pg.evaluate("__ks.motion.running")
@@ -33,6 +34,9 @@ async def main():
                 if await pg.query_selector("[data-name='0']"): break
                 await pg.click("[data-a=sh-names]" if await pg.query_selector("[data-a=sh-names]") else ".row .btn.primary")
             await pg.fill("[data-name='0']", "AJ"); await pg.fill("[data-name='1']", "Sam"); await pg.click("[data-a=confirm-names]")
+
+        async def flew(pg, what, a, b):
+            f = await pg.evaluate("(()=>{const f=__fly;__fly=[];return f})()"); check(bool(f) and all(x[0].startswith(a) and b in x[1] for x in f), f"{what}: chips start and land on something you can see {f[:1]}")
 
         # ---- the logo
         pg = await page()
@@ -56,7 +60,7 @@ async def main():
             await D(pg, {"type": "MOVE", "seat": g["order"][g["pos"]], "m": "stand"}); g = await G(pg)
         check(g["phase"] == "bet", "the bets come next"); act = await pg.evaluate("SpikeEngine.actor(__ks.state.game)"); await quiet(pg, "before the bet")
         pot = g["pot"]; await pg.click(f'section[data-seat="{act}"] [data-a=rl-bet]'); await pg.wait_for_timeout(250)
-        check(await pg.evaluate("document.querySelectorAll('#motion .coin1').length") == 3, "a bet: three chips fly"); await shot(pg, "bet")
+        check(await pg.evaluate("document.querySelectorAll('#motion .coin1').length") == 3, "a bet: three chips fly"); await shot(pg, "bet"); await flew(pg, "a bet", "credits 850", "pot")
         pots = "[...document.querySelectorAll('.pots .pot:not(.sp) b')].map(e=>+e.textContent.replace(',',''))"
         check(await pg.evaluate(pots) == [pot, pot], "the pot waits for them, on both halves")
         await quiet(pg, "a bet"); check(await pg.evaluate(pots) == [pot + 25, pot + 25], "then shows the new total")
@@ -75,7 +79,7 @@ async def main():
         await pg.wait_for_timeout(300); check(await pg.locator(f'section[data-seat="{w}"] .splash .lt').count() == 6, "Winner rises letter by letter"); await shot(pg, "win")
         crn = lambda: pg.evaluate(f"+document.querySelector('section[data-seat=\"{w}\"] .crn').textContent.replace(',','')")
         check(await crn() == cr[w], "the winner’s credits wait for the pot"); await pg.click(f'section[data-seat="{w}"] .splash'); check(await pg.locator(f'section[data-seat="{w}"] .splash').count() == 0, "one tap closes it at once")
-        await pg.click(f'section[data-seat="{w}"] [data-a=next]'); await pg.wait_for_timeout(300); await shot(pg, "payout"); check(await crn() == cr[w], "Game Over starts from the old credits"); await quiet(pg, "the pot pays out")
+        await pg.evaluate("__fly=[]"); await pg.click(f'section[data-seat="{w}"] [data-a=next]'); await pg.wait_for_timeout(300); await shot(pg, "payout"); await flew(pg, "the payout", "mc pot", "credits"); check(await crn() == cr[w], "Game Over starts from the old credits"); await quiet(pg, "the pot pays out")
         check(await crn() == await pg.evaluate(f"__ks.state.players[{w}].credits"), "and ends on the new credits"); check(await pg.evaluate("__ks.state.game.phase") == "over", "still Game Over")
         await D(pg, {"type": "END_NIGHT"}); await pg.wait_for_timeout(700); await shot(pg, "night"); check(await pg.evaluate("document.querySelectorAll('#motion .bit').length") == 26, "one shower at the end of the night, for the winner"); await quiet(pg, "the end of the night")
         await pg.context.close()
@@ -83,7 +87,7 @@ async def main():
         # ---- Kessel: a draw, a Shift Card, the Impostor dice, a big win
         pg = await page(); await start(pg, "kessel"); await D(pg, {"type": "DEAL", "seat": 0}, {"type": "DEAL", "seat": 1}, {"type": "READY", "seat": 0}, {"type": "READY", "seat": 1}, {"type": "FLIP"}, {"type": "COIN_OK"}, {"type": "DEALT"})
         g = await G(pg); a = g["order"][0]; await quiet(pg, "before the draw"); await pg.click(f'section[data-seat="{a}"] [data-a=draw]'); await pg.wait_for_timeout(200)
-        check(await pg.evaluate("document.querySelectorAll('#motion .coin1').length") == 1, "a draw: one chip flies"); await shot(pg, "draw"); check(await pg.evaluate(f"document.querySelectorAll('.potrow [data-p=\"{a}\"] .mp i:not(.e)').length") == 0, "its place fills when it lands")
+        check(await pg.evaluate("document.querySelectorAll('#motion .coin1').length") == 1, "a draw: one chip flies"); await shot(pg, "draw"); await flew(pg, "a draw", "chips 8", "mp"); check(await pg.evaluate(f"document.querySelectorAll('.potrow [data-p=\"{a}\"] .mp i:not(.e)').length") == 0, "its place fills when it lands")
         await pg.evaluate("window.__n=0;const o=Element.prototype.animate;Element.prototype.animate=function(){if(this.matches('.coin1'))window.__n++;return o.apply(this,arguments)};__ks.render();__ks.render();0")
         check(await pg.evaluate(f"document.querySelectorAll('.potrow [data-p=\"{a}\"] .mp i:not(.e)').length") == 0 and await pg.locator('#motion .coin1').count() == 1, "a redraw half way through carries on, without a second chip")
         await quiet(pg, "a draw"); check(await pg.evaluate(f"document.querySelectorAll('.potrow [data-p=\"{a}\"] .mp i:not(.e)').length") == 2, "and is filled on both halves"); check(await pg.evaluate("__n") == 0, "nothing plays twice")

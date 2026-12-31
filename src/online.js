@@ -23,7 +23,7 @@ async function ensureTable(){if(net.table)return net.table;const r=await api('pr
 async function api(op,body={},as){
  const p=(as==='none'?null:credFor(as||curAs()))||{};let r;   /* pid and key always come last so nothing in body can replace them */
  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
-  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion']}))})}   /* the games this page can show */
+  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion','spike']}))})}   /* the games this page can show */
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
@@ -112,7 +112,7 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 let siteNo=0;
 function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
 }
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
@@ -435,7 +435,7 @@ function lobbyV(){
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',betLead(s),true)}
+ ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',s.game==='spike'?spikeLead(s):betLead(s),true)}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -726,7 +726,7 @@ function tableTwoV(){
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
    <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>`}
    <span class="tgap"></span>
-   <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>
+   ${sh?sabBox():''}<div class="mc pot"><span class="lb">${sh&&twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>
    <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
    <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}
@@ -927,7 +927,7 @@ function onlineHandle(a,el,seat,u){
    .then(v=>{net.saved=Object.assign({},net.saved,{as:to});useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'start':call('lobby.start',{});return false;
  case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
-  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can '+({shift:'keep all five cards or fold for you, then enter your cards at the reveal.',redlion:'Stay for you, then enter your cards at the reveal.'}[roomGame()]||'Draw or Stand for you.'):'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
+  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can '+({shift:'keep all five cards or fold for you, then enter your cards at the reveal.',redlion:'Stay for you, then enter your cards at the reveal.',spike:'Stand for you, then enter your cards at the reveal.'}[roomGame()]||'Draw or Stand for you.'):'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
    ()=>{const sid=net.sid;if(!playing)api('session.leave',{sid}).catch(()=>{});leaveOnline(!playing);view='title';render()});break}
  case 'leave-done':leaveOnline(true);view='title';break;
  case 'give-open':u.give=true;break;

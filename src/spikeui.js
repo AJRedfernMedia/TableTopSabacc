@@ -1,17 +1,19 @@
 /* ============================================================
-   Sabacc Datapad: the Corellian Spike screens for Table Top (v0.4.15).
-   The rules are in src/spike.js. Betting, ties, results and history are
+   Sabacc Datapad: the Corellian Spike screens (v0.4.15). The rules are
+   in src/spike.js, and online play is in src/shiftnet.js. Betting, ties, results and history are
    shared with the Shift games (src/redlionui.js and src/shiftui.js).
    ============================================================ */
 const spikeSet=()=>Object.assign({},draft.spike,{raise:raiseRule('spike')});
 const spikeRule=s=>s.betting?`Two pots · Bet up to ${fmt(KE.half(s))} credits each round · ${raiseName(s)}`:'The printed Galaxy’s Edge rules · Best hand wins the pot';
 const isBasic=()=>!!st&&isSpike(st)&&!KE.full(st.settings);
-function spikeBody(){
- const s=spikeSet(),x=setBits(s,'sh');
- return `<h3>Rules</h3>${setTwo(s,'rules',['full','Full'],['basic','Basic'])}<p class="muted small rl">${KE.full(s)?'Named hands, Junk and three dice rolls':'Closest to 0 wins · Two dice rolls · No betting'}</p>
- ${KE.full(s)?`<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'])}<p class="muted small rl">${spikeRule(s)}</p>`:''}
- ${setRow(s,`<div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>${x.colours}`)}
- ${KE.sabIn(s)?`<p class="muted small">Each game also costs ${fmt(KE.half(s))} credits for the Sabacc Pot, so ${fmt(KE.stake(s))} in all.</p>`:''}`;
+const spikeLead=s=>KE.full(s)?`Full Rules, ${s.betting?`Betting On, ${raiseName(s)}`:'Betting Off'}`:'Basic Rules';
+/* p: whose settings these are (sh: Table Top, ho: Host a Game, lb: the lobby) */
+function spikeBody(s,p){
+ if(p!=='lb')s=Object.assign({},s,{raise:raiseRule('spike')});
+ const x=setBits(s,p);
+ const rules=`<h3>Rules</h3>${setTwo(s,'rules',['full','Full'],['basic','Basic'],p)}<p class="muted small rl">${KE.full(s)?'Named hands, Junk and three dice rolls':'Closest to 0 wins · Two dice rolls · No betting'}</p>
+ ${KE.full(s)?`<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'],p)}<p class="muted small rl">${spikeRule(s)}</p>`:''}`,boxes=`<div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>${x.colours}`,note=`${KE.sabIn(s)?`<p class="muted small">Each game also costs ${fmt(KE.half(s))} credits for the Sabacc Pot, so ${fmt(KE.stake(s))} in all.</p>`:''}`;
+ return p==='lb'?setRow(s,rules+boxes+note,spikeLead(s)):rules+setRow(s,boxes)+note;
 }
 const spikeSummary=()=>{const s=spikeSet();return `<p class="nb"><b>Corellian Spike: ${KE.full(s)?'Full':'Basic'} Rules</b><br>${fmt(s.buyIn)} buy-in${KE.sabIn(s)?` + ${fmt(KE.half(s))} Sabacc Pot`:''}${KE.full(s)?` · ${s.betting?`Betting On, ${raiseName(s)}`:'Betting Off'}`:''}${statNote()}</p>`};
 const aimBox=()=>obTop('Aim For','0','',st.settings.betting?'Wins Both Pots':isBasic()?'Closest Wins':'Best Hand Wins');
@@ -45,6 +47,8 @@ function spikeV(seat){
   const nx=g.order.slice(g.pos+1).find(i=>!g.ps[i].fold),nxt=nextLine(nx!=null?(nx===seat?'Your Turn':name(nx)):st.settings.betting?'Bets':g.draw>KE.lastDice(st.settings)?'Reveal':'Spike Dice');
   if(act!==seat){const m=q.did[g.draw-1];
    return pane(aimBox(),`<p class="say">${name(act)} Is Choosing</p><p class="muted">${m?`${spikeMoved(m)} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
+  if(standIn(seat)){const w=isBasic()?'Stay':'Stand';
+   return pane(aimBox(),`<p class="say">${w} for ${name(seat)}</p><p class="muted">Cards can’t be drawn for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="rl-move" data-m="stand">${w} for ${name(seat)}</button>`)}
   const v=(m,l)=>`<button class="btn" data-a="rl-move" data-m="${m}">${moveIcon(m)}<span>${l}</span></button>`;
   /* in Basic Rules, a swap is a discard and then a draw, so it shares that picture */
   if(isBasic())return pane(aimBox(),`<p class="say">Choose Your Move</p>${nxt}`,`<div class="row acts mvs">${v('gain','Add')}${v('trade','Swap')}${v('stand','Stay')}</div>`);

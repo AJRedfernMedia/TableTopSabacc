@@ -111,7 +111,7 @@ function createAdmin(store,E,core){
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
     moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p)},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
-    nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id)}};
+    nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
   },
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the invite code and lasts SETUP_DAYS */
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8), setUp=isSetUp(p), minutes=setUp?60:SETUP_DAYS*24*60;
@@ -363,7 +363,7 @@ function createAdmin(store,E,core){
    const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
    ann.text=str([ann.title,ann.date?longDay(ann.date):''].filter(Boolean).join(': ')||ann.notes,240);
    const rule=(await core.site()).play,keep=k=>req.play&&k in req.play?!!req.play[k]:rule[k];   /* an older admin page leaves the betting rules it doesn't know as they are */
-   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw),shiftRaise:keep('shiftRaise'),lionRaise:keep('lionRaise')}};
+   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw),shiftRaise:keep('shiftRaise'),lionRaise:keep('lionRaise'),spikeRaise:keep('spikeRaise')}};
    if(next.announcement.on&&!next.announcement.title&&!next.announcement.notes)fail('Give the announcement a title, or switch it off.');
    for(const k in next)await store.setSetting(k,next[k]);
    await logIt(admin,'Changed site settings',next);

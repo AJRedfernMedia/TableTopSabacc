@@ -65,7 +65,7 @@ const setBits=(s,p='sh')=>({
 /* the betting rule comes from the admin portal (v0.4.10). It is kept on the phone, so Table Top has it without a signal;
    a night keeps the rule it started with */
 const raiseRule=id=>{const k={redlion:'lion',spike:'spike'}[id];if(net.site&&net.site.play)return !!net.site.play[(k||'shift')+'Raise'];try{return localStorage.getItem(RAISE_KEY+(k?'-'+k:''))==='1'}catch(e){return false}};
-const raiseName=s=>s.raise?'One Raise':'Match or Fold';
+const raiseName=s=>s.raise?'One Raise':s.rules?'Match or Junk':'Match or Fold';
 /* the settings people rarely change sit in one closed row that sums them up, and opens when tapped */
 const cardWord=s=>s.colours==='gold'?'Gold and silver cards':'Green and red cards';
 const shSum=(s,lead)=>[[lead,`${fmt(s.startCredits)} credits`,`${fmt(s.buyIn)} buy-in`],s.tokens!=null?[plural(s.chips,'chip'),`${plural(s.tokens,'Shift Card')} each`]:[s.deals!=null?`${plural(s.deals,'deal')} each`:'One deal per game',s.betting&&s.chips?plural(s.chips,'chip'):'',cardWord(s)]].map(l=>l.filter(Boolean).join(' · ')).join('<br>');
@@ -83,7 +83,7 @@ const betLead=s=>s.betting===undefined?'':s.betting?`Betting On, ${raiseName(s)}
 function shiftSetV(){
  const v=draft.variant;
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">${nameOf(v)}</span></header>
- ${v==='spike'?spikeBody():v==='redlion'?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
+ ${v==='spike'?spikeBody(draft.spike,'sh'):v==='redlion'?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
  <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
 }
 const statNote=()=>net.profile&&ONLINE_OK&&!gameOK(draft.variant)?`<br>${nameOf(draft.variant)} nights don’t count towards profile stats yet.`:'';
@@ -217,7 +217,7 @@ function shiftSplashV(seat){
 function shiftHistoryV(g){
  if(!g.history.length)return '';
  return `<div class="rh ${cardSet()}"><h3 class="rht">${oneDeal(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
-  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${oneDeal(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">${h.target?`Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}`:st.settings.betting?`Sabacc Pot ${h.took?'Won':'Carried Over'}`:'Aim for 0'}${h.rolls?`. ${['No Spike Match','1 Spike Match','2 Spike Matches','3 Spike Matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?foldWord()+'ed':r.total==null?`Everyone Else ${foldWord()}ed`:isSpike(st)?`${r.hand?r.hand+', ':'Total '}${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(oneDeal(st)?`+${fmt(g.pot+(g.took||0))}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
+  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${oneDeal(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">${h.target?`Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}`:st.settings.betting?`Sabacc Pot ${h.took?'Won':'Carried Over'}`:'Aim for 0'}${h.rolls?`. ${(n=>isSpike(st)?n?plural(n,'Sabacc Shift'):'No Sabacc Shift':['No Spike Match','1 Spike Match','2 Spike Matches','3 Spike Matches'][n])(h.rolls.filter(r=>r[0]===r[1]).length)}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?foldWord()+'ed':r.total==null?`Everyone Else ${foldWord()}ed`:isSpike(st)?`${r.hand?r.hand+', ':'Total '}${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(oneDeal(st)?`+${fmt(g.pot+(g.took||0))}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
 }
 function shiftMid(){
  const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st)&&st.settings.betting,lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;

@@ -1,6 +1,6 @@
-"""Plays Coruscant Shift and Red Lion Shift online with several phones and a Table Screen against the local dev server,
+"""Plays Coruscant Shift, Red Lion Shift and Corellian Spike online with several phones and a Table Screen against the local dev server,
 then checks the stats screens. Saves screenshots to tests/shots/shift_online/.
-Run: python3 tests/shift_online.py [shift|redlion] [players] [raise]   (ends with ERRORS [])
+Run: python3 tests/shift_online.py [shift|redlion|spike] [players] [raise] [basic]   (ends with ERRORS [])
 """
 import asyncio, json, pathlib, subprocess, sys, urllib.request
 from playwright.async_api import async_playwright
@@ -9,7 +9,9 @@ SHOTS = ROOT / "tests" / "shots" / "shift_online"; SHOTS.mkdir(parents=True, exi
 GAME = sys.argv[1] if len(sys.argv) > 1 else "shift"
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 RAISE = "raise" in sys.argv
-PORT = 8850 + N + (10 if GAME == "redlion" else 0) + (20 if RAISE else 0)
+BASIC = "basic" in sys.argv
+SPIKE = GAME == "spike"
+PORT = 8850 + N + (10 if GAME == "redlion" else 40 if SPIKE else 0) + (20 if RAISE else 0) + (30 if BASIC else 0)
 URL = f"http://localhost:{PORT}"
 NAMES = ["Ann", "Bob", "Cat", "Dev", "Eve", "Fin"]
 SHORT = GAME == "shift" and (RAISE or N > 3)
@@ -22,7 +24,7 @@ def post(path, body):
 async def main():
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(PORT)], stdout=subprocess.PIPE); srv.stdout.readline()
     try:
-        if RAISE: post("/admin-api", {"op": "settings.save", "announcement": {}, "online": {"on": True}, "defaults": {}, "play": {"shiftRaise": True}})
+        if RAISE: post("/admin-api", {"op": "settings.save", "announcement": {}, "online": {"on": True}, "defaults": {}, "play": {"spikeRaise" if SPIKE else "shiftRaise": True}})
         async with async_playwright() as p:
             b = await p.chromium.launch(); pages = []
             for i in range(N + 1):
@@ -35,7 +37,7 @@ async def main():
                     await pg.click("[data-a=go-profile]"); await pg.fill("input[data-pf=name]", NAMES[i])
                     await pg.click(f"[data-a=pf-avatar] >> nth={i + 1}"); await pg.click(f"[data-a=pf-colour] >> nth={i}"); await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(150)
             host, table = pages[0], pages[N]
-            tag = f"{GAME}-{N}p" + ("-raise" if RAISE else "")
+            tag = f"{GAME}-{N}p" + ("-raise" if RAISE else "") + ("-basic" if BASIC else "")
             async def shot(pg, name):
                 if name in SEEN: return
                 SEEN.add(name)
@@ -45,7 +47,9 @@ async def main():
                 if over: ERR.append(f"{name}: does not fit")
                 await pg.screenshot(path=str(SHOTS / f"{tag}-{name}.png"))
             await host.click("[data-a=go-host]"); await shot(host, "01-choose")
-            await host.click(f"[data-a=game][data-g={GAME}]"); await host.click("[data-a=game-ok]"); await shot(host, "02-host")
+            await host.click(f"[data-a=game][data-g={GAME}]"); await host.click("[data-a=game-ok]")
+            if BASIC: await host.click("[data-a=ho-set][data-v=basic]")
+            await shot(host, "02-host")
             await host.click("[data-a=host-go]"); await host.wait_for_selector(".lobby")
             v = await host.evaluate("window.__ks.net.view"); code, sid = v["session"]["code"], v["session"]["id"]
             if v["session"]["settings"].get("game") != GAME: ERR.append("wrong game")
@@ -78,7 +82,7 @@ async def main():
                 if new and not RAISE:
                     SEEN.add(new); await asyncio.gather(*[caught(pg) for pg in pages]); await host.wait_for_timeout(2900 if ph in ("select", "aim", "result", "spike", "bet1", "deal") else 300)
                     await shot(host, f"10-{new}-host"); await shot(pages[1], f"10-{new}-p2"); await shot(table, f"11-{new}-table")
-                    if new in ("select", "bet1", "draw1", "result", "reveal"):
+                    if new in ("select", "bet1", "draw1", "bet1", "result", "reveal"):
                         await pages[1].evaluate("document.querySelector('[data-a=view-tab][data-t=table]').click()"); await shot(pages[1], f"12-{new}-tab")
                         await pages[1].evaluate("document.querySelector('[data-a=view-tab][data-t=me]').click()")
                 if ph == "coin": await caught(host); await tap(host, "[data-a=flip]" if g["coin"] is None else "[data-a=coin-ok]")
@@ -90,7 +94,26 @@ async def main():
                     w = g["tied"][0]; await caught(pages[w]); await shot(pages[w], "20-tie"); await tap(pages[w], f"[data-a=sh-high][data-i='{w}']")
                 elif ph in ("bet1", "bet2", "draw", "bet"):
                     a = g["order"][g["pos"]]; pg = pages[a]; await caught(pg)
-                    if ph == "draw": await tap(pg, f"[data-a=rl-move][data-m={['add', 'swap', 'stay'][(a + g['draw']) % 3]}]")
+                    if SPIKE and N > 2 and not RAISE and a == 1 and ph == "draw" and "off" not in SEEN:   # one phone goes offline: the host can only Stand for them
+                        SEEN.add("off"); await pages[1].context.set_offline(True)
+                        post("/__seen", {"sid": sid, "pid": S["players"][1]["pid"], "ago": 999999}); await host.wait_for_timeout(1300)
+                        await host.evaluate("document.querySelector('[data-a=view-tab][data-t=table]').click()"); await host.wait_for_timeout(200)
+                        await shot(host, "22-offline-tab"); await tap(host, "[data-a=as]"); await shot(host, "23-stand-in"); await tap(host, "[data-a=rl-move][data-m=stand]"); await host.wait_for_timeout(500)
+                        await host.evaluate("(document.querySelector('[data-a=as-done]')||document.querySelector('[data-a=view-tab][data-t=me]')).click()")
+                        await host.evaluate("(document.querySelector('[data-a=view-tab][data-t=me]')||{click(){}}).click()")
+                        await pages[1].context.set_offline(False); ERR[:] = [e for e in ERR if "ERR_INTERNET" not in e]; await pages[1].wait_for_timeout(1300); continue
+                    if SPIKE and ph == "draw":
+                        m = ["gain", "trade", "stand"][(a + g["draw"]) % 3] if BASIC else "junk" if a == 3 and g["draw"] == 2 else ["gain", "trade", "swap", "stand"][(a + g["draw"]) % 4]
+                        await shot(pg, "14-my-turn")
+                        await tap(pg, f"[data-a=rl-move][data-m={m}]")
+                    elif SPIKE and ph == "bet":
+                        await shot(pg, "18-my-bet")
+                        if g["bet"] is None and g["draw"] == 1 and not RAISE: await tap(pg, "[data-a=rl-check]")
+                        elif RAISE and g["bet"] and g["raised"] is None and await pg.locator("[data-a=rl-raise]").count(): await shot(pg, "13-can-raise"); await tap(pg, "[data-a=rl-raise]"); raised = True
+                        else:
+                            if RAISE and g["bet"] == 50 and g["raised"] is not None: SEEN.add("15-no-raise")
+                            await tap(pg, "[data-a=sh-fold]" if a == 2 and g["draw"] == 2 and not RAISE else "[data-a=rl-bet]")
+                    elif ph == "draw": await tap(pg, f"[data-a=rl-move][data-m={['add', 'swap', 'stay'][(a + g['draw']) % 3]}]")
                     elif ph == "bet": await tap(pg, "[data-a=sh-fold]" if a == 2 and g["draw"] == 2 and g["no"] == 1 else "[data-a=rl-bet]")
                     elif RAISE and g["bet"] and g["raised"] is None and a != 0:
                         if await pg.locator("[data-a=sh-raise]").count():
@@ -145,6 +168,7 @@ async def main():
                 if RAISE and not raised: ERR.append("nobody could raise")
                 if RAISE and "15-no-raise" not in SEEN: ERR.append("a bet of 3 was never tested")
                 await b.close(); return
+            if RAISE and not raised: ERR.append("nobody could raise")
             if not g or g["phase"] != "over": ERR.append("game did not finish")
             await host.wait_for_timeout(1200); await shot(host, "30-over"); await shot(table, "31-over-table")
             await tap(host, "[data-a=endnight]"); await tap(host, "[data-a=yes]"); await host.wait_for_timeout(1300); await shot(host, "32-final"); await shot(table, "33-final-table")
@@ -153,6 +177,16 @@ async def main():
             await tap(host, "[data-a=st-tab][data-t=wins]"); await shot(host, "42-stats-wins"); await tap(host, "[data-a=st-tab][data-t=rivals]"); await shot(host, "43-stats-rivals")
             await tap(host, "[data-a=nh-open]"); await host.wait_for_timeout(400); await shot(host, "44-nights"); await tap(host, "[data-a=nh-night]"); await host.wait_for_timeout(400)
             await host.evaluate("document.querySelector('details').open=true"); await shot(host, "45-night")
+            # the admin portal shows the same night and the player's stats for this game
+            ad = await (await b.new_context(viewport={"width": 1100, "height": 900})).new_page()
+            ad.on("console", lambda m: ERR.append(f"admin: {m.text}") if m.type == "error" else None); ad.on("pageerror", lambda e: ERR.append(f"admin: {e}"))
+            await ad.goto(f"http://localhost:{PORT}/admin.html?api=1"); await ad.wait_for_selector(".stat")
+            await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=players]"); await ad.click("[data-a=pick-player] >> nth=0"); await ad.wait_for_selector("[data-a=p-code]")
+            await ad.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); await ad.wait_for_timeout(300)
+            await ad.screenshot(path=str(SHOTS / f"{tag}-50-admin-player.png"), full_page=True)
+            txt = await ad.inner_text("body")
+            await ad.click("[data-a=p-night]"); await ad.wait_for_timeout(300); await ad.screenshot(path=str(SHOTS / f"{tag}-51-admin-night.png"), full_page=True); txt += await ad.inner_text("body")
+            if {"shift": "Coruscant Shift", "redlion": "Red Lion Shift", "spike": "Corellian Spike"}[GAME] not in txt or "undefined" in txt or "NaN" in txt: ERR.append("the admin player page is wrong for this game")
             await b.close()
     finally: srv.kill()
 asyncio.run(main())

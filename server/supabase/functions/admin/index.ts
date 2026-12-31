@@ -8,6 +8,7 @@
 import "./engine.js";
 import "./shift.js";
 import "./redlion.js";
+import "./spike.js";
 import "./nights.js";
 import "./core.js";
 import "./admin.js";

@@ -18,15 +18,19 @@ const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW
 const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','CARDS','UNCARDS','ROLL','DIE','LOCK','UNLOCK']);
 const TABLE_WIDE=new Set(['FLIP','COIN_OK','DEALT','REVEAL','NEXT']);
 const HOST_ONLY=new Set(['NEW_GAME','END_NIGHT']);
-const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false,shiftRaise:false,lionRaise:false}};
+const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false,shiftRaise:false,lionRaise:false,spikeRaise:false}};
 
 /* the games with their own rules (v0.4.10). A room's game is settings.game; Kessel Sabacc has none, so older pages see no change.
-   seated: moves a player makes for themselves. dealer: the dealer's moves, which a helper may make. */
+   seated: moves a player makes for themselves. dealer: the dealer's moves, which a helper may make.
+   moves: the choices on a turn, and the one that is safe to make for someone who is offline. raise: its One Raise setting. */
 const OTHER={
- shift:{name:'Coruscant Shift',seated:['KEEP','STAY','RAISE','FOLD','DRAWN','ADD','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE'],
+ shift:{name:'Coruscant Shift',raise:'shiftRaise',seated:['KEEP','STAY','RAISE','FOLD','DRAWN','ADD','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE'],
   defaults:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:1,colours:'gold'},limits:{chips:[5,20],deals:[1,5]}},
- redlion:{name:'Red Lion Shift',seated:['AIMED','MOVE','STAY','RAISE','FOLD','GO','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE','SPIKE'],
-  defaults:{startCredits:1000,buyIn:100,betting:true,raise:false,colours:'gold'},limits:{}}};
+ redlion:{name:'Red Lion Shift',raise:'lionRaise',moves:['add','swap','stay'],safe:'stay',seated:['AIMED','MOVE','STAY','RAISE','FOLD','GO','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE','SPIKE'],
+  defaults:{startCredits:1000,buyIn:100,betting:true,raise:false,colours:'gold'},limits:{}},
+ spike:{name:'Corellian Spike',raise:'spikeRaise',moves:['gain','trade','swap','stand','junk'],safe:'stand',seated:['MOVE','STAY','RAISE','FOLD','GO','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','SPIKE'],
+  defaults:{startCredits:1000,buyIn:100,rules:'full',betting:true,raise:false,colours:'gold'},limits:{}}};
+const MOVES=[...new Set(Object.values(OTHER).flatMap(o=>o.moves||[]))], raiseKey=k=>(OTHER[k]||OTHER.shift).raise;
 const WIDE=['FLIP','COIN_OK','NEXT'];
 
 class GameError extends Error{constructor(message,status=400,code='bad'){super(message);this.status=status;this.code=code}}
@@ -35,7 +39,7 @@ const fail=(m,s,c)=>{throw new GameError(m,s,c)};
 function createCore(store,E,opts={}){
  const now=opts.now||(()=>Date.now());
  const need=(k,f)=>root[k]||(typeof require==='function'?require(f):null);
- const RULES=opts.games||{shift:need('ShiftEngine','../src/shift.js'),redlion:need('RedLionEngine','../src/redlion.js')};
+ const RULES=opts.games||{shift:need('ShiftEngine','../src/shift.js'),redlion:need('RedLionEngine','../src/redlion.js'),spike:need('SpikeEngine','../src/spike.js')};
  const gameOf=x=>{const g=x&&x.settings&&x.settings.game;return g&&OTHER[g]&&RULES[g]?g:null};   /* null: Kessel Sabacc */
  /* pages from before v0.4.10 don't say which other games they can show, so they are kept out of those rooms */
  const canShow=(me,game)=>!game||!!(me&&me._games&&me._games.includes(game));
@@ -79,7 +83,9 @@ function createCore(store,E,opts={}){
   for(const f in lim){const v=Math.round(Number(x[f]));if(Number.isFinite(v)&&x[f]!=null)s[f]=Math.min(lim[f][1],Math.max(lim[f][0],v))}
   for(const f of ['betting','raise'])if(f in s&&typeof x[f]==='boolean')s[f]=x[f];
   if(['gold','green'].includes(x.colours))s.colours=x.colours;
+  if('rules' in s&&['full','basic'].includes(x.rules))s.rules=x.rules;
   if(s.buyIn>s.startCredits)s.buyIn=s.startCredits;
+  if(RULES[k].stake)s.startCredits=Math.max(s.startCredits,RULES[k].stake(s));   /* Corellian Spike also needs enough for the Sabacc Pot */
   return s;
  }
  /* a move in one of the other games: only the fields those games use */
@@ -88,7 +94,7 @@ function createCore(store,E,opts={}){
   if(seat!=null)b.seat=seat;
   for(const k of ['n','v','i'])if(Number.isInteger(a[k]))b[k]=a[k];
   if(['c','t','s'].includes(a.s))b.s=a.s;
-  if(['add','swap','stay'].includes(a.m))b.m=a.m;
+  if(MOVES.includes(a.m))b.m=a.m;
   return b;
  }
  function cleanAction(a,seat){
@@ -102,7 +108,7 @@ function createCore(store,E,opts={}){
   if(a.i===0||a.i===1)b.i=a.i;
   return b;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise),spikeRaise:!!(s.play&&s.play.spikeRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
@@ -262,8 +268,8 @@ function createCore(store,E,opts={}){
   return used.has(want)?(E.COLOURS.find(c=>!used.has(c))||want):want;
  }
 
- /* a move in Coruscant Shift or Red Lion Shift. The host may stand in for a player who is offline, but never
-    chooses for them beyond the safe option: keep all five cards, fold rather than bet, and stay on a draw */
+ /* a move in one of the other games. The host may stand in for a player who is offline, but never
+    chooses for them beyond the safe option: keep all five cards, fold rather than bet (or check, which costs nothing), and stay or stand on a turn */
  async function actOther(game,a0,next,row,me){
   const O=OTHER[game],R=RULES[game],st=row.state,g=st.game,type=String(a0.type||'');
   const seated=O.seated.includes(type),mem=member(row,me.id),host=isHost(row,me.id),mine=seatOf(row,me.id);
@@ -278,10 +284,10 @@ function createCore(store,E,opts={}){
     if(!off(seat))fail(`${nm(seat)} is online, so they need to do this themselves.`,409);
     const q=g&&g.ps[seat];
     if(type==='KEEP'&&a0.n!==R.HAND)fail('Only keeping all five cards is allowed when playing for someone who is offline.',403);
-    if(type==='STAY'&&st.settings.betting)fail('Only Fold is allowed when playing for someone who is offline.',403);
+    if(type==='STAY'&&st.settings.betting&&!(game==='spike'&&g&&g.bet==null&&a0.n===0))fail('Only Fold is allowed when playing for someone who is offline.',403);
     if(type==='RAISE')fail('Only Fold is allowed when playing for someone who is offline.',403);
     if(type==='ADD'&&q&&a0.n!==(q.keep?0:1))fail('Cards can’t be added for someone who is offline.',403);
-    if(type==='MOVE'&&a0.m!=='stay')fail('Only Stay is allowed when playing for someone who is offline.',403);
+    if(type==='MOVE'&&a0.m!==O.safe)fail(`Only ${O.safe==='stay'||!R.full(st.settings)?'Stay':'Stand'} is allowed when playing for someone who is offline.`,403);
    }else if(mine<0)fail('You are not playing in this game.',403);
   }
   if(HOST_ONLY.has(type)&&!host)fail('Only the host can do that.',403);
@@ -366,7 +372,7 @@ function createCore(store,E,opts={}){
   async 'session.create'(req,me){
    await mustBeOpen();
    if(store.expireOld)await store.expireOld(STALE_MS);
-   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanAny(Object.assign({},req.settings,{raise:(await site()).play[req.settings&&req.settings.game==='redlion'?'lionRaise':'shiftRaise']})),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
+   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanAny(Object.assign({},req.settings,{raise:(await site()).play[raiseKey(req.settings&&req.settings.game)]})),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
    const saved=await store.insertSession(row);
    await store.touch(saved.id,me.id);
    return view(saved,me);

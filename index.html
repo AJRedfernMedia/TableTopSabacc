@@ -665,7 +665,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
-.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.solo .tn .nwr{font-size:.9em}.nwr.of3,.solo .tn .nwr.of3{font-size:.84em}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
+.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.solo .tn .nwr{font-size:.9em}.nwr.of3,.solo .tn .nwr.of3{font-size:.76em}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
 .spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
 .gset{min-width:0;margin:0;border:1.5px solid var(--edge);border-radius:16px;padding:1px 7px 7px}.gset legend{margin:0 auto;padding:0 10px;font:700 14.5px/18px var(--disp);color:var(--ink)}.mvs .btn{min-height:56px;padding:3px 2px;font-size:16.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}.mv{width:52px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.mv .f{fill:#ffffff24}.mv .d{stroke-dasharray:3 3;opacity:.6}.ckeys.c2{grid-template-columns:1fr 1fr}.ckeys.c2 button{font-size:30px}.ckeys.c2 .bk{font-size:16px}.hds{display:flex;gap:3px;justify-content:flex-end}.hlist{display:flex;flex-direction:column;gap:6px}.hlist>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 12px;border-radius:12px;background:#0005}.hlist .hds .shc{width:24px;height:30px;font-size:11.5px}.hlist .hds .shc svg{width:9px;height:9px}.hlist>div>span:last-child{grid-column:1/-1;font-size:14px;color:var(--mute)}
 .row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}.guide .tchip.g{width:30px;height:30px;--oc:var(--sand)}
@@ -793,7 +793,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.19
+   Sabacc Datapad v0.4.20
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -810,7 +810,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.19', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.20', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -2210,7 +2210,7 @@ async function ensureTable(){if(net.table)return net.table;const r=await api('pr
 async function api(op,body={},as){
  const p=(as==='none'?null:credFor(as||curAs()))||{};let r;   /* pid and key always come last so nothing in body can replace them */
  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
-  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion']}))})}   /* the games this page can show */
+  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion','spike']}))})}   /* the games this page can show */
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
@@ -2299,7 +2299,7 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 let siteNo=0;
 function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
 }
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
@@ -2622,7 +2622,7 @@ function lobbyV(){
  <h3>Players <small>${ps.length}/6 · ${host?'drag or use the arrows to set the seat order':'seat order, set by the host'}</small></h3>
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
- ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',betLead(s),true)}
+ ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',s.game==='spike'?spikeLead(s):betLead(s),true)}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -2913,7 +2913,7 @@ function tableTwoV(){
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
    <div class="mc ti ${g.phase==='play'?'now':''}"><span class="lb">Turn</span><b>${turnNo(g)}<small>/3</small></b></div>`}
    <span class="tgap"></span>
-   <div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>
+   ${sh?sabBox():''}<div class="mc pot"><span class="lb">${sh&&twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>
    <div class="mc ti tjc"><span class="lb">Join Code</span>${codeIcons(S.code)}</div>${tl}</div>
    <div class="tbc ${long?'long':''}">${centre}</div>
    ${fx?`<div class="bar tfx">${fx}</div>`:''}
@@ -3114,7 +3114,7 @@ function onlineHandle(a,el,seat,u){
    .then(v=>{net.saved=Object.assign({},net.saved,{as:to});useView(v)}).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'start':call('lobby.start',{});return false;
  case 'leave':{const playing=st&&net.view.me.role==='player'&&net.view.session.status==='playing';
-  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can '+({shift:'keep all five cards or fold for you, then enter your cards at the reveal.',redlion:'Stay for you, then enter your cards at the reveal.'}[roomGame()]||'Draw or Stand for you.'):'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
+  ask(seat,playing?'Leave for Now?':'Leave This Game?',playing?'Your seat stays at the table. Rejoin from the start screen. While you’re away, the host can '+({shift:'keep all five cards or fold for you, then enter your cards at the reveal.',redlion:'Stay for you, then enter your cards at the reveal.',spike:'Stand for you, then enter your cards at the reveal.'}[roomGame()]||'Draw or Stand for you.'):'You can join again with the code while the game is open.',playing?'Leave for Now':'Leave',
    ()=>{const sid=net.sid;if(!playing)api('session.leave',{sid}).catch(()=>{});leaveOnline(!playing);view='title';render()});break}
  case 'leave-done':leaveOnline(true);view='title';break;
  case 'give-open':u.give=true;break;
@@ -3218,7 +3218,7 @@ const setBits=(s,p='sh')=>({
 /* the betting rule comes from the admin portal (v0.4.10). It is kept on the phone, so Table Top has it without a signal;
    a night keeps the rule it started with */
 const raiseRule=id=>{const k={redlion:'lion',spike:'spike'}[id];if(net.site&&net.site.play)return !!net.site.play[(k||'shift')+'Raise'];try{return localStorage.getItem(RAISE_KEY+(k?'-'+k:''))==='1'}catch(e){return false}};
-const raiseName=s=>s.raise?'One Raise':'Match or Fold';
+const raiseName=s=>s.raise?'One Raise':s.rules?'Match or Junk':'Match or Fold';
 /* the settings people rarely change sit in one closed row that sums them up, and opens when tapped */
 const cardWord=s=>s.colours==='gold'?'Gold and silver cards':'Green and red cards';
 const shSum=(s,lead)=>[[lead,`${fmt(s.startCredits)} credits`,`${fmt(s.buyIn)} buy-in`],s.tokens!=null?[plural(s.chips,'chip'),`${plural(s.tokens,'Shift Card')} each`]:[s.deals!=null?`${plural(s.deals,'deal')} each`:'One deal per game',s.betting&&s.chips?plural(s.chips,'chip'):'',cardWord(s)]].map(l=>l.filter(Boolean).join(' · ')).join('<br>');
@@ -3236,7 +3236,7 @@ const betLead=s=>s.betting===undefined?'':s.betting?`Betting On, ${raiseName(s)}
 function shiftSetV(){
  const v=draft.variant;
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">${nameOf(v)}</span></header>
- ${v==='spike'?spikeBody():v==='redlion'?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
+ ${v==='spike'?spikeBody(draft.spike,'sh'):v==='redlion'?lionBody(draft.redlion,'sh'):shiftBody(draft.shift,'sh')}
  <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
 }
 const statNote=()=>net.profile&&ONLINE_OK&&!gameOK(draft.variant)?`<br>${nameOf(draft.variant)} nights don’t count towards profile stats yet.`:'';
@@ -3370,7 +3370,7 @@ function shiftSplashV(seat){
 function shiftHistoryV(g){
  if(!g.history.length)return '';
  return `<div class="rh ${cardSet()}"><h3 class="rht">${oneDeal(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
-  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${oneDeal(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">${h.target?`Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}`:st.settings.betting?`Sabacc Pot ${h.took?'Won':'Carried Over'}`:'Aim for 0'}${h.rolls?`. ${['No Spike Match','1 Spike Match','2 Spike Matches','3 Spike Matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?foldWord()+'ed':r.total==null?`Everyone Else ${foldWord()}ed`:isSpike(st)?`${r.hand?r.hand+', ':'Total '}${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(oneDeal(st)?`+${fmt(g.pot+(g.took||0))}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
+  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${oneDeal(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">${h.target?`Target ${sgn(h.target.v)}, ${Suits(h.target.suit)}`:st.settings.betting?`Sabacc Pot ${h.took?'Won':'Carried Over'}`:'Aim for 0'}${h.rolls?`. ${(n=>isSpike(st)?n?plural(n,'Sabacc Shift'):'No Sabacc Shift':['No Spike Match','1 Spike Match','2 Spike Matches','3 Spike Matches'][n])(h.rolls.filter(r=>r[0]===r[1]).length)}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?foldWord()+'ed':r.total==null?`Everyone Else ${foldWord()}ed`:isSpike(st)?`${r.hand?r.hand+', ':'Total '}${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(oneDeal(st)?`+${fmt(g.pot+(g.took||0))}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
 }
 function shiftMid(){
  const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st)&&st.settings.betting,lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
@@ -3509,7 +3509,8 @@ function lionBetV(seat,pane){
  const g=st.game,q=g.ps[seat],E=ENGINES[st.variant],sp=isSpike(st),J=foldWord(),act=E.actor(g),U=E.UNIT,cr=n=>`${fmt(n)} credits`,left=E.toCome(g),tb=sp?aimBox():targetBox();
  const nxt=nextLine(left.length?(left[0]===seat?'Your Turn':name(left[0])):'Spike Dice'),have=`You have ${cr(st.players[seat].credits)}.`;
  if(act!==seat)return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${q.acted&&E.owed(g,seat)<1?(q.put?`You’re in for ${cr(q.put)}.`:'You checked.'):g.bet?`The bet is ${cr(g.bet)}.`:'Keep your cards hidden.'}</p>${nxt}`);
- if(standIn(seat))return pane(tb,`<p class="say">Fold for ${name(seat)}</p><p class="muted">Credits can’t be bet for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="sh-fold">Fold for ${name(seat)}</button>`);
+ if(standIn(seat)){const chk=sp&&g.bet==null;   /* a check costs them nothing, so it is the safe choice */
+  return pane(tb,`<p class="say">${chk?'Check':J} for ${name(seat)}</p><p class="muted">Credits can’t be bet for someone who is offline.</p>${nxt}`,chk?`<button class="btn primary" data-a="rl-check">Check for ${name(seat)}</button>`:`<button class="btn primary" data-a="sh-fold">${J} for ${name(seat)}</button>`)}
  const step=(max,verb)=>{const k=Math.min(max/U,picked(seat,1));return [k*U,`<div class="betbox cr"><button data-a="sh-n" data-n="${k-1}" aria-label="${verb} less" ${k<=1?'disabled':''}>−</button><b>${fmt(k*U)}</b><button data-a="sh-n" data-n="${k+1}" aria-label="${verb} more" ${k>=max/U?'disabled':''}>+</button></div>`]};
  const fold=`<button class="btn" data-a="sh-fold">${J}<small>Out This Game</small></button>`,two=(l,s,mid)=>`<div class="row acts rl3 ${mid?'':'two'}">${fold}${mid||''}<button class="btn primary" data-a="rl-bet">${l}<small>${s}</small></button></div>`;
  const more=E.raiseCap(st),owe=E.owed(g,seat);
@@ -3541,19 +3542,21 @@ function lionGuide(tab){
 }
 
 /* ============================================================
-   Sabacc Datapad: the Corellian Spike screens for Table Top (v0.4.15).
-   The rules are in src/spike.js. Betting, ties, results and history are
+   Sabacc Datapad: the Corellian Spike screens (v0.4.15). The rules are
+   in src/spike.js, and online play is in src/shiftnet.js. Betting, ties, results and history are
    shared with the Shift games (src/redlionui.js and src/shiftui.js).
    ============================================================ */
 const spikeSet=()=>Object.assign({},draft.spike,{raise:raiseRule('spike')});
 const spikeRule=s=>s.betting?`Two pots · Bet up to ${fmt(KE.half(s))} credits each round · ${raiseName(s)}`:'The printed Galaxy’s Edge rules · Best hand wins the pot';
 const isBasic=()=>!!st&&isSpike(st)&&!KE.full(st.settings);
-function spikeBody(){
- const s=spikeSet(),x=setBits(s,'sh');
- return `<h3>Rules</h3>${setTwo(s,'rules',['full','Full'],['basic','Basic'])}<p class="muted small rl">${KE.full(s)?'Named hands, Junk and three dice rolls':'Closest to 0 wins · Two dice rolls · No betting'}</p>
- ${KE.full(s)?`<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'])}<p class="muted small rl">${spikeRule(s)}</p>`:''}
- ${setRow(s,`<div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>${x.colours}`)}
- ${KE.sabIn(s)?`<p class="muted small">Each game also costs ${fmt(KE.half(s))} credits for the Sabacc Pot, so ${fmt(KE.stake(s))} in all.</p>`:''}`;
+const spikeLead=s=>KE.full(s)?`Full Rules, ${s.betting?`Betting On, ${raiseName(s)}`:'Betting Off'}`:'Basic Rules';
+/* p: whose settings these are (sh: Table Top, ho: Host a Game, lb: the lobby) */
+function spikeBody(s,p){
+ if(p!=='lb')s=Object.assign({},s,{raise:raiseRule('spike')});
+ const x=setBits(s,p);
+ const rules=`<h3>Rules</h3>${setTwo(s,'rules',['full','Full'],['basic','Basic'],p)}<p class="muted small rl">${KE.full(s)?'Named hands, Junk and three dice rolls':'Closest to 0 wins · Two dice rolls · No betting'}</p>
+ ${KE.full(s)?`<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'],p)}<p class="muted small rl">${spikeRule(s)}</p>`:''}`,boxes=`<div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>${x.colours}`,note=`${KE.sabIn(s)?`<p class="muted small">Each game also costs ${fmt(KE.half(s))} credits for the Sabacc Pot, so ${fmt(KE.stake(s))} in all.</p>`:''}`;
+ return p==='lb'?setRow(s,rules+boxes+note,spikeLead(s)):rules+setRow(s,boxes)+note;
 }
 const spikeSummary=()=>{const s=spikeSet();return `<p class="nb"><b>Corellian Spike: ${KE.full(s)?'Full':'Basic'} Rules</b><br>${fmt(s.buyIn)} buy-in${KE.sabIn(s)?` + ${fmt(KE.half(s))} Sabacc Pot`:''}${KE.full(s)?` · ${s.betting?`Betting On, ${raiseName(s)}`:'Betting Off'}`:''}${statNote()}</p>`};
 const aimBox=()=>obTop('Aim For','0','',st.settings.betting?'Wins Both Pots':isBasic()?'Closest Wins':'Best Hand Wins');
@@ -3587,6 +3590,8 @@ function spikeV(seat){
   const nx=g.order.slice(g.pos+1).find(i=>!g.ps[i].fold),nxt=nextLine(nx!=null?(nx===seat?'Your Turn':name(nx)):st.settings.betting?'Bets':g.draw>KE.lastDice(st.settings)?'Reveal':'Spike Dice');
   if(act!==seat){const m=q.did[g.draw-1];
    return pane(aimBox(),`<p class="say">${name(act)} Is Choosing</p><p class="muted">${m?`${spikeMoved(m)} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
+  if(standIn(seat)){const w=isBasic()?'Stay':'Stand';
+   return pane(aimBox(),`<p class="say">${w} for ${name(seat)}</p><p class="muted">Cards can’t be drawn for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="rl-move" data-m="stand">${w} for ${name(seat)}</button>`)}
   const v=(m,l)=>`<button class="btn" data-a="rl-move" data-m="${m}">${moveIcon(m)}<span>${l}</span></button>`;
   /* in Basic Rules, a swap is a discard and then a draw, so it shares that picture */
   if(isBasic())return pane(aimBox(),`<p class="say">Choose Your Move</p>${nxt}`,`<div class="row acts mvs">${v('gain','Add')}${v('trade','Swap')}${v('stand','Stay')}</div>`);
@@ -3653,8 +3658,8 @@ const play=view==='game'&&st&&isSpike(st),raise=play?st.settings.raise:raiseRule
 }
 
 /* ============================================================
-   Sabacc Datapad: Coruscant Shift and Red Lion Shift online, and
-   their stats (v0.4.10). Each player has their own phone; the cards
+   Sabacc Datapad: Coruscant Shift, Red Lion Shift and Corellian
+   Spike online, and their stats (v0.4.10, Spike from v0.4.20). Each player has their own phone; the cards
    on the table are real, so a phone only ever takes its own player's
    choices, and nobody else sees them until everyone has locked in.
    ============================================================ */
@@ -3664,9 +3669,10 @@ const gameOK=v=>!v||v==='kessel'||siteGames().includes(v);
 const roomGame=()=>net.view&&net.view.session.settings.game||'kessel';
 const nameOf=id=>gameName({variant:id});
 /* one deal each to start with, because up to six people take a turn as dealer */
-draft.on={shift:Object.assign({},SE.DEFAULTS,{deals:1}),redlion:Object.assign({},LE.DEFAULTS)};
-const setsFor=(id,s,p)=>id==='shift'?shiftBody(s,p):lionBody(s,p);
+draft.on={shift:Object.assign({},SE.DEFAULTS,{deals:1}),redlion:Object.assign({},LE.DEFAULTS),spike:Object.assign({},KE.DEFAULTS)};
+const setsFor=(id,s,p)=>(({shift:shiftBody,spike:spikeBody})[id]||lionBody)(s,p);
 const setsLine=s=>s.game==='shift'?`${s.betting?'Halcyon Rules, Betting On':'Printed Rules, Betting Off'} · ${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.deals,'deal')} each${s.betting?` · ${plural(s.chips,'chip')}`:''}`
+ :s.game==='spike'?`${KE.full(s)?`Full Rules, Betting ${s.betting?'On':'Off'}`:'Basic Rules'} · ${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in${KE.sabIn(s)?` + ${fmt(KE.half(s))} Sabacc Pot`:''}`
  :s.game==='redlion'?`${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · One deal per game`
  :`${fmt(s.startCredits)} starting credits · ${fmt(s.buyIn)} buy-in · ${plural(s.chips,'chip')} · ${plural(s.tokens,'Shift Card')} each`;
 
@@ -3685,7 +3691,7 @@ function shNeeds(i){
 }
 function shStatus(i){
  const g=st.game,q=g.ps[i],ph=g.phase,on=st.settings.betting,deals=g.dealer===i,act=ENGINES[st.variant].actor(g);
- if(q.sitOut)return 'Sitting Out';if(q.out)return 'Out of Chips';if(q.fold)return 'Folded';
+ if(q.sitOut)return 'Sitting Out';if(q.out)return 'Out of Chips';if(q.fold)return foldWord()+'ed';
  const locked=(a,b)=>q.ready?a:b;
  switch(ph){
   case 'coin':return 'Ready';
@@ -3693,12 +3699,12 @@ function shStatus(i){
   case 'roll':return deals?'Rolls the Dice':'Waiting';
   case 'aim':return locked('Ready','Looking');
   case 'select':return locked('Locked In','Choosing Cards');
-  case 'bet':return act===i?'Choosing Now':!q.acted?'Waiting':`In for ${fmt(q.put)}`;
+  case 'bet':return act===i?'Choosing Now':!q.acted?'Waiting':!q.put?'Checked':`In for ${fmt(q.put)}`;
   case 'bet1':case 'bet2':return act===i?'Choosing Now':!q.acted?'Waiting':on&&q.put?`In for ${q.put}`:'Staying In';
   case 'shift':{const n=SE.drawn(q);return n?locked(`Drew ${n}`,`Drawing ${n}`):'Kept All 5'}
   case 'improve':return locked('Locked In','Improving');
-  case 'draw':if(!isLion(st))return g.tied&&g.tied.includes(i)?'Drawing a Card':'Waiting';
-   return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed'})[q.did[g.draw-1]]||'Done':'Waiting';
+  case 'draw':if(!oneDeal(st))return g.tied&&g.tied.includes(i)?'Drawing a Card':'Waiting';
+   return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded, Then Drew',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
   case 'spike':return !g.spike?(deals?'Rolls Spike Dice':'Waiting'):LE.matched(g)?locked('Ready','New Cards'):'Keeping Cards';
   case 'reveal':return locked('Locked In','Entering Cards');
   case 'tie':return g.tied.includes(i)?'Drawing a Card':'Waiting';
@@ -3707,13 +3713,13 @@ function shStatus(i){
  }
 }
 /* the number of cards a player is holding, once the whole table can see it */
-const shCards=q=>isLion(st)?q.keep:q.keep==null?(q.out?0:SE.HAND):['bet1','select'].includes(st.game.phase)?SE.HAND:SE.held(q);
+const shCards=q=>oneDeal(st)?q.keep:q.keep==null?(q.out?0:SE.HAND):['bet1','select'].includes(st.game.phase)?SE.HAND:SE.held(q);
 const shLive=i=>ENGINES[st.variant].actor(st.game)===i;
 const dealTag=i=>st.game.dealer===i&&!['coin','over'].includes(st.game.phase)?'<span class="dtag">Dealer</span>':'';
 /* the dealer's button (Dealt, or a roll). On the Table Screen it sits in the dealer's own seat */
 function dealBtn(cls){
  const g=st.game;if(!canDeal())return '';
- const [a,l]=g.phase==='deal'?['dealt','Dealt']:g.phase==='roll'?['sh-dice','Roll the Dice']:g.phase==='spike'&&!g.spike?['rl-spike','Roll the Spike Dice']:g.phase==='spike'&&!LE.matched(g)?['rl-table-go',`Start Draw ${g.draw+1}`]:[];
+ const [a,l]=g.phase==='deal'?['dealt','Dealt']:g.phase==='roll'?['sh-dice','Roll the Dice']:g.phase==='spike'&&!g.spike?['rl-spike','Roll the Spike Dice']:g.phase==='spike'&&!LE.matched(g)?['rl-table-go',isSpike(st)?(g.draw>=KE.ROUNDS?'Reveal Hands':`Start Round ${g.draw+1}`):`Start Draw ${g.draw+1}`]:[];
  return a&&!(a==='rl-table-go'&&net.view.me.seat!==g.dealer)?`<button class="btn ${cls}" data-a="${a}">${l}</button>`:'';
 }
 function shSeat(i,big){
@@ -3722,22 +3728,25 @@ function shSeat(i,big){
  return `<div class="seatc ${on?'on':''} ${q.out||q.fold?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${g.dealer===i&&g.phase!=='coin'?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(shStatus(i))}${off?' · Offline':''}</div>
- <div class="scr">${bet?`<span class="omc"><i></i>${q.chips}</span>`:isLion(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
+ <div class="scr">${bet?`<span class="omc"><i></i>${q.chips}</span>`:oneDeal(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
  ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span></div>`:''}
  ${big&&canProxy()&&off&&shNeeds(i)?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
 }
+/* Corellian Spike with Betting On has a second pot, which only an exact 0 can win */
+const twoPots=()=>isSpike(st)&&st.settings.betting,sabNow=()=>st.game.over?st.game.took||st.night.sabacc:st.game.sabacc;
+const sabBox=()=>twoPots()?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:'';
 /* under the header on each phone: the other players, then the pot */
 function shStrip(seat){
  const g=st.game,ids=others(seat);
- return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>Pot <b>${fmt(g.pot)} cr</b></span>${chipsOn()?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
+ return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>${twoPots()?'Game ':''}Pot <b>${fmt(g.pot)} cr</b></span>${twoPots()?`<span>Sabacc Pot <b>${fmt(sabNow())} cr</b></span>`:''}${chipsOn()?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
 }
 
 /* ---------- the whole table: a phone's Table tab, and the Table Screen ---------- */
 const readyLine=()=>{const g=st.game,l=ENGINES[st.variant].live(g);return `${l.filter(i=>g.ps[i].ready).length} of ${l.length} locked in.`};
 function shCentre(two){
- const g=st.game,ph=g.phase,t=g.target,lion=isLion(st),on=st.settings.betting,host=net.view.me.host,big=(x,c)=>`<p class="tbig" ${c?`style="color:${c}"`:''}>${x}</p>`,sub=x=>`<p class="muted">${x}</p>`;
- const d=g.dealer,dn=d==null?'':name(d),btn=two?'':dealBtn('primary'),roll=tumbling(TABLE),aim=t?`<div class="bigdice ${roll&&ph!=='spike'?'rolling':''}">${goldDie(roll&&ph!=='spike'?sgn(SE.GOLD[rnd(6)]):sgn(t.v))}${suitDie(roll&&ph!=='spike'?SE.SUITS[rnd(3)]:t.suit)}</div>`:'';
+ const g=st.game,ph=g.phase,t=g.target,lion=oneDeal(st),spk=isSpike(st),E=ENGINES[st.variant],J=foldWord().toLowerCase(),on=st.settings.betting,host=net.view.me.host,big=(x,c)=>`<p class="tbig" ${c?`style="color:${c}"`:''}>${x}</p>`,sub=x=>`<p class="muted">${x}</p>`;
+ const d=g.dealer,dn=d==null?'':name(d),btn=two?'':dealBtn('primary'),roll=tumbling(TABLE),aim=t?`<div class="bigdice ${roll&&ph!=='spike'?'rolling':''}">${goldDie(roll&&ph!=='spike'?sgn(SE.GOLD[rnd(6)]):sgn(t.v))}${suitDie(roll&&ph!=='spike'?SE.SUITS[rnd(3)]:t.suit)}</div>`:spk?'<p class="lab">Aim for 0</p>':'';
  switch(ph){
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    return r==null?big('Who Deals?')+'<button class="btn primary big" data-a="flip">Spin for Dealer</button>':`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} Deals First</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start ${lion?'Game':'Deal'} 1</button>`}
@@ -3746,27 +3755,27 @@ function shCentre(two){
   case 'aim':return aim+big(roll?'Rolling…':`Aim for ${sgn(t.v)}`)+sub(readyLine().replace('locked in','ready'));
   case 'select':return aim+big(roll?'Rolling…':'Choosing Cards')+sub(readyLine());
   case 'bet1':case 'bet2':{const a=SE.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(on?(g.bet==null?'Bet or fold.':g.bet?`Match ${plural(g.bet,'chip')} or fold.`:'Stay in or fold.'):'Stay in or fold.')}
-  case 'bet':{const a=LE.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(g.bet==null?'Bet or fold.':LE.raiseCap(st)?`The bet is ${fmt(g.bet)} credits. Match, raise or fold.`:`Match ${fmt(g.bet)} credits or fold.`)}
+  case 'bet':{const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(g.bet==null?(spk?'Check, bet or junk.':'Bet or fold.'):E.raiseCap(st)?`The bet is ${fmt(g.bet)} credits. Match, raise or ${J}.`:`Match ${fmt(g.bet)} credits or ${J}.`)}
   case 'shift':return aim+big('Sabacc Shift!')+sub(`Discard, then draw the same number of new cards. ${readyLine().replace('locked in','done')}`);
   case 'improve':return aim+big('Improving Hands')+sub(readyLine());
   case 'spike':{const s=g.spike&&!roll?g.spike:roll?[1+rnd(6),1+rnd(6)]:null,hit=g.spike&&!roll&&LE.matched(g);
-   return `<p class="lab">Target ${sgn(t.v)}, ${Suits(t.suit)}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?'Bin Your Hands!':'No Match',s?'':col(d))+(hit?sub(`Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
-  case 'draw':if(lion){const a=LE.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub('Add, swap or stay.')}
-  case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. The highest card wins.`)+(host?highRow(-1):'');
+   return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Bin Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
+  case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
+  case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
   case 'reveal':return aim+big('The Reveal')+sub(readyLine());
-  case 'result':return `${aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
-  case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
-   return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} the Pot`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.`)+standings()+
-    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+shiftHistoryV(g)}
+  case 'result':return `${spk?'':aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
+  case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
+   return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${g.took?'Both Pots':twoPots()?'the Game Pot':'the Pot'}`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.${twoPots()&&!g.took?` The Sabacc Pot of ${fmt(sabNow())} carries over.`:''}`)+standings()+
+    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canSit(i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+(oneDeal(st)?'':shiftHistoryV(g))}
  }
  return '';
 }
-const shWhere=()=>{const g=st.game;return isLion(st)?(g.draw?`Draw ${g.draw}/${LE.DRAWS}`:'First Draw Next'):`Deal ${g.round||1}/${g.deals}`};
+const shWhere=()=>{const g=st.game;return isSpike(st)?(g.draw?`Round ${g.draw}/${KE.ROUNDS}`:'Round 1 Next'):isLion(st)?(g.draw?`Draw ${g.draw}/${LE.DRAWS}`:'First Draw Next'):`Deal ${g.round||1}/${g.deals}`};
 function shTableV(){
  const g=st.game,v=net.view,host=v.me.host;
  return `<div class="pane scroll tview sh ${cardSet()}">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · ${shWhere()}</span><b>Table View</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
  <div class="tcentre">${shCentre(false)}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':shSeat(i,true)).join('')}</div>
  </div>`;
@@ -3774,10 +3783,10 @@ function shTableV(){
 /* the boxes across each side of the Table Screen */
 function shInfo(){
  const g=st.game,box=(l,b,c)=>`<div class="mc ti ${c||''}"><span class="lb">${l}</span><b>${b}</b></div>`;
- return box('Game',g.no)+(isLion(st)?box('Draw',`${g.draw||'–'}<small>/${LE.DRAWS}</small>`):box('Deal',`${g.round||1}<small>/${g.deals}</small>`))+(chipsOn()?box('Chips In',g.chipsIn):'')+(g.target?box('Target',sgn(g.target.v)):'');
+ return box('Game',g.no)+(isSpike(st)?box('Round',`${g.draw||'–'}<small>/${KE.ROUNDS}</small>`):isLion(st)?box('Draw',`${g.draw||'–'}<small>/${LE.DRAWS}</small>`):box('Deal',`${g.round||1}<small>/${g.deals}</small>`))+(chipsOn()?box('Chips In',g.chipsIn):'')+(g.target?box('Target',sgn(g.target.v)):'');
 }
 function shTableSeat(i){
- const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),bet=chipsOn(),lion=isLion(st);
+ const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),bet=chipsOn(),lion=oneDeal(st);
  const n=q.fold||q.out||['coin','deal'].includes(g.phase)?0:shCards(q);
  return `<div class="seatc tcard ${shLive(i)?'on':''} ${q.out||q.fold?'out':''}" style="--oc:${p.colour}">
  <div class="tct">
@@ -3786,19 +3795,19 @@ function shTableSeat(i){
   ${bet?`<div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b></div>`:`<div class="tcs"><span class="lb">${lion?'Wins':'Won'}</span><b>${lion?p.wins:q.won}</b></div>`}
   <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
  </div>
- <div class="tcb"><span class="sctk">${n?icon('back','mb').repeat(n):`<span class="none">${q.fold?'Folded':'No Cards'}</span>`}</span></div>
+ <div class="tcb"><span class="sctk">${n?icon('back','mb').repeat(n):`<span class="none">${q.fold?foldWord()+'ed':'No Cards'}</span>`}</span></div>
  ${g.dealer===i&&net.view.me.role==='table'?dealBtn('sdealt'):''}${canProxy()&&off&&shNeeds(i)?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
 </div>`;
 }
 
 /* ---------- the turn chime and pop-up ---------- */
 function shAlert(prev,next){
- const s=net.view.me.seat,g=next.game,pg=prev&&prev.game,lion=isLion(next),E=ENGINES[next.variant];
+ const s=net.view.me.seat,g=next.game,pg=prev&&prev.game,lion=oneDeal(next),spk=isSpike(next),bas=spk&&!KE.full(next.settings),J=spk?'junk':'fold',E=ENGINES[next.variant];
  const same=pg&&pg.no===g.no&&pg.round===g.round;
  if(g.target&&!(same&&pg.target)||(g.spike&&!(same&&pg.spike))){if(prev){tumble(TABLE);if(s>=0)tumble(net.as!=null?net.as:s)}}
  if(s<0)return null;
  const key=x=>x&&x.phase?`${x.no}.${x.round}.${x.phase}.${x.draw||0}`:'',fresh=key(g)!==key(pg),deals=g.dealer===s;
- if(E.actor(g)===s&&!(pg&&!fresh&&E.actor(pg)===s))return ['Your Turn',lion&&g.phase==='bet'?(g.bet==null?'Bet or fold.':LE.raiseCap(next)?'Match, raise or fold.':'Match or fold.'):lion?`Draw ${g.draw} of ${LE.DRAWS}: Add, swap or stay.`:next.settings.betting?(g.bet==null?'Bet or fold.':SE.raiseCap(next)?'Match, raise or fold.':g.bet?'Match or fold.':'Stay in or fold.'):'Stay in or fold.'];
+ if(E.actor(g)===s&&!(pg&&!fresh&&E.actor(pg)===s))return ['Your Turn',lion&&g.phase==='bet'?(g.bet==null?(spk?'Check, bet or junk.':'Bet or fold.'):E.raiseCap(next)?`Match, raise or ${J}.`:`Match or ${J}.`):spk?`Round ${g.draw} of ${KE.ROUNDS}: ${bas?'Add, swap or stay.':'Choose your move.'}`:lion?`Draw ${g.draw} of ${LE.DRAWS}: Add, swap or stay.`:next.settings.betting?(g.bet==null?'Bet or fold.':SE.raiseCap(next)?'Match, raise or fold.':g.bet?'Match or fold.':'Stay in or fold.'):'Stay in or fold.'];
  if(!fresh)return null;
  if(g.phase==='deal'&&deals)return ['You’re Dealing',`Deal ${lion?'two':'five'} cards to each player, then tap Dealt.`];
  if(g.phase==='roll'&&deals)return ['Roll the Dice','Tap Roll the Dice to set the target.'];
@@ -3807,42 +3816,43 @@ function shAlert(prev,next){
  return null;
 }
 
-/* ---------- More Stats for the two Shift games ---------- */
+/* ---------- More Stats for the other games ---------- */
 const SH_STAT_TABS=[['over','Overview'],['wins','Wins'],['rivals','Rivals']];
 const statGames=()=>{const o=net.nights&&net.nights.others;return o?GAMES.filter(g=>g.id==='kessel'||o[g.id]):[]};
 /* the switch at the top: every game keeps its own numbers */
 function statSwitch(){const l=statGames(),on=l.some(g=>g.id===net.stGame)?net.stGame:'kessel';
  return l.length>1?`<div class="tabs ggame">${l.map(g=>`<button class="${g.id===on?'on':''}" data-a="st-game" data-g="${g.id}" aria-pressed="${g.id===on}">${g.name}</button>`).join('')}</div>`:''}
-const HOW_NAME={close:'Closest to the Target',suits:'Tie: Most of the Shape',cards:'Tie: Most Cards',high:'Tie: Higher Card',draw:'Tie: Card Draw',fold:'Everyone Else Folded'};
+const HOW_NAME={close:'Closest to the Target',suits:'Tie: Most of the Shape',cards:'Tie: Most Cards',high:'Tie: Higher Card',draw:'Tie: Card Draw',fold:'Everyone Else Folded',hand:'Best Hand',junk:'Everyone Else Junked'};
 function shStatsV(id){
- const x=net.nights.others[id],lion=id==='redlion',tab=SH_STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over',unit=lion?'game':'deal';
+ const x=net.nights.others[id],spk=id==='spike',lion=spk||id==='redlion',tab=SH_STAT_TABS.some(t=>t[0]===net.stTab)?net.stTab:'over',unit=lion?'game':'deal';
  const tabs=`<div class="tabs gtabs sttabs">${SH_STAT_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="st-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  const cell=(b,l)=>`<div>${b}<span>${l}</span></div>`,B=v=>`<b>${v}</b>`,pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
  let body;
  if(!x.nights)body=`<p class="muted stnone">No finished ${nameOf(id)} nights yet. Your stats fill in once you’ve ended a night, online or on a Table Top phone you’re linked to.</p>`;
  else if(tab==='over'){const run=(k,l)=>`<div class="skrow"><span>${l}</span><b>${x.streaks[k].best}</b><b class="cur">${x.streaks[k].current}</b></div>`;
-  body=`<div class="stats">${cell(B(`${x.nightsWon}/${x.nights}`),'Nights Won')}${cell(B(`${x.gamesWon}/${x.games}`),'Games Won')}${lion?cell(B(x.matches),'Spike Matches'):cell(B(`${x.dealsWon}/${x.deals}`),'Deals Won')}
+  body=`<div class="stats">${cell(B(`${x.nightsWon}/${x.nights}`),'Nights Won')}${cell(B(`${x.gamesWon}/${x.games}`),'Games Won')}${lion?cell(B(x.matches),spk?'Sabacc Shifts':'Spike Matches'):cell(B(`${x.dealsWon}/${x.deals}`),'Deals Won')}
   ${cell(signed(x.creditsNet),'Credits Overall')}${cell(x.best?signed(x.best.net):'–','Best Night')}${cell(B(fmt(x.biggestPotWon)),'Biggest Pot Won')}</div>
-  <div class="stcard"><h4>Hitting the Target</h4><div class="stats in ${lion?'two':''}">${cell(B(x.onTarget),'On Target')}${cell(B(x.averageOff==null?'–':x.averageOff),'Average Off')}${lion?cell(B(x.revealed),'Hands Revealed'):''}${cell(B(x.folds),'Folds')}</div></div>
+  <div class="stcard"><h4>${spk?'Reaching 0':'Hitting the Target'}</h4><div class="stats in ${lion?'two':''}">${cell(B(x.onTarget),spk?'Exactly 0':'On Target')}${cell(B(x.averageOff==null?'–':x.averageOff),spk?'Average Away':'Average Off')}${lion?cell(B(x.revealed),'Hands Revealed'):''}${cell(B(x.folds),spk?'Junked':'Folds')}</div></div>${spk?`<div class="stcard"><h4>Hands and Pots</h4><div class="stats in two">${cell(B(x.bestHand?esc(x.bestHand.hand):'–'),'Best Hand')}${cell(B(x.sabaccPots||0),'Sabacc Pots Won')}</div></div>`:''}
   <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${lion?'':run('deals','Deals in a Row')}${run('games','Games in a Row')}${run('nights','Nights in a Row')}</div>`}
  else if(tab==='wins'){const how=Object.entries(x.how).sort((a,b)=>b[1]-a[1]),top=Math.max(1,...how.map(h=>h[1]));
-  body=(how.length?`<div class="stcard"><h4>How You Won</h4><p class="muted small">From ${plural(x.dealsWon,unit)} won.</p>${how.map(([k,n])=>`<div class="hbar how sab"><span>${HOW_NAME[k]||k}</span><i style="--w:${Math.max(4,Math.round(100*n/top))}%"></i><b>${n}</b></div>`).join('')}</div>`:'<p class="muted stnone">No wins yet.</p>')+
+  body=(how.length?`<div class="stcard"><h4>How You Won</h4><p class="muted small">From ${plural(x.dealsWon,unit)} won.</p>${how.map(([k,n])=>`<div class="hbar how sab"><span>${HOW_NAME[spk&&k==='fold'?'junk':k]||k}</span><i style="--w:${Math.max(4,Math.round(100*n/top))}%"></i><b>${n}</b></div>`).join('')}</div>`:'<p class="muted stnone">No wins yet.</p>')+
+   ((x.hands||[]).length?`<div class="stcard"><h4>Your Hands</h4><p class="muted small">Every named hand you’ve revealed, best first.</p>${x.hands.map(h=>`<div class="hbar how sab"><span>${esc(h.hand)}</span><i style="--w:${Math.max(4,Math.round(100*h.count/Math.max(...x.hands.map(z=>z.count))))}%"></i><b>${h.won}/${h.count}</b></div>`).join('')}<p class="muted small">The numbers show games won out of times revealed.</p></div>`:'')+
    (x.targets.length?`<div class="stcard"><h4>Wins by Target</h4><p class="muted small">How often you win at each number on the gold die.</p>${x.targets.map(t=>`<div class="tgrow">${goldDie(sgn(t.v))}<span class="tgb"><i style="--w:${Math.round(100*t.won/t.played)}%"></i></span><b>${t.won}/${t.played}</b><small>${pct(t.won,t.played)}</small></div>`).join('')}</div>`:'')}
  else body=x.rivals.length?`<p class="muted small">Your record against each player. Wins in green, losses in red.</p>${x.rivals.map(r=>`<div class="rvrow" style="--oc:${esc(r.colour||'var(--mute)')}"><div class="rvh">${avatarIc(r,'av')}<b>${esc(r.name)}</b><small>${plural(r.met,'night')} together</small></div><div class="rvg">${wl(r.games,'Games')}${wl(r.nights,'Nights')}</div></div>`).join('')}`:'<p class="muted stnone">No other players yet.</p>';
  return tabs+`<div class="stbody">${body}</div>`;
 }
 /* one saved Shift night: each game opens to show its deals */
 function shNightGames(n,P,nm){
- const lion=n.settings.game==='redlion';
+ const spk=n.settings.game==='spike',lion=spk||n.settings.game==='redlion';
  return (n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
-  const deals=(g.history||[]).map(d=>`<div class="rnd"><h4>${lion?'':`Deal ${d.round}: `}Target ${sgn(d.target.v)}, ${Suits(d.target.suit)}</h4>${lion&&d.rolls?`<p class="muted small">Spike Dice: ${d.rolls.map(r=>r[0]===r[1]?'Match':'No Match').join(', ')}</p>`:''}<ul class="hands">${d.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<li class="${r.win?'w':''}">${nm(r.i)}<span class="hl">${r.fold?'Folded':r.total==null?'':`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><span class="ho nhc">${r.cards.map(c=>shCard(c)).join('')}</span></li>`).join('')}</ul></div>`).join('');
+  const deals=(g.history||[]).map(d=>`<div class="rnd"><h4>${lion?'':`Deal ${d.round}: `}${d.target?`Target ${sgn(d.target.v)}, ${Suits(d.target.suit)}`:n.settings.betting&&KE.full(n.settings)?`Sabacc Pot ${d.took?`Won: ${fmt(d.took)} cr`:'Carried Over'}`:'Aim for 0'}</h4>${lion&&d.rolls?`<p class="muted small">Spike Dice: ${d.rolls.map(r=>r[0]===r[1]?'Match':'No Match').join(', ')}</p>`:''}<ul class="hands">${d.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<li class="${r.win?'w':''}">${nm(r.i)}<span class="hl">${r.fold?(spk?'Junked':'Folded'):r.total==null?'':spk?`${r.hand?r.hand+', ':'Total '}${sgn(r.total)}`:`${sgn(r.total)}, ${r.off?`Off by ${r.off}`:'On Target'}`}</span><span class="ho nhc">${r.cards.map(c=>shCard(c)).join('')}</span></li>`).join('')}</ul></div>`).join('');
   const cr=g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:'';
   return `<details class="gcard shcol-${n.settings.colours==='green'?'green':'gold'}"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr${lion?'':` · ${plural(g.rounds,'deal')}`}</span></summary>${deals}${cr}</details>`}).join('');
 }
 
 /* ---------- taps ---------- */
 function shiftNetHandle(a,el){
- const on=(id,s)=>{const v=el.dataset.v;if(a.endsWith('-step'))stepShift(s,el.dataset.k,+el.dataset.d);else s[el.dataset.k]=v==='true'?true:v==='false'?false:v;return s};
+ const on=(id,s)=>{const v=el.dataset.v;if(a.endsWith('-step'))stepShift(s,el.dataset.k,+el.dataset.d);else {s[el.dataset.k]=v==='true'?true:v==='false'?false:v;if(s.rules&&s.startCredits<KE.stake(s))s.startCredits=s.buyIn*2}return s};
  switch(a){
  case 'ho-step':case 'ho-set':on(draft.variant,draft.on[draft.variant]);return true;
  case 'lb-step':case 'lb-set':call('lobby.settings',{settings:on(roomGame(),clone(net.view.session.settings))});return false;

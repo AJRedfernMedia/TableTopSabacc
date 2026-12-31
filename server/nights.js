@@ -110,13 +110,14 @@ function more(mine){
 }
 
 /* v0.4.10: the same idea for Coruscant Shift and Red Lion Shift, always kept apart from the Kessel numbers.
-   In Red Lion Shift one game is one deal, so its deals are not counted separately. */
+   In Red Lion Shift and Corellian Spike one game is one deal, so its deals are not counted separately.
+   Corellian Spike has no target: exactly 0 counts as on target, and its named hands and Sabacc Pots are counted. */
 function shiftInsights(nights,game,pid){
  const mine=nights.filter(n=>gameOf(n)===game).map(n=>({n,i:n.players.findIndex(p=>p.pid===pid)})).filter(x=>x.i>=0)
   .sort((a,b)=>Date.parse(a.n.ended_at)-Date.parse(b.n.ended_at));
  const out={nights:mine.length,nightsWon:0,creditsNet:0,averageNet:0,best:null,games:0,gamesWon:0,deals:0,dealsWon:0,onTarget:0,revealed:0,averageOff:null,folds:0,matches:0,biggestPotWon:0,
-  streaks:{deals:runs(),games:runs(),nights:runs()},how:{},targets:[],rivals:[]};
- const tg={},rivals={};let offs=0;
+  streaks:{deals:runs(),games:runs(),nights:runs()},how:{},targets:[],rivals:[],hands:[],bestHand:null,sabaccPots:0};
+ const hands={},tg={},rivals={};let offs=0;
  mine.forEach(({n,i})=>{
   const net=n.players[i].net,others=n.players.map((p,j)=>j).filter(j=>j!==i),t=Date.parse(n.ended_at)||0;
   const rival=j=>{const p=n.players[j],k=p.pid||('name:'+(p.name||'').toLowerCase()),r=rivals[k]||(rivals[k]={name:p.name,colour:p.colour,avatar:p.avatar||null,linked:!!p.pid,met:0,last:0,games:{w:0,l:0},nights:{w:0,l:0}});
@@ -126,20 +127,24 @@ function shiftInsights(nights,game,pid){
   others.forEach(j=>{const r=rival(j);r.met++;if(n.players[i].credits>n.players[j].credits)r.nights.w++;else if(n.players[i].credits<n.players[j].credits)r.nights.l++});
   (n.games||[]).forEach(g=>{
    const sat=g.sat||[];if(sat[i])return;
-   const w=g.winners||[],won=w.includes(i);out.games++;if(won){out.gamesWon++;out.biggestPotWon=Math.max(out.biggestPotWon,Math.floor(g.pot/w.length))}
+   const w=g.winners||[],won=w.includes(i);out.games++;if(won){out.gamesWon++;out.biggestPotWon=Math.max(out.biggestPotWon,Math.floor(g.pot/w.length)+(g.sabacc||0));if(g.sabacc)out.sabaccPots++}
    step(out.streaks.games,won);out.matches+=g.matches||0;
    others.forEach(j=>{if(sat[j])return;const r=rival(j);if(won&&!w.includes(j))r.games.w++;else if(w.includes(j)&&!won)r.games.l++});
    (g.history||[]).forEach(d=>{
     const me=(d.rows||[]).find(x=>x.i===i);if(!me)return;
     out.deals++;step(out.streaks.deals,!!me.win);if(me.fold)out.folds++;
     if(me.win){out.dealsWon++;out.how[d.how]=(out.how[d.how]||0)+1}
-    if(me.off!=null){out.revealed++;offs+=me.off;if(!me.off)out.onTarget++}
+    const off=me.off!=null?me.off:game==='spike'&&me.total!=null?Math.abs(me.total):null;
+    if(off!=null){out.revealed++;offs+=off;if(!off)out.onTarget++}
+    if(me.hand){const h=hands[me.hand]||(hands[me.hand]={hand:me.hand,r:me.rank,count:0,won:0});h.count++;if(me.win)h.won++;
+     if(!out.bestHand||me.rank<out.bestHand.r)out.bestHand={hand:me.hand,r:me.rank,date:n.ended_at,id:n.id}}
     const v=d.target&&d.target.v;if(v!=null){const x=tg[v]||(tg[v]={v,played:0,won:0});x.played++;if(me.win)x.won++}
    });
   });
  });
  if(mine.length)out.averageNet=Math.round(out.creditsNet/mine.length);
  if(out.revealed)out.averageOff=Math.round(10*offs/out.revealed)/10;
+ out.hands=Object.values(hands).sort((a,b)=>a.r-b.r);
  out.targets=Object.values(tg).sort((a,b)=>b.v-a.v);
  out.rivals=Object.values(rivals).sort((a,b)=>b.met-a.met||b.last-a.last).slice(0,30).map(({last,...r})=>r);
  return out;

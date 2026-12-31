@@ -66,7 +66,8 @@ function lionBetV(seat,pane){
  const g=st.game,q=g.ps[seat],E=ENGINES[st.variant],sp=isSpike(st),J=foldWord(),act=E.actor(g),U=E.UNIT,cr=n=>`${fmt(n)} credits`,left=E.toCome(g),tb=sp?aimBox():targetBox();
  const nxt=nextLine(left.length?(left[0]===seat?'Your Turn':name(left[0])):'Spike Dice'),have=`You have ${cr(st.players[seat].credits)}.`;
  if(act!==seat)return pane(tb,`<p class="say">${name(act)} Is Choosing</p><p class="muted">${q.acted&&E.owed(g,seat)<1?(q.put?`You’re in for ${cr(q.put)}.`:'You checked.'):g.bet?`The bet is ${cr(g.bet)}.`:'Keep your cards hidden.'}</p>${nxt}`);
- if(standIn(seat))return pane(tb,`<p class="say">Fold for ${name(seat)}</p><p class="muted">Credits can’t be bet for someone who is offline.</p>${nxt}`,`<button class="btn primary" data-a="sh-fold">Fold for ${name(seat)}</button>`);
+ if(standIn(seat)){const chk=sp&&g.bet==null;   /* a check costs them nothing, so it is the safe choice */
+  return pane(tb,`<p class="say">${chk?'Check':J} for ${name(seat)}</p><p class="muted">Credits can’t be bet for someone who is offline.</p>${nxt}`,chk?`<button class="btn primary" data-a="rl-check">Check for ${name(seat)}</button>`:`<button class="btn primary" data-a="sh-fold">${J} for ${name(seat)}</button>`)}
  const step=(max,verb)=>{const k=Math.min(max/U,picked(seat,1));return [k*U,`<div class="betbox cr"><button data-a="sh-n" data-n="${k-1}" aria-label="${verb} less" ${k<=1?'disabled':''}>−</button><b>${fmt(k*U)}</b><button data-a="sh-n" data-n="${k+1}" aria-label="${verb} more" ${k>=max/U?'disabled':''}>+</button></div>`]};
  const fold=`<button class="btn" data-a="sh-fold">${J}<small>Out This Game</small></button>`,two=(l,s,mid)=>`<div class="row acts rl3 ${mid?'':'two'}">${fold}${mid||''}<button class="btn primary" data-a="rl-bet">${l}<small>${s}</small></button></div>`;
  const more=E.raiseCap(st),owe=E.owed(g,seat);

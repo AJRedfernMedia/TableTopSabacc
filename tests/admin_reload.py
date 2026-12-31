@@ -75,6 +75,8 @@ async def main():
                 await ad.set_viewport_size({"width": w, "height": 800}); await tab("games")
                 check(f"header fits at {w}", await ad.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.burger.rl').getBoundingClientRect().left>=document.querySelector('.pv-tag').getBoundingClientRect().right"))
                 await ad.screenshot(path=str(SHOTS / f"4-games-{w}.png"))
+                await tab("gameset"); await ad.screenshot(path=str(SHOTS / f"6-game-settings-{w}.png"))
+                check(f"game settings tags fit at {w}", await ad.evaluate("[...document.querySelectorAll('.gsub')].every(g=>g.lastElementChild.scrollWidth<=g.lastElementChild.clientWidth&&g.lastElementChild.getBoundingClientRect().right<=g.getBoundingClientRect().right+1)"))
             await b.close()
     finally: srv.terminate()
     print("ERRORS", ERRORS)

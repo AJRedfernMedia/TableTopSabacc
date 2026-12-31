@@ -71,6 +71,11 @@ async def main():
         await shot(pg, "18-final", False); s = await pg.evaluate("window.__ks.state"); check(s["screen"] == "final" and sum(q["credits"] for q in s["players"]) == 2000, "the last Sabacc Pot is shared at the end")
         # Betting Off: the printed sheet, with Junk on your turn
         pg, o, d = await night(("[data-a=sh-set][data-k=betting][data-v=false]",), tag="20"); g = await G(pg); check(g["pot"] == 200 and g["sabacc"] == 0, "Betting Off has one pot"); await moves(pg, o, d); check((await G(pg))["phase"] == "spike", "no bet"); await dice(pg, o, d, 1, 2); await tap(pg, o, "[data-a=rl-move][data-m=junk]"); await splash(pg); await shot(pg, "21-junk"); check((await G(pg))["winners"] == [d], "the last player left wins")
+        # settings: there are always enough credits for both pots
+        pg = await b.new_page(viewport={"width": W, "height": H}); pg.set_default_timeout(5000); await pg.goto((ROOT / "index.html").as_uri()); await pg.click("[data-a=play]"); await pg.click("[data-g=spike]"); await pg.click("[data-a=game-ok]"); await pg.click("[data-a=sh-set][data-v=basic]"); await pg.click("[data-a=set-open]")
+        less = pg.locator('[data-a=sh-step][data-k=startCredits][data-d="-1"]')
+        while await less.is_enabled(): await less.click()
+        low = "Starting Credits" in await pg.inner_text(".set2") and "1,000" not in await pg.inner_text(".set2"); await pg.click("[data-a=sh-set][data-v=full]"); check(low and "200" in await pg.inner_text(".set2") and not await less.is_enabled(), "starting credits always cover both pots")
         # Basic Rules, with a full tie
         pg, o, d = await night(("[data-a=sh-set][data-k=rules][data-v=basic]",), tag="30"); await shot(pg, "31-basic-turn"); await moves(pg, o, d); await dice(pg, o, d, 1, 2); await moves(pg, o, d); await dice(pg, o, d, 3, 2); await moves(pg, o, d)
         g = await G(pg); check(g["phase"] == "reveal" and len(g["rolls"]) == 2, "Basic Rules: two rolls"); await hand(pg, o, (4, -4)); await hand(pg, d, (-4, 4)); await shot(pg, "32-basic-hands"); await tap(pg, o, "[data-a=lock]"); await tap(pg, d, "[data-a=lock]"); await shot(pg, "33-tie"); await tap(pg, 0, "[data-a=sh-high] >> nth=0"); await splash(pg); await shot(pg, "34-basic-result")

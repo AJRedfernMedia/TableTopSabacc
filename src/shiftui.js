@@ -51,7 +51,7 @@ function chooseV(){
 const SHIFT_LIMITS={chips:[5,20],deals:[1,5]};
 function stepShift(s,k,d){
  if(k==='startCredits'||k==='buyIn'){const was=s.startCredits;stepSettings(s,k,d);
-  if(s===draft.spike||s.spike){if(s.startCredits<KE.stake(s))s.startCredits=k==='buyIn'?s.buyIn*2:was}   /* Corellian Spike also needs enough for the Sabacc Pot */
+  if(s.rules&&s.startCredits<KE.stake(s))s.startCredits=k==='buyIn'?s.buyIn*2:was;   /* Corellian Spike also needs enough for the Sabacc Pot */
   return s}
  const [lo,hi]=SHIFT_LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+d));return s}
 const setTwo=(s,k,a,b,p='sh')=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="${p}-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
@@ -203,7 +203,7 @@ const howText=(R,r,t)=>{
  if(R.how==='fold')return `Everyone else folded. ${took}`;
  const off=r.off?`Off by ${r.off}.`:'On target.',su=r.suits!=null?` ${r.suits} ${suitWord(t.suit,r.suits)}.`:'';
  return `${off}${su}${r.win?`${R.how==='draw'?' Highest card.':''} ${took}`:''}`};
-const shRows=g=>g.results.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
+const shRows=g=>g.results.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n"><span class="nn">${name(r.i)}</span>${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat);
  return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(oneDeal(st)?'This Game':'This Deal',me.win?'You Won':me.fold?(isSpike(st)?'Junked':'You Folded'):'You Lost',me.win?'var(--good)':'var(--blood)',isSpike(st)?(g.took?'Both Pots Won':st.settings.betting?'Game Pot Only':''):`Target ${sgn(g.target.v)}`):obTop(oneDeal(st)?'This Game':'This Deal','Sat Out'))}
@@ -258,7 +258,7 @@ function shiftHandle(a,el,seat,u){
  case 'game':draft.variant=el.dataset.g;return true;
  case 'game-ok':draft.open=false;if(draft.host){view='host';return true}ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
  case 'sh-step':stepShift(draft[draft.variant],el.dataset.k,+el.dataset.d);return true;
- case 'sh-set':{const v=el.dataset.v;draft[draft.variant][el.dataset.k]=v==='true'?true:v==='false'?false:v;return true}
+ case 'sh-set':{const v=el.dataset.v;const s=draft[draft.variant];s[el.dataset.k]=v==='true'?true:v==='false'?false:v;if(s.rules&&s.startCredits<KE.stake(s))s.startCredits=s.buyIn*2;return true}
  case 'sh-names':view='names';return true;
  case 'gg':u.gg=el.dataset.g;u.tab='play';return true;
  case 'sh-dice':if(dispatch({type:'DICE'})&&mode!=='online'){tumble(0);tumble(1)}return false;   /* online, every phone rolls when the answer arrives (shAlert) */

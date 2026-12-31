@@ -42,7 +42,7 @@ async def main():
         check(await pg.inner_text("h1") == "Sabacc Datapad", "new name on the Home Screen"); await shot("00-home")
         await pg.click("[data-a=play]"); await shot("01-choose")
         cats = await pg.locator(".gcat>h3").all_inner_texts(); on = await pg.locator(".vc.on .vt>b").all_inner_texts()
-        check([c.lower() for c in cats] == ["kessel", "shift"] and on == ["Kessel Sabacc"], "Kessel first and already picked")
+        check([c.lower() for c in cats] == ["kessel", "shift", "spike"] and on == ["Kessel Sabacc"], "Kessel first and already picked")
         for betting in (True, False):
             t = "on" if betting else "off"
             if betting: await pg.click("[data-g=shift]"); await pg.click("[data-a=game-ok]"); check(await pg.locator(".tabs .on").first.inner_text() == "On", "Halcyon is the default")

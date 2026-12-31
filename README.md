@@ -2,7 +2,7 @@
 
 A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and also **Coruscant Shift**, **Red Lion Shift** and **Corellian Spike**.
 
-**Current version:** v0.4.27. Two ways to play:
+**Current version:** v0.4.28. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -103,6 +103,7 @@ Supabase pauses a free project after about a week with little use. A GitHub Acti
 | `index.html` | The live page. Built, not edited by hand. |
 | `src/index.src.html` | The page's source: styles and screens. |
 | `src/engine.js` | The game rules (`reduce(state, action)`), shared by the page and the server. |
+| `src/motion.js` | Every animation: how each starts once from its event and carries on through a redraw, and the timings (`MOTION`). |
 | `src/online.js` | Online play on the page: profiles, hosting, joining, lobby, server link. |
 | `server/core.js` | The online game server: profiles, sessions, moves, privacy, stats, site settings. |
 | `server/admin.js` | The admin server behind the admin portal. |

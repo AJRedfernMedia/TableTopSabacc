@@ -102,7 +102,7 @@ async def main():
                 if g["phase"] != "play": break
                 a = g["order"][g["pos"]]; pg = seat_page[a]
                 await pg.wait_for_timeout(200)
-                if k == 0: await shot(pg, "9-your-turn"); await pg.click("[data-a=alert-x]") if await pg.is_visible("[data-a=alert-x]") else None
+                if k == 0: await shot(pg, "9-your-turn"); await pg.evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(b=>b.click())")   # it may close by itself first
                 if not played:
                     toks = [t["id"] for t in (await state(pg))["game"]["ps"][a]["tokens"]]
                     for tid in toks:

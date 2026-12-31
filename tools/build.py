@@ -46,6 +46,7 @@ def main():
                        ("/*SHIFTUI*/", (SRC / "shiftui.js").read_text()),
                        ("/*SHIFTNET*/", (SRC / "shiftnet.js").read_text()),
                        ("/*REDLIONUI*/", (SRC / "redlionui.js").read_text()),
+                       ("/*MOTION*/", (SRC / "motion.js").read_text()),
                        ("/*LIONART*/", (SRC / "art" / "red-lion-tile.svg").read_text())):
         assert page.count(mark) == 1, mark
         page = page.replace(mark, text)

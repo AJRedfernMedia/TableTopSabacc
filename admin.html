@@ -470,7 +470,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.12';   /* tools/build.py writes the app version here */
+const VERSION='0.4.13';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -540,7 +540,8 @@ app.addEventListener('click',async e=>{
   case 'enrol':return startEnrol();
   case 'menu':S.menu=!S.menu;return render();
   case 'menu-x':S.menu=false;return render();
-  case 'tab':S.sel=null;S.newp=null;S.menu=false;return load(el.dataset.t);
+  case 'tab':S.sel=null;S.newp=null;S.menu=false;if(['gameset','settings'].includes(el.dataset.t))S.data.settings=null;   /* wait for fresh values: a redraw would wipe anything typed early */
+   return load(el.dataset.t);
   case 'go':S.sel=null;S.menu=false;if(el.dataset.w&&S.which!==el.dataset.w){S.which=el.dataset.w;S.data.games=null}load(el.dataset.t);return window.scrollTo(0,0);
   case 'reload':await reload();{const b=app.querySelector('[data-a=reload]');if(b)b.focus({preventScroll:true})}return;
   case 'which':S.which=el.dataset.w;S.data.games=null;S.data.nights=null;S.gnight=null;return load('games');

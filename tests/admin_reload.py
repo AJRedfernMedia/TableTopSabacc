@@ -54,6 +54,13 @@ async def main():
             await ad.click(".ov [data-x=no]"); check("Cancel keeps the change", await ad.input_value("input[name=chips]") == "9")
             await ad.click("[data-a=reload]"); await ad.click(".ov [data-x=yes]"); await ad.wait_for_timeout(400); check("Reload drops it", await ad.input_value("input[name=chips]") != "9")
             await tab("settings"); await ad.click("form[data-f=site] summary"); await ad.select_option("select[name=annTo]", index=1); await ad.click("[data-a=reload]"); check("Show To counts as a change", await ad.locator(".ov").count() == 1); await ad.click(".ov [data-x=no]")
+            # a slow server: no form to type in until the fresh values are here
+            async def late(r): await asyncio.sleep(.5); await r.continue_()
+            await ad.route("**/admin-api", late)
+            for t, f in (("gameset", "games"), ("settings", "site")):
+                await ad.click("[data-a=menu]"); await ad.click(f"[data-a=tab][data-t={t}]"); early = await ad.locator(f"form[data-f={f}]").count()
+                await ad.wait_for_selector(f"form[data-f={f}]"); check(f"{t}: nothing typed early can be lost", early == 0); await ad.wait_for_timeout(700)
+            await ad.unroute("**/admin-api", late)
             # slow reload: spins, forms locked, second press ignored
             await tab("settings")
             async def slow(r): await asyncio.sleep(.5); await r.continue_()

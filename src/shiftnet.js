@@ -49,7 +49,7 @@ function shStatus(i){
   case 'draw':if(!oneDeal(st))return g.tied&&g.tied.includes(i)?'Drawing a Card':'Waiting';
    return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded First',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
   case 'spike':return !g.spike?(deals?'Rolls Spike Dice':'Waiting'):LE.matched(g)?locked('Ready','New Cards'):'Keeping Cards';
-  case 'reveal':return locked('Locked In','Entering Cards');
+  case 'reveal':return locked('Locked In',q.fix?'Checking Cards':'Entering Cards');
   case 'tie':return g.tied.includes(i)?'Drawing a Card':'Waiting';
   case 'result':{const r=g.results.rows.find(x=>x.i===i);return r&&r.win?'Winner':'Lost'}
   default:return '';
@@ -105,7 +105,7 @@ function shCentre(two){
    return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Discard Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
   case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
   case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
-  case 'reveal':return aim+big('The Reveal')+sub(readyLine());
+  case 'reveal':return aim+big(g.clash?'Check the Cards':'The Reveal')+(g.clash?clashV():'')+sub(readyLine());
   case 'result':return `${spk?'':aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
    return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${g.took?'Both Pots':twoPots()?'the Game Pot':'the Pot'}`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.${twoPots()&&!g.took?` The Sabacc Pot of ${fmt(sabNow())} carries over.`:''}`)+standings()+
@@ -151,6 +151,7 @@ function shAlert(prev,next){
  if(s<0)return null;
  const key=x=>x&&x.phase?`${x.no}.${x.round}.${x.phase}.${x.draw||0}`:'',fresh=key(g)!==key(pg),deals=g.dealer===s;
  if(E.actor(g)===s&&!(pg&&!fresh&&E.actor(pg)===s))return ['Your Turn',lion&&g.phase==='bet'?(g.bet==null?(spk?'Check, bet or junk.':'Bet or fold.'):E.raiseCap(next)?`Match, raise or ${J}.`:`Match or ${J}.`):spk?`Round ${g.draw} of ${KE.ROUNDS}: ${bas?'Add, swap or stay.':'Choose your move.'}`:lion?`Draw ${g.draw} of ${LE.DRAWS}: Add, swap or stay.`:next.settings.betting?(g.bet==null?'Bet or fold.':SE.raiseCap(next)?'Match, raise or fold.':g.bet?'Match or fold.':'Stay in or fold.'):'Stay in or fold.'];
+ if(clashNew(pg,g,s))return CLASH_ALERT;
  if(!fresh)return null;
  if(g.phase==='deal'&&deals)return ['You’re Dealing',`Deal ${lion?'two':'five'} cards to each player, then tap Dealt.`];
  if(g.phase==='roll'&&deals)return ['Roll the Dice','Tap Roll the Dice to set the target.'];

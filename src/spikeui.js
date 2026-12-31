@@ -79,12 +79,12 @@ function spikeV(seat){
 /* one card at a time, like the Shift games. The shapes never matter here, so it only asks for the number, then plus or minus */
 function spikeRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=q.keep,k=q.cards.length,full=k===n,sum=KE.total(q),R=full?KE.rankFor(st.settings,q.cards):null,nm=R&&(R.name||(sum?`${Math.abs(sum)} Away from 0`:'Exactly 0')),pk=full?null:picked(seat,null),head=spikeHead(seat,aimBox());
- if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${nm}${R.name?`, Total ${sgn(sum)}`:''}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${nm}${R.name?`, Total ${sgn(sum)}`:''}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div>${g.clash&&!q.fix?'':'<button class="btn ghost" data-a="sh-change">Edit My Cards</button>'}</div>`;
  const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${sgn(q.cards[i].v)}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> <em>${sgn(sum)}</em></b><span class="${sum||!k?'':'ok'}">${!k?'&nbsp;':sum?`${Math.abs(sum)} Away`:'On Target'}</span></span></div>`;
  const ask=b=>`<div class="oq"><small>Card ${k+1} of ${n}</small><b>${b}</b></div>`,free=v=>KE.canAdd(q,v);
  const num=v=>`<button class="num ${v?'':'w z'}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${v}" ${free(v)||free(-v)?'':'disabled'} ${v?'':'aria-label="0, Sylop"'}><span>${v}</span>${v?'':icon('v-sylop')}</button>`;
  const card=v=>`<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" ${free(v)?'':'disabled'}><span>${sgn(v)}</span></button>`;
- const body=full?`<p class="say">${nm}</p><p class="muted">${!sum&&st.settings.betting?'This can win both pots. ':''}Tap a card to change it.</p>`
+ const body=full?`${q.fix?clashV(seat):''}<p class="say">${nm}</p><p class="muted">${!sum&&st.settings.betting?'This can win both pots. ':''}Tap a card to change it.</p>`
   :pk?ask('Plus or Minus?')+`<div class="ckeys c2">${card(pk)}${card(-pk)}<button class="w bk" data-a="sh-nback">${icon('undo')}Back</button></div>`
   :ask('What Number Is It?')+`<div class="ckeys c5">${[1,2,3,4,5,6,7,8,9,10,0].map(num).join('')}</div>`;
  return `<div class="pane sh rv one ${cardSet()}">${head}<div class="grow ${full?'ctr':''}">${tally}${body}</div>${full?'<button class="btn primary" data-a="lock">Lock In Cards</button>':''}</div>`;

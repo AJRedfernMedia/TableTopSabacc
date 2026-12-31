@@ -380,7 +380,8 @@ function createCore(store,E,opts={}){
   async 'session.create'(req,me){
    await mustBeOpen();
    if(store.expireOld)await store.expireOld(STALE_MS);
-   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanAny(Object.assign({},req.settings,{raise:(await site()).play[raiseKey(req.settings&&req.settings.game)]})),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
+   /* deck: the deck check (v0.4.31), only in rooms made by a page that can explain it, so older pages see no change */
+   const row={code:await newCode(),status:'lobby',host:me.id,settings:Object.assign(cleanAny(Object.assign({},req.settings,{raise:(await site()).play[raiseKey(req.settings&&req.settings.game)]})),req.deck===true?{deck:true}:{}),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
    const saved=await store.insertSession(row);
    await store.touch(saved.id,me.id);
    return view(saved,me);
@@ -458,7 +459,7 @@ function createCore(store,E,opts={}){
    const row=await mutate(req.sid,me,next=>{
     if(!isHost(next,me.id))fail('Only the host can change the settings.',403);
     if(next.status!=='lobby')fail('The game has already started.',409);
-    next.settings=cleanAny(Object.assign({},req.settings,{game:gameOf(next)||undefined,raise:!!next.settings.raise}));   /* the game itself is fixed once the room is made */
+    next.settings=Object.assign(cleanAny(Object.assign({},req.settings,{game:gameOf(next)||undefined,raise:!!next.settings.raise})),next.settings.deck?{deck:true}:{});   /* the game itself is fixed once the room is made */
    });
    return view(row,me);
   },

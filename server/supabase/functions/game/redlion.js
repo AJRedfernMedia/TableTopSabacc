@@ -114,11 +114,11 @@ function reduce(s0,a){
  case 'SPIKE':if(ph!=='spike'||g.spike||!isN(a.a,1,6)||!isN(a.b,1,6))return s0;g.spike=[a.a,a.b];g.rolls.push([a.a,a.b]);return s;
  /* no match: one tap moves on. A match: everyone taps once they have their new cards */
  case 'GO':if(ph!=='spike'||!g.spike||!(mine||(q&&a.seat===g.dealer&&!matched(g)))||q.ready)return s0;q.ready=true;if(!matched(g)||allReady(g))startDraw(g);return s;
- case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready)return s0;q.ready=false;return s;
+ case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready||S.shut(g,q))return s0;q.ready=false;return s;
  case 'CARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=q.keep||!canAdd(q,a.v,a.s))return s0;
   q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
- case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g))score(s);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g)&&!S.deckStop(s,live(g),true))score(s);return s;
  case 'HIGH':if(ph!=='tie'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;g.phase='over';return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s,g.dealer);return s;
@@ -133,7 +133,7 @@ function withRandom(s,a,rnd){
  return b;
 }
 /* undo never takes back dice, so neither the target nor the Spike dice can be rolled again */
-function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return S.undoesCheck(a,b)||!!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
 /* what one phone may see online: the number of cards in every hand is public, but cards stay hidden until everyone locks in */
 function viewFor(s,seats){
  const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});

@@ -32,7 +32,7 @@ async def main():
             """Enter cards. Each takes a shape that isn't the target's while it can, or `first` for all of them."""
             for x in v:
                 if x == 0: await tap(i, "sh-card", '[data-v="0"]'); continue
-                g = (await st())["game"]; ts = g["target"]["suit"]; had = [c["s"] for c in g["ps"][i]["cards"] if c["v"] == x]
+                g = (await st())["game"]; ts = g["target"]["suit"]; had = [c["s"] for q in g["ps"] for c in q["cards"] if c["v"] == x]   # one of each card in the deck
                 s = next(k for k in ([first] if first else []) + [k for k in "cts" if k != ts] + [ts] if k not in had)
                 await tap(i, "sh-n", f'[data-n="{abs(x)}"]')
                 if x == 3: await shot(f"16-shape-{i}")

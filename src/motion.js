@@ -239,13 +239,19 @@ const Motion=(()=>{
   const g=st.game,w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
   seats().forEach(seat=>{
    if(calm())return fade(seat,F(seat,'.big-win'),200);
-   const go=(from,at,i,f)=>{const el=at(),a=pos(from),b=pos(el);if(!b||covered(el))return;const to=st.players[i].credits;
-    if(a)for(let k=0;k<9;k++)coin(seat,Object.assign({},a,{x:a.x+(k%3-1)*9}),b,420,{delay:k*55,arc:-14+(k%3)*16});
-    count(seat,at,to-share,to,500,380,f)};
-   if(bigTable())return sides(seat).forEach(d=>w.forEach(i=>go(one(S(seat,`${d}.tinfo .mc.pot:not(.sp)>b`)),F(seat,`${d}tr[data-p="${i}"] .cv`),i)));
-   if(!w.includes(seat))return;
-   go(layout==='duo'?one(`#app .mid>${seat===LAYOUTS.duo[0].seat?'.flip':':not(.flip)'} .mc.pot:not(.sp) b`):one(S(seat,'.ob .nxl')),F(seat,'.crn'),seat);
-   track(seat,F(seat,'.pb'),[{boxShadow:'0 0 0 0 #e8b96400'},{boxShadow:'0 0 20px 1px #e8b964aa'},{boxShadow:'0 0 0 0 #e8b96400'}],700,{delay:380});
+   /* a pot goes down to what stays in it: nothing, or for a Sabacc Pot nobody won, all of it, so that one does not move */
+   const empty=at=>{const el=at();if(el&&!covered(el))count(seat,at,g.pot,0,560,60)},
+    emptySab=at=>{const el=at();if(g.took&&el&&!covered(el))count(seat,at,g.took,0,560,60)};
+   /* the credits leave every pot that was won, by turns */
+   const go=(from,at,i)=>{const el=at(),a=from.map(pos).filter(Boolean),b=pos(el);if(!b||covered(el))return;const to=st.players[i].credits;
+    if(a.length)for(let k=0;k<9;k++){const c=a[k%a.length];coin(seat,Object.assign({},c,{x:c.x+(k%3-1)*9}),b,420,{delay:k*55,arc:-14+(k%3)*16})}
+    count(seat,at,to-share,to,500,380)};
+   if(layout==='table')return sides(seat).forEach(d=>{const box=bigTable()?'.tinfo':'.tvm',pot=F(seat,`${d}${box} .mc.pot:not(.sp)>b`),sab=F(seat,`${d}${box} .mc.pot.sp>b`);
+    w.forEach(i=>go(g.took?[pot(),sab()]:[pot()],F(seat,`${d}tr[data-p="${i}"] .cv`),i));empty(pot);emptySab(sab)});
+   if(layout==='duo'){const row=seat===LAYOUTS.duo[0].seat?'.flip':':not(.flip)',pot=()=>one(`#app .mid>${row} .mc.pot:not(.sp) b`),sab=()=>g.took?one(`#app .mid>${row} .mc.pot.sp b`):null;
+    if(w.includes(seat))go([pot(),sab()],F(seat,'.crn'),seat);empty(pot);emptySab(sab)}
+   else if(w.includes(seat))go([one(S(seat,'.ob .nxl'))],F(seat,'.crn'),seat);
+   if(w.includes(seat))track(seat,F(seat,'.pb'),[{boxShadow:'0 0 0 0 #e8b96400'},{boxShadow:'0 0 20px 1px #e8b964aa'},{boxShadow:'0 0 0 0 #e8b96400'}],700,{delay:380});
   });
  }
 

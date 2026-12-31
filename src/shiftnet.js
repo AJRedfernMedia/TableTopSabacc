@@ -77,12 +77,12 @@ function shSeat(i,big){
  </div>`;
 }
 /* Corellian Spike with Betting On has a second pot, which only an exact 0 can win */
-const twoPots=()=>isSpike(st)&&st.settings.betting,sabNow=()=>st.game.over?st.game.took||st.night.sabacc:st.game.sabacc;
+const twoPots=()=>isSpike(st)&&st.settings.betting,sabNow=()=>st.game.phase==='over'?st.night.sabacc:st.game.over?st.game.took||st.night.sabacc:st.game.sabacc;
 const sabBox=()=>twoPots()?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:'';
 /* under the header on each phone: the other players, then the pot */
 function shStrip(seat){
  const g=st.game,ids=others(seat);
- return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>${twoPots()?'Game ':''}Pot <b>${fmt(g.pot)} cr</b></span>${twoPots()?`<span>Sabacc Pot <b>${fmt(sabNow())} cr</b></span>`:''}${chipsOn()?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
+ return `<div class="strip n${Math.min(ids.length,3)}">${ids.map(i=>shSeat(i,false)).join('')}</div>${g.phase==='coin'?'':`<div class="bar fxtop potbar"><span>${twoPots()?'Game ':''}Pot <b>${fmt(potNow())} cr</b></span>${twoPots()?`<span>Sabacc Pot <b>${fmt(sabNow())} cr</b></span>`:''}${chipsOn()?`<span>Chips In <b>${g.chipsIn}</b></span>`:''}</div>`}`;
 }
 
 /* ---------- the whole table: a phone's Table tab, and the Table Screen ---------- */
@@ -118,7 +118,7 @@ function shTableV(){
  const g=st.game,v=net.view,host=v.me.host;
  return `<div class="pane scroll tview sh ${cardSet()}">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · ${shWhere()}</span><b>Table View</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(g.pot)}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
  <div class="tcentre">${shCentre(false)}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':shSeat(i,true)).join('')}</div>
  </div>`;

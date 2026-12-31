@@ -94,6 +94,7 @@ async def main():
             check(not sum([await pg.evaluate("document.querySelectorAll('#motion>*').length") for pg in pages]), "nothing is left behind")
             if GAME == "spike":
                 await act(A, {"type": "NEXT"}); await TB.wait_for_function("__ks.state.game.phase==='over'"); await A.wait_for_timeout(1000); await settle(); await flew("the payout")
+                tp = await TB.evaluate("[...document.querySelectorAll('.tinfo .mc.pot b')].map(e=>e.textContent)"); sab = await A.evaluate("__ks.state.night.sabacc"); check(sorted(tp) == sorted(["0", f"{sab:,}"] * 2), f"the Table Screen’s Game Pot ends empty and the Sabacc Pot carries over {tp}")
             await act(A, {"type": "END_NIGHT"}); await TB.wait_for_function("__ks.state.screen==='final'"); await TB.wait_for_timeout(750); await shots("night", A, B, TB); await settle(); c = await new(); cr = [x["credits"] for x in (await S())["players"]]; print(c, cr)
             check([bool(x.get("bit")) for x in c] == [cr[0] > cr[1], cr[1] > cr[0], cr[0] != cr[1]], "the shower falls for the winner and on the Table Screen only, and not for a draw")
             await A.reload(); await A.wait_for_timeout(800); c = await A.evaluate("__c"); check(not c.get("st") and not c.get("splash"), "opening the app again doesn’t replay the results")

@@ -54,7 +54,7 @@ async def main():
             await pg.wait_for_timeout(150)
             while await pg.locator("[data-a=splash-x]").count(): await pg.locator("[data-a=splash-x]").first.click()
         # Full Rules, Betting On, One Raise
-        pg, o, d = await night(raise_=True, tag="01"); await shot(pg, "02-turn"); check([x.split("\n")[0] for x in await pg.locator(S(o) + "[data-a=rl-move]").all_inner_texts()] == ["Draw 1", "Discard 1, Then Draw", "Swap", "Stand", "Junk"], "every choice shows at once, both ways to gain included"); g = await G(pg); check(g["pot"] == 200 and g["sabacc"] == 100, "both pots are filled")
+        pg, o, d = await night(raise_=True, tag="01"); await shot(pg, "02-turn"); check([x.split("\n")[0] for x in await pg.locator(S(o) + "[data-a=rl-move]").all_inner_texts()] == ["Draw", "Discard First", "Swap", "Stand", "Junk"], "every choice shows at once, both ways to gain included"); g = await G(pg); check(g["pot"] == 200 and g["sabacc"] == 100, "both pots are filled")
         await tap(pg, o, "[data-a=rl-move][data-m=gain]"); await shot(pg, "03-dealer-turn"); await tap(pg, d, "[data-a=rl-move][data-m=trade]"); await shot(pg, "04-bet")
         await tap(pg, o, "[data-a=rl-check]"); await tap(pg, d, "[data-a=rl-bet]"); await shot(pg, "05-raise"); await tap(pg, o, "[data-a=rl-raise]"); await shot(pg, "06-answer"); await tap(pg, d, "[data-a=rl-bet]")
         g = await G(pg); check(g["phase"] == "spike" and g["pot"] == 300, "a check, a bet, a raise and a match"); await shot(pg, "07-dice"); await dice(pg, o, d, 4, 4, "08-match")

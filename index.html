@@ -667,7 +667,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
 .spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.nwr{white-space:nowrap}.solo .tn .nwr{font-size:.9em}.nwr.of3,.solo .tn .nwr.of3{font-size:.84em}.lab,.then{margin:0;font-size:14px;color:var(--mute);text-align:center}.then b{color:var(--ink)}
 .spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
-.gset{min-width:0;margin:0;border:1.5px solid var(--edge);border-radius:16px;padding:1px 7px 7px}.gset legend{margin:0 auto;padding:0 10px;font:700 14.5px/18px var(--disp);color:var(--ink)}.gset .btn,.gset+.acts .btn{min-height:52px}.gset .btn{font-size:16.5px;white-space:nowrap}.gset .btn+.btn{flex:1.35}.ckeys.c2{grid-template-columns:1fr 1fr}.ckeys.c2 button{font-size:30px}.ckeys.c2 .bk{font-size:16px}.hds{display:flex;gap:3px;justify-content:flex-end}.hlist{display:flex;flex-direction:column;gap:6px}.hlist>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 12px;border-radius:12px;background:#0005}.hlist .hds .shc{width:24px;height:30px;font-size:11.5px}.hlist .hds .shc svg{width:9px;height:9px}.hlist>div>span:last-child{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.gset{min-width:0;margin:0;border:1.5px solid var(--edge);border-radius:16px;padding:1px 7px 7px}.gset legend{margin:0 auto;padding:0 10px;font:700 14.5px/18px var(--disp);color:var(--ink)}.gset .btn,.gset+.acts .btn{min-height:56px;padding:3px 2px;font-size:16.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}.mv{width:52px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.mv .f{fill:#ffffff24}.mv .d{stroke-dasharray:3 3;opacity:.6}.ckeys.c2{grid-template-columns:1fr 1fr}.ckeys.c2 button{font-size:30px}.ckeys.c2 .bk{font-size:16px}.hds{display:flex;gap:3px;justify-content:flex-end}.hlist{display:flex;flex-direction:column;gap:6px}.hlist>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 12px;border-radius:12px;background:#0005}.hlist .hds .shc{width:24px;height:30px;font-size:11.5px}.hlist .hds .shc svg{width:9px;height:9px}.hlist>div>span:last-child{grid-column:1/-1;font-size:14px;color:var(--mute)}
 .row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}.guide .tchip.g{width:30px;height:30px;--oc:var(--sand)}
 .lbs{font:600 14px Barlow,sans-serif;color:var(--mute);letter-spacing:0;text-transform:none}.potbar{color:var(--mute);gap:16px!important;margin-top:6px!important}.potbar b{color:var(--ink)}
 .sctk .scp,.scr>.scp{align-items:baseline}.dmark{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:4px;background:var(--oc);color:#151208;font:800 10px/1 var(--disp);vertical-align:1px}
@@ -793,7 +793,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.17
+   Sabacc Datapad v0.4.18
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -810,7 +810,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.17', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.18', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -3563,6 +3563,16 @@ function spikeHead(seat,side){
  return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut||q.fold?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'Card':'Cards'}</span>`);
 }
 const spikeMoved=m=>isBasic()?{gain:'You added a card.',trade:'You swapped a card.',stand:'You stayed.'}[m]:{gain:'You drew a card.',trade:'You discarded a card, then drew one.',swap:'You swapped a card.',stand:'You stood.'}[m];
+/* small card pictures for the moves: filled cards are kept or taken, dashed cards go */
+function moveIcon(m){
+ const c=(x,k,r)=>`<rect class="${k||''}" x="${x}" y="4" width="14" height="20" rx="3" transform="rotate(${r||0} ${x+7} 14)"/>`,plus=x=>`<path d="M${x-3.5} 14h7M${x} 10.5v7"/>`;
+ return `<svg class="mv" viewBox="0 0 52 28" aria-hidden="true">${{
+  gain:c(19,'f')+plus(26),
+  trade:c(4,'d')+'<path d="M8 11l6 6M14 11l-6 6M22 14h8M27 11l3 3-3 3"/>'+c(34,'f')+plus(41),
+  swap:c(4)+c(34,'f')+'<path d="M21 10h9M27 7l3 3-3 3M31 18h-9M25 15l-3 3 3 3"/>',
+  stand:c(13,'',-8)+c(24,'f',8),
+  junk:c(13,'d',-8)+c(24,'d',8)+'<path d="M21 9l10 10M31 9l-10 10"/>'}[m]}</svg>`;
+}
 function spikeV(seat){
  const g=st.game,q=g.ps[seat],ph=g.phase,act=KE.actor(g),deals=seat===g.dealer,last=g.draw>=KE.ROUNDS,after=last?'Reveal':`Round ${g.draw+1}`;
  if(ph==='coin')return shiftCoinV(seat);
@@ -3580,8 +3590,9 @@ function spikeV(seat){
   const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
   if(isBasic())return pane(aimBox(),`<p class="say">Add, Swap or Stay?</p><p class="muted">${last?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,`<div class="row acts rl3">${b('gain','Add','Draw 1')}${b('trade','Swap','Bin 1, Draw 1')}${b('stand','Stay','Keep All','primary')}</div>`);
   /* both ways to gain show at once, because the choice to discard comes before the draw */
-  return pane(aimBox(),`<p class="say">Choose, Then Move Your Cards</p>${nxt}`,
-   `<fieldset class="gset"><legend>Gain</legend><div class="row acts rl3">${b('gain','Draw 1','Keep All Your Cards')}${b('trade','Discard 1, Then Draw','Same Number of Cards')}</div></fieldset><div class="row acts rl3">${b('swap','Swap','Top Discard')}${b('stand','Stand','Keep All')}${b('junk','Junk','Fold')}</div>`);
+  const v=(m,l)=>`<button class="btn" data-a="rl-move" data-m="${m}">${moveIcon(m)}<span>${l}</span></button>`;
+  return pane(aimBox(),`<p class="say">Choose Your Move</p>${nxt}`,
+   `<fieldset class="gset"><legend>Gain</legend><div class="row acts">${v('gain','Draw')}${v('trade','Discard First')}</div></fieldset><div class="row acts">${v('swap','Swap')}${v('stand','Stand')}${v('junk','Junk')}</div>`);
  }
  if(ph==='spike'){
   const roll=tumbling(seat),hit=g.spike&&!roll&&KE.matched(g),nxt=nextLine(after),lab='<p class="lab">Spike Dice</p>';
@@ -3632,7 +3643,7 @@ const play=view==='game'&&st&&isSpike(st),raise=play?st.settings.raise:raiseRule
   gCard(dice,'4. Spike Dice','The dealer rolls both dice after the first and second rounds.'+rx('A Match','Everyone discards their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')),
   gCard(shCard(0),'5. The Reveal','Everyone enters their cards. The total closest to 0 wins the pot.'+rx('A Tie','The most cards wins, then the highest card.')+rx('Still a Tie','Each tied player draws a card. The closest to 0 wins.'))];
  const full=[aim,gCard(shCard(3,'t'),'2. The Deal','Everyone gets two cards, face down. The dealer turns over the top card to start the discard pile. The deal moves to the left each game.'),
-  gCard(shCard(-4,'s'),'3. Your Turn','The player to the dealer’s left goes first. Pick one:'+rx('Gain','Take the top card of the draw pile. Choose one way before you draw:')+rx('Draw 1','Keep all your cards and draw, so you have one more.')+rx('Discard 1, Then Draw','Discard one of your cards first, so you have the same number.')+rx('Swap','Take the top card of the discard pile and put one of yours face up in its place.')+rx('Stand','Keep your cards as they are.')+rx('Junk','Discard your hand. You’re out until the next game. The last player left wins at once.')),
+  gCard(shCard(-4,'s'),'3. Your Turn','The player to the dealer’s left goes first. Pick one:'+rx('Gain','Take the top card of the draw pile. Choose one way before you draw:')+rx('Draw','Keep all your cards and draw, so you have one more.')+rx('Discard First','Discard one of your cards, then draw, so you have the same number.')+rx('Swap','Take the top card of the discard pile and put one of yours face up in its place.')+rx('Stand','Keep your cards as they are.')+rx('Junk','Discard your hand. You’re out until the next game. The last player left wins at once.')),
   gCard(dice,'4. Spike Dice','The dealer rolls both dice at the end of every round, including the last.'+rx('A Match','It’s a Sabacc Shift! Everyone discards their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')),
   gCard(shCard(0),'5. The Reveal','Everyone still in enters their cards. Enter one card at a time: Tap its number, then plus or minus. The Datapad names each hand and finds the winner. See Winning Hands for the order.'),
   gCard(chip,'6. Betting On','After everyone’s turn and before the dice, each player picks one:'+rx('Check','Bet nothing, if nobody has bet yet.')+rx('Bet','Put in 25 credits or more, up to half the buy-in. It can’t be more than every player still in can afford.')+rx('Match','Put in the same, and stay in.')+(raise?rx('Raise','Make the bet bigger. Only one raise is allowed each round, and the total can’t go above half the buy-in.'):'')+rx('Junk','Leave the game. What you put in stays in the pot.')),

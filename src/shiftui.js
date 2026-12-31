@@ -105,7 +105,7 @@ function shHead(seat,side){
 }
 /* Coruscant Shift bets chips. Red Lion Shift bets credits, straight into the pot */
 const chipsOn=()=>st.settings.betting&&!oneDeal(st);
-const waitFor=l=>`Waiting for ${l.map(name).join(', ')}.`;
+const waitFor=l=>`Waiting for ${l.map(name).join(', ')}${st.game.clash?' to check their cards':''}.`;
 const numKeys=(list,sel,off)=>`<div class="keep" style="--n:${list.length}">${list.map(n=>`<button class="${n===sel?'on':''}" data-a="sh-n" data-n="${n}" aria-pressed="${n===sel}" ${off&&off(n)?'disabled':''}>${n}</button>`).join('')}</div>`;
 const upTo=n=>Array.from({length:n+1},(_,i)=>i);
 function shiftV(seat){
@@ -183,13 +183,13 @@ function shiftDealV(seat){
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n;
  const head=shHead(seat,targetBox());
- if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`Off by ${off}`:'On Target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`Off by ${off}`:'On Target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div>${g.clash&&!q.fix?'':'<button class="btn ghost" data-a="sh-change">Edit My Cards</button>'}</div>`;
  /* one card at a time (AJ's choice, v0.4.6): its number, then the matching card from six. A zero needs one tap */
  const k=q.cards.length,free=v=>v?SE.SUITS.some(x=>SE.canAdd(q,v,x)||SE.canAdd(q,-v,x)):SE.canAdd(q,0),pk=full?null:picked(seat,null);
  const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${cardSay(q.cards[i])}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> <em>${sgn(sum)}</em></b><span class="${off||!k?'':'ok'}">${!k?'&nbsp;':off?`${off} Away`:'On Target'}</span></span></div>`;
  const ask=(b,small)=>`<div class="oq">${small?`<small>${small}</small>`:''}<b>${b}</b></div>`,num=v=>`<button class="num ${v?'':'w z'}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${v}" ${free(v)?'':'disabled'} ${v?'':'aria-label="0, Sylop"'}><span>${v}</span>${v?'':icon('v-sylop')}</button>`;
  const card=(v,x)=>`<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" data-s="${x}" ${SE.canAdd(q,v,x)?'':'disabled'} aria-label="${cardSay({v,s:x})}"><span>${sgn(v)}</span>${suitSvg(x)}</button>`;
- const body=full?`<div class="oq"><b>All Cards In</b><small>Tap One to Change It</small></div>`
+ const body=full?q.fix?clashV(seat)+'<p class="muted">Tap a card to change it.</p>':`<div class="oq"><b>All Cards In</b><small>Tap One to Change It</small></div>`
   :pk?ask('Which Card Is It?',`Card ${k+1} of ${n}`)+`<div class="ckeys c3">${[pk,-pk].map(v=>SE.SUITS.map(x=>card(v,x)).join('')).join('')}<button class="w bk" data-a="sh-nback">${icon('undo')}Back</button></div>`
   :ask('What Number Is It?',`Card ${k+1} of ${n}`)+`<div class="ckeys c5">${[1,2,3,4,5,6,7,8,9,10,0].map(num).join('')}</div>`;
  return `<div class="pane sh rv one ${cardSet()}">${head}<div class="grow ${full?'ctr':''}">${tally}${body}</div>${full?'<button class="btn primary" data-a="lock">Lock In Cards</button>':''}</div>`;

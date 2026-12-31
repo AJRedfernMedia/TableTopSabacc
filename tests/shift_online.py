@@ -159,7 +159,7 @@ async def main():
                             q = g["ps"][i]; n = q["keep"] + (q.get("add") or 0)
                             for k in range(n):
                                 c = (i * 7 + k * 3 + g["round"]) % 10 + 1; await tap(pg, f"[data-a=sh-n][data-n='{c}']"); await shot(pg, "16-which-card")
-                                await tap(pg, f"[data-a=sh-card][data-v='{c if k % 2 else -c}']:not([disabled])")
+                                await tap(pg, f"[data-a=sh-card][data-v='{c if k % 2 else -c}']{'' if SPIKE else f'[data-s={"cts"[i % 3]}]'}:not([disabled])")
                             await shot(pg, "17-cards-in"); await tap(pg, "[data-a=lock]")
                             if i == todo[0]: await pages[todo[-1]].wait_for_timeout(1100); c = (await st(pages[todo[-1]]))["game"]["ps"][i]["cards"]; (c and len(todo) > 1) and ERR.append("a hidden hand was sent out")
                 await host.wait_for_timeout(120)

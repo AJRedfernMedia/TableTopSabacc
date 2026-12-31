@@ -41,6 +41,19 @@ const val=c=>typeof c==='number'?c:c.v;   /* v0.4.0 nights saved the number alon
 const total=q=>q.cards.reduce((a,c)=>a+val(c),0);
 const ofSuit=(cards,s)=>cards.filter(c=>c.v===0||c.s===s).length;
 const canAdd=(q,v,s)=>v===0?q.cards.filter(c=>c.v===0).length<2:SUITS.includes(s)&&!q.cards.some(c=>c.v===v&&c.s===s);
+/* v0.4.31, the deck check (settings.deck), shared by all three 62-card games. It waits until everyone has locked in, so
+   nobody learns what another player holds while they are still choosing. g.clash lists each card entered more often than
+   the deck holds it. Everyone who entered one gets their cards back (q.fix) and the rest stay locked. Folded hands are never entered.
+   shapes: false where the shapes aren't entered (Corellian Spike), so it counts three of each number */
+function deckStop(s,players,shapes){
+ const g=s.game,by={},again=!!g.clash;g.ps.forEach(q=>{delete q.fix});
+ if(s.settings.deck)players.forEach(i=>g.ps[i].cards.forEach(c=>{const x=shapes&&c.v?c.s:null,k=c.v+(x||'');(by[k]=by[k]||{v:c.v,s:x,n:0,max:c.v===0?2:shapes?1:3,again,seats:[]}).n++;if(!by[k].seats.includes(i))by[k].seats.push(i)}));
+ const l=Object.values(by).filter(c=>c.n>c.max);
+ if(!l.length){delete g.clash;return false}
+ g.clash=l;new Set(l.flatMap(c=>c.seats)).forEach(i=>{g.ps[i].fix=true;g.ps[i].ready=false});return true;
+}
+/* undo never goes back past a deck check, and a hand it left locked stays locked */
+const undoesCheck=(a,b)=>!!(a&&a.clash&&!(b&&b.clash)), shut=(g,q)=>!!g.clash&&!q.fix;
 function nextSeat(g,from){const n=g.ps.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(!g.ps[i].out)return i}return from}
 function newGame(s){
  const st=s.settings,inGame=s.players.map((p,i)=>canPlay(s,i)),n=inGame.filter(Boolean).length;
@@ -130,12 +143,12 @@ function reduce(s0,a){
  case 'DRAWN':if(ph!=='shift'||!mine||q.ready)return s0;q.ready=true;allReady(s);return s;
  /* the final selection needs at least one card: an empty one would always match a target of 0 */
  case 'ADD':if(ph!=='improve'||!mine||q.ready||!isN(a.n,q.keep?0:1,drawn(q)))return s0;q.add=a.n;q.ready=true;allReady(s);return s;
- case 'CHANGE':if(!['select','improve','reveal'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q)))return s0;q.ready=false;return s;
+ case 'CHANGE':if(!['select','improve','reveal'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q))||shut(g,q))return s0;q.ready=false;return s;
  case 'CARD':
   if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=held(q)||!canAdd(q,a.v,a.s))return s0;   /* one of each card in the deck, and two zeros */
   q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
- case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==held(q))return s0;q.ready=true;if(live(g).every(i=>g.ps[i].ready))score(s);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==held(q))return s0;q.ready=true;if(live(g).every(i=>g.ps[i].ready)&&!deckStop(s,live(g),true))score(s);return s;
  case 'HIGH':if(ph!=='draw'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;if(g.over){g.phase='over';return s}newDeal(s,nextSeat(g,g.dealer));return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s);return s;
@@ -149,7 +162,7 @@ function withRandom(s,a,rnd){
  return b;
 }
 /* undo never takes back the dice, so a target can't be rolled again */
-function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return undoesCheck(a,b)||!!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
 /* what one phone may see online: everything on the table, but never another player's hidden choices.
    seats: the seats whose own details this phone is shown (its player, and for the host anyone who is offline) */
 function viewFor(s,seats){
@@ -164,7 +177,7 @@ function upgrade(s){
  /* a night left open part-way through a bet before v0.4.10 */
  if(g&&s.variant==='shift'&&(g.phase==='bet1'||g.phase==='bet2')&&g.raised===undefined){g.raised=null;g.order.forEach((i,k)=>{const q=g.ps[i];q.acted=k<g.pos;q.put=q.acted?g.bet||0:0})}
  return s}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,owed,raiseCap,toCome,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:2,colours:'gold'}};
+const api={VERSION,deckStop,undoesCheck,shut,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,owed,raiseCap,toCome,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

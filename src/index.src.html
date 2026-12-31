@@ -243,6 +243,7 @@ button.fxm{border:1px solid #38cbbb60;background:#062327;border-radius:8px;paddi
 .opp .on{color:var(--oc);font-weight:600}
 .opp b{color:var(--ink);font-family:var(--disp)}
 .status{font-size:16px;font-weight:600;padding:8px 12px;border-radius:10px;background:#0005;border-left:3px solid var(--pc)}
+.clash{display:flex;flex-direction:column;gap:2px;padding:7px 12px;border-radius:10px;background:#0006;border-left:3px solid var(--blood);text-align:left}.clash b{font:800 16px/1.2 var(--disp);color:#ffd2d4}.clash span{font-size:14px;line-height:1.3;color:var(--mute)}
 .status.wait{font-weight:500;color:var(--mute);border-left-color:var(--edge)}
 .status.warn{border-left-color:var(--blood);color:#ffd2d4}
 .tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:56px}
@@ -706,7 +707,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.30
+   Sabacc Datapad v0.4.31
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -723,7 +724,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.30', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.31', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -771,7 +772,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 /*SHIFT*/
 /*REDLION*/
 /*SPIKE*/
-const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom,undoesRoll}=SabaccEngine;
+const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,toRoll,reduce,withRandom,undoesRoll}=SabaccEngine;
 const LAYOUTS={duo:[{seat:1,cls:'top'},{seat:0,cls:'bot'}]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-GB');
@@ -888,7 +889,7 @@ function guideV(tab,n){
  if(tab==='tokens')body=`<div class="guide">${TOKENS.map(t=>{const two=EXCLUDE_2P.has(t.id),x=n&&n<=2&&two;
   return `<div class="${x?'x':''}">${icon(t.id)}<b>${esc(t.name)}</b><span>${esc(t.desc)}${two?' Not used in two-player games.':''}</span></div>`}).join('')}</div>`;
  else if(tab==='cards')body=`<div class="rules cards">
-  <p>There are two decks: <b class="sand">Sand</b> and <b class="blood">Blood</b>. Each has cards valued 1 to 6, plus Impostors and Sylops. Some decks show only the symbols, so here is what each one means. The dice use the same symbols.</p>
+  <p>There are two decks: <b class="sand">Sand</b> and <b class="blood">Blood</b>. Each has 22 cards: Three each of 1 to 6, three Impostors and one Sylop. Some decks show only the symbols, so here is what each one means. The dice use the same symbols.</p>
   <div class="cardgrid">${VALUES.map(([v,w])=>`<div>${pair(v,v)}<span>${w}</span></div>`).join('')}
    <div class="wide">${pair('imp','imp')}<b>Impostor</b><span>At the reveal, roll two dice and keep one as its value. Two Impostors are rolled for separately.</span></div>
    <div class="wide">${pair('sylop','sylop')}<b>Sylop</b><span>Copies your other card. Two Sylops make Pure Sabacc.</span></div></div>
@@ -1073,20 +1074,30 @@ function playV(seat){
  <p class="hint">${hint}</p></div>
  <div class="row acts"><button class="btn" data-a="draw" ${canDraw?'':'disabled'}>${moveLab('swap','Draw',free?'Free':'1 Chip')}</button><button class="btn primary" data-a="stand" ${mine?'':'disabled'}>${moveLab('stand','Stand')}</button></div></div>`;
 }
+/* v0.4.31, the deck check: once everyone has locked in, says which card was entered more often than the deck holds it.
+   Only the players who entered one get their cards back; the rest are told who they are waiting for */
+const clashSeats=()=>[...new Set((st.game.clash||[]).flatMap(c=>c.seats))];
+function clashCard(c){
+ if(c.fam)return `${c.fam==='sand'?'Sand':'Blood'} ${c.card==='sylop'?'Sylop':c.card==='imp'?'Impostor':c.card}${typeof c.card==='number'?'’':''}s`;
+ return c.v===0?'Sylops':c.s?`${sgn(c.v)} ${Suits(c.s)}`:`${sgn(c.v)}’s`}
+function clashV(seat){
+ const l=(st.game.clash||[]).filter(c=>seat==null||c.seats.includes(seat));if(!l.length)return '';
+ const w=n=>['','one','two','three','four','five','six'][n]||n;
+ return `<div class="clash" role="alert"><b>${l[0].again?'Still ':''}Too Many ${l.map(clashCard).join(' and ')}</b><span>${l.length>1?'There aren’t that many in the deck.':`The deck has ${w(l[0].max)}, but ${w(l[0].n)} were entered.`}${seat==null?` ${clashSeats().map(name).join(' and ')} need to check their cards.`:' Check your cards, then lock in again.'}</span></div>`}
 function revealV(seat){
  const g=st.game,me=g.ps[seat];
  if(g.results)return resultsV(seat);
  const h=me.hand,fx=g.fx;
- const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked In':g.ps[i].hand&&g.ps[i].hand.cards?'Rolling':'Choosing')).join(''));
+ const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked In':g.ps[i].hand&&g.ps[i].hand.cards?'Rolling':g.clash?'Checking':'Choosing')).join(''));
  const fxi=fxIcons(fx);
- const top=fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked In':'Choosing',h.locked?'var(--good)':'var(--ink)');
+ const top=fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked In':h.fix?'Check It':'Choosing',h.locked?'var(--good)':'var(--ink)');
  const head=stageHeader(seat,`Game ${g.no} · Round ${g.round}`,'Reveal',obJoin(top,side));
  if(!h)return `<div class="pane">${head}<div class="grow ctr"><p class="muted">You sat this round out.</p></div></div>`;
  if(h.locked){const wait=g.order.filter(i=>!(g.ps[i].hand&&g.ps[i].hand.locked));
-  return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(hl(evalHand(h,fx).label))}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}.</p></div>${h.cards?'':'<button class="btn ghost" data-a="unlock">Edit My Hand</button>'}</div>`}
+  return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(hl(evalHand(h,fx).label))}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}${g.clash?' to check their cards':''}.</p></div>${h.cards||(g.clash&&!h.fix)?'':'<button class="btn ghost" data-a="unlock">Edit My Hand</button>'}</div>`}
  const opts=['sylop',1,2,3,4,5,6,'imp'];
  const fam=f=>`<div class="fam ${f}"><span>${f==='sand'?'Sand':'Blood'}</span><div class="seg">${opts.map(o=>`<button data-a="card" data-f="${f}" data-v="${o}" class="${h[f]===o?'on':''}" ${h.cards?'disabled':''} aria-label="${o==='imp'?'Impostor':o==='sylop'?'Sylop':o}">${icon('v-'+o)}</button>`).join('')}</div></div>`;
- const imps=['sand','blood'].filter(f=>h[f]==='imp');
+ const imps=toRoll(h),was=h.keep?['sand','blood'].filter(f=>h[f]==='imp'&&!imps.includes(f)):[];   /* was: Impostors that keep the roll they already had */
  let impUI='';
  if(imps.length&&fx.fraud)impUI='<p class="muted">Major Fraud is active, so every Impostor is worth 6.</p>';
  else if(imps.length&&!h.cards)impUI=`<p class="muted">${imps.length===2?'Two Impostors':'An Impostor'}: Lock in your cards first, then roll. Rolls can’t be undone.</p>`;
@@ -1103,8 +1114,9 @@ function revealV(seat){
   impUI=`<div class="dicebar ${canRoll&&!roll&&!asked?'ready':''} ${d&&!roll&&pk==null?'choose':''}" style="--pc:var(--${canRoll?rf:f})"><button class="rollbtn" data-a="roll" data-f="${rf}" ${canRoll&&!asked?'':'disabled'}>${icon('v-imp')}<span>${txt}</span></button>${face(0)}${face(1)}</div>
   ${!h.dice?`<p class="muted">Cards locked in. <button class="lnk" data-a="uncards">Change Cards</button></p>`:one?'':`<p class="muted">${h.pk==null?'Two Impostors: Roll for Sand and keep a die, then roll for Blood.':`Sand Impostor: ${h.iv.sand}.${h.pk2!=null?` Blood Impostor: ${h.iv.blood}.`:blood?' Now keep a die for Blood.':' Tap Roll for Blood when ready.'}`}</p>`}`;
  }
+ if(was.length&&!fx.fraud)impUI+=`<p class="muted">${was.map(f=>`${f==='sand'?'Sand':'Blood'} Impostor: Still ${h.iv[f]}.`).join(' ')} Rolls can’t be made again.</p>`;
  const ready=handReady(h,fx), needCards=imps.length&&!fx.fraud&&!h.cards;
- return `<div class="pane rv">${head}<div class="grow">${fam('sand')}${fam('blood')}${impUI}</div>
+ return `<div class="pane rv">${head}<div class="grow">${h.fix?clashV(seat):''}${fam('sand')}${fam('blood')}${impUI}</div>
  <div class="lockrow"><p class="hand">${needCards?(h.sand!=null&&h.blood!=null?'Lock In to Roll':'Pick Both Cards'):ready&&!tumbling(seat)?handIcons(h)+esc(hl(evalHand(h,fx).label)):h.sand!=null&&h.blood!=null?(imps.length===2&&!fx.fraud?(!h.dice?'Roll for Sand':h.pk==null?'Choose a Sand Die':!h.dice2?'Roll for Blood':'Choose a Blood Die'):h.dice?'Choose a Die':'Roll for Your Impostor'):'Pick Both Cards'}</p>
  ${needCards?`<button class="btn primary" data-a="cards" ${h.sand!=null&&h.blood!=null?'':'disabled'}>Lock In Cards</button>`:`<button class="btn primary" data-a="lock" ${ready&&!tumbling(seat)?'':'disabled'}>Lock In Hand</button>`}</div></div>`;
 }
@@ -1401,7 +1413,7 @@ function handle(el,seat){
  case 'step':touch('kessel');stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
-  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:Object.assign(clone(draft[draft.variant]),{raise:raiseRule(draft.variant)})}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:Object.assign(clone(draft[draft.variant]),{raise:raiseRule(draft.variant),deck:true})}:{type:'START',players,version:VERSION,settings:Object.assign(clone(draft.settings),{deck:true})});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a New Night?','This replaces the night that is saved on this phone.','Start New Night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -1461,7 +1473,7 @@ app.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.nam
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)},60));
 let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
-window.__ks={get draft(){return draft},stepShift,stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt},motion:Motion,MOTION,render};
+window.__ks={get draft(){return draft},stepShift,stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt},ttTidy,motion:Motion,MOTION,render};
 Motion.queue('open');
 render();
 startOnline();

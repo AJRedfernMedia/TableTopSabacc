@@ -243,6 +243,7 @@ button.fxm{border:1px solid #38cbbb60;background:#062327;border-radius:8px;paddi
 .opp .on{color:var(--oc);font-weight:600}
 .opp b{color:var(--ink);font-family:var(--disp)}
 .status{font-size:16px;font-weight:600;padding:8px 12px;border-radius:10px;background:#0005;border-left:3px solid var(--pc)}
+.clash{display:flex;flex-direction:column;gap:2px;padding:7px 12px;border-radius:10px;background:#0006;border-left:3px solid var(--blood);text-align:left}.clash b{font:800 16px/1.2 var(--disp);color:#ffd2d4}.clash span{font-size:14px;line-height:1.3;color:var(--mute)}
 .status.wait{font-weight:500;color:var(--mute);border-left-color:var(--edge)}
 .status.warn{border-left-color:var(--blood);color:#ffd2d4}
 .tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:56px}
@@ -805,7 +806,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.30
+   Sabacc Datapad v0.4.31
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -822,7 +823,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.30', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.31', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -876,7 +877,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.11';   /* the rules engine's own version: 0.2.11 locks the cards in before an Impostor roll */
+const VERSION='0.2.12';   /* the rules engine's own version: 0.2.11 locks the cards in before an Impostor roll, 0.2.12 checks the deck */
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -984,6 +985,31 @@ function ladder(fx){
   label:v===(fx.prime??1)?`Prime Sabacc (${v}/${v})`:v===6?'Cheap Sabacc (6/6)':`Sabacc (${v}’s)`})));
  return list.sort((x,y)=>cmp(rankKey(x,fx),rankKey(y,fx))).map(x=>x.label);
 }
+/* v0.4.31, the deck check (settings.deck): each suit has 22 cards, three each of 1 to 6, three Impostors and one Sylop.
+   It waits until everyone has locked in, so nobody learns what another player holds while they are still choosing.
+   g.clash lists each card entered too often. Everyone who entered one gets their hand back (h.fix) and the rest stay
+   locked. h.keep holds Impostor rolls already made: an Impostor that is still there keeps its value, never a new roll. */
+const SUIT_MAX={sylop:1}, suitMax=c=>SUIT_MAX[c]||3;
+function deckClash(g){
+ const l=[];
+ for(const fam of ['sand','blood']){const by={};
+  g.order.forEach(i=>{const c=g.ps[i].hand[fam];(by[c]=by[c]||[]).push(i)});
+  for(const c of ['sylop',1,2,3,4,5,6,'imp'])if(by[c]&&by[c].length>suitMax(c))l.push({fam,card:c,n:by[c].length,max:suitMax(c),seats:by[c]})}
+ return l;
+}
+function deckStop(s){
+ const g=s.game,l=s.settings.deck?deckClash(g):[],again=!!g.clash;
+ g.order.forEach(i=>{delete g.ps[i].hand.fix});
+ if(!l.length){delete g.clash;return false}
+ g.clash=l.map(c=>Object.assign(c,{again}));
+ new Set(l.flatMap(c=>c.seats)).forEach(i=>{const h=g.ps[i].hand;
+  h.keep=Object.assign({},h.keep);['sand','blood'].forEach(f=>{if(h[f]==='imp'&&h.iv[f]!=null)h.keep[f]=h.iv[f]});
+  h.fix=true;h.locked=false;h.cards=false;h.dice=h.dice2=null;h.pk=h.pk2=null;h.split=false});
+ return true;
+}
+const kept=(h,f)=>!!h.keep&&h.keep[f]!=null;
+/* the Impostors in a hand that still need a roll */
+const toRoll=h=>['sand','blood'].filter(f=>h[f]==='imp'&&!kept(h,f));
 function score(s){
  const g=s.game,fx=g.fx;
  const rows=g.order.map(i=>{const e=evalHand(g.ps[i].hand,fx);return{i,e,k:rankKey(e,fx)}});
@@ -1084,13 +1110,14 @@ function reduce(s0,a){
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
   if(h.cards||!['sand','blood'].includes(a.fam)||!['sylop','imp',1,2,3,4,5,6].includes(a.card))return s0;
   h[a.fam]=a.card; h.iv={sand:null,blood:null}; h.pk=null; h.pk2=null;
+  if(h.fix){h.dice=h.dice2=null;h.split=false;['sand','blood'].forEach(f=>{if(h[f]==='imp'&&kept(h,f))h.iv[f]=h.keep[f]});return s}
   if(h.sand!=='imp'&&h.blood!=='imp')h.dice=null;
   if(h.sand!=='imp'||h.blood!=='imp')h.dice2=null;
   else if(h.dice&&!h.split){h.iv.sand=h.dice[0];h.iv.blood=h.dice[1]}
   return s;}
  case 'ROLL':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
-  const imps=['sand','blood'].filter(f=>h[f]==='imp'); if(!imps.length||g.fx.fraud)return s0;
+  const imps=toRoll(h); if(!imps.length||g.fx.fraud)return s0;
   if(!Array.isArray(a.dice)||a.dice.length!==2||!a.dice.every(d=>d>=1&&d<=6))return s0;
   /* v0.2.50: a ROLL with fam (from pages since v0.2.48) needs the cards locked in first (CARDS),
      so the cards can't be changed to roll again */
@@ -1105,7 +1132,7 @@ function reduce(s0,a){
   h.dice=a.dice.slice(); if(imps.length===2){h.split=false;h.iv.sand=a.dice[0];h.iv.blood=a.dice[1]} return s;}
  case 'DIE':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!h.dice||(a.i!==0&&a.i!==1))return s0;
-  const imps=['sand','blood'].filter(f=>h[f]==='imp');
+  const imps=toRoll(h);
   if(a.fam&&imps.length===2&&h.split){
    if(a.fam==='sand'){if(h.dice2)return s0;h.iv.sand=h.dice[a.i];h.pk=a.i;return s}
    if(!h.dice2)return s0; h.iv.blood=h.dice2[a.i]; h.pk2=a.i; return s}
@@ -1119,9 +1146,9 @@ function reduce(s0,a){
   if(!h||h.locked||!h.cards||h.dice)return s0; h.cards=false; return s;}
  case 'LOCK':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!handReady(h,g.fx))return s0;
-  h.locked=true; if(g.order.every(i=>g.ps[i].hand.locked))score(s); return s;}
+  h.locked=true; if(g.order.every(i=>g.ps[i].hand.locked)&&!deckStop(s))score(s); return s;}
  case 'UNLOCK':{
-  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat]||!g.ps[a.seat].hand||!g.ps[a.seat].hand.locked||g.ps[a.seat].hand.cards)return s0; g.ps[a.seat].hand.locked=false; return s;}
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat]||!g.ps[a.seat].hand||!g.ps[a.seat].hand.locked||g.ps[a.seat].hand.cards||(g.clash&&!g.ps[a.seat].hand.fix))return s0; g.ps[a.seat].hand.locked=false; return s;}
  case 'NEXT':{
   if(!g||g.phase!=='reveal'||!g.results)return s0;
   if(g.over){g.phase='over';return s}
@@ -1166,9 +1193,10 @@ function mergeView(pub,priv){
  return v;
 }
 /* true when going back from cur to prev would take back a dice roll (an Impostor or the Prime Sabacc
-   token), which would let the player roll again; undo refuses those steps */
+   token), which would let the player roll again; undo refuses those steps. It never goes back past a deck check either */
 function undoesRoll(prev,cur){
  const a=cur&&cur.game,b=prev&&prev.game; if(!a||!a.ps)return false;
+ if(a.clash&&!(b&&b.clash))return true;
  return a.ps.some((p,i)=>{const o=b&&b.ps&&b.ps[i],h=p.hand,oh=o&&o.hand;
   if(p.primeDice&&!(o&&o.primeDice))return true;
   return !!h&&(!!(h.dice&&!(oh&&oh.dice))||!!(h.dice2&&!(oh&&oh.dice2)))});
@@ -1183,7 +1211,7 @@ function withRandom(s,a){
 }
 const api={VERSION,TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGES,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,shuffled,
  fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,
- reduce,publicView,privateView,mergeView,withRandom,undoesRoll};
+ toRoll,deckClash,reduce,publicView,privateView,mergeView,withRandom,undoesRoll};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1232,6 +1260,19 @@ const val=c=>typeof c==='number'?c:c.v;   /* v0.4.0 nights saved the number alon
 const total=q=>q.cards.reduce((a,c)=>a+val(c),0);
 const ofSuit=(cards,s)=>cards.filter(c=>c.v===0||c.s===s).length;
 const canAdd=(q,v,s)=>v===0?q.cards.filter(c=>c.v===0).length<2:SUITS.includes(s)&&!q.cards.some(c=>c.v===v&&c.s===s);
+/* v0.4.31, the deck check (settings.deck), shared by all three 62-card games. It waits until everyone has locked in, so
+   nobody learns what another player holds while they are still choosing. g.clash lists each card entered more often than
+   the deck holds it. Everyone who entered one gets their cards back (q.fix) and the rest stay locked. Folded hands are never entered.
+   shapes: false where the shapes aren't entered (Corellian Spike), so it counts three of each number */
+function deckStop(s,players,shapes){
+ const g=s.game,by={},again=!!g.clash;g.ps.forEach(q=>{delete q.fix});
+ if(s.settings.deck)players.forEach(i=>g.ps[i].cards.forEach(c=>{const x=shapes&&c.v?c.s:null,k=c.v+(x||'');(by[k]=by[k]||{v:c.v,s:x,n:0,max:c.v===0?2:shapes?1:3,again,seats:[]}).n++;if(!by[k].seats.includes(i))by[k].seats.push(i)}));
+ const l=Object.values(by).filter(c=>c.n>c.max);
+ if(!l.length){delete g.clash;return false}
+ g.clash=l;new Set(l.flatMap(c=>c.seats)).forEach(i=>{g.ps[i].fix=true;g.ps[i].ready=false});return true;
+}
+/* undo never goes back past a deck check, and a hand it left locked stays locked */
+const undoesCheck=(a,b)=>!!(a&&a.clash&&!(b&&b.clash)), shut=(g,q)=>!!g.clash&&!q.fix;
 function nextSeat(g,from){const n=g.ps.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(!g.ps[i].out)return i}return from}
 function newGame(s){
  const st=s.settings,inGame=s.players.map((p,i)=>canPlay(s,i)),n=inGame.filter(Boolean).length;
@@ -1321,12 +1362,12 @@ function reduce(s0,a){
  case 'DRAWN':if(ph!=='shift'||!mine||q.ready)return s0;q.ready=true;allReady(s);return s;
  /* the final selection needs at least one card: an empty one would always match a target of 0 */
  case 'ADD':if(ph!=='improve'||!mine||q.ready||!isN(a.n,q.keep?0:1,drawn(q)))return s0;q.add=a.n;q.ready=true;allReady(s);return s;
- case 'CHANGE':if(!['select','improve','reveal'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q)))return s0;q.ready=false;return s;
+ case 'CHANGE':if(!['select','improve','reveal'].includes(ph)||!mine||!q.ready||(ph==='improve'&&!drawn(q))||shut(g,q))return s0;q.ready=false;return s;
  case 'CARD':
   if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=held(q)||!canAdd(q,a.v,a.s))return s0;   /* one of each card in the deck, and two zeros */
   q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
- case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==held(q))return s0;q.ready=true;if(live(g).every(i=>g.ps[i].ready))score(s);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==held(q))return s0;q.ready=true;if(live(g).every(i=>g.ps[i].ready)&&!deckStop(s,live(g),true))score(s);return s;
  case 'HIGH':if(ph!=='draw'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;if(g.over){g.phase='over';return s}newDeal(s,nextSeat(g,g.dealer));return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s);return s;
@@ -1340,7 +1381,7 @@ function withRandom(s,a,rnd){
  return b;
 }
 /* undo never takes back the dice, so a target can't be rolled again */
-function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return undoesCheck(a,b)||!!(a&&a.target&&b&&b.no===a.no&&b.round===a.round&&!b.target)}
 /* what one phone may see online: everything on the table, but never another player's hidden choices.
    seats: the seats whose own details this phone is shown (its player, and for the host anyone who is offline) */
 function viewFor(s,seats){
@@ -1355,7 +1396,7 @@ function upgrade(s){
  /* a night left open part-way through a bet before v0.4.10 */
  if(g&&s.variant==='shift'&&(g.phase==='bet1'||g.phase==='bet2')&&g.raised===undefined){g.raised=null;g.order.forEach((i,k)=>{const q=g.ps[i];q.acted=k<g.pos;q.put=q.acted?g.bet||0:0})}
  return s}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,owed,raiseCap,toCome,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:2,colours:'gold'}};
+const api={VERSION,deckStop,undoesCheck,shut,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,owed,raiseCap,toCome,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,viewFor,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1476,11 +1517,11 @@ function reduce(s0,a){
  case 'SPIKE':if(ph!=='spike'||g.spike||!isN(a.a,1,6)||!isN(a.b,1,6))return s0;g.spike=[a.a,a.b];g.rolls.push([a.a,a.b]);return s;
  /* no match: one tap moves on. A match: everyone taps once they have their new cards */
  case 'GO':if(ph!=='spike'||!g.spike||!(mine||(q&&a.seat===g.dealer&&!matched(g)))||q.ready)return s0;q.ready=true;if(!matched(g)||allReady(g))startDraw(g);return s;
- case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready)return s0;q.ready=false;return s;
+ case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready||S.shut(g,q))return s0;q.ready=false;return s;
  case 'CARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=q.keep||!canAdd(q,a.v,a.s))return s0;
   q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
- case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g))score(s);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g)&&!S.deckStop(s,live(g),true))score(s);return s;
  case 'HIGH':if(ph!=='tie'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;g.phase='over';return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s,g.dealer);return s;
@@ -1495,7 +1536,7 @@ function withRandom(s,a,rnd){
  return b;
 }
 /* undo never takes back dice, so neither the target nor the Spike dice can be rolled again */
-function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return S.undoesCheck(a,b)||!!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
 /* what one phone may see online: the number of cards in every hand is public, but cards stay hidden until everyone locks in */
 function viewFor(s,seats){
  const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});
@@ -1661,10 +1702,10 @@ function reduce(s0,a){
  case 'FOLD':if(ph!=='bet'||actor(g)!==a.seat)return s0;q.fold=true;nextBet(s);return s;
  case 'SPIKE':if(ph!=='spike'||g.spike||!isN(a.a,1,6)||!isN(a.b,1,6))return s0;g.spike=[a.a,a.b];g.rolls.push([a.a,a.b]);return s;
  case 'GO':if(ph!=='spike'||!g.spike||!(mine||(q&&a.seat===g.dealer&&!matched(g)))||q.ready)return s0;q.ready=true;if(!matched(g)||allReady(g))afterDice(g);return s;
- case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready)return s0;q.ready=false;return s;
+ case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready||S.shut(g,q))return s0;q.ready=false;return s;
  case 'CARD':if(ph!=='reveal'||!mine||q.ready||q.cards.length>=q.keep||!canAdd(q,a.v))return s0;q.cards.push({v:a.v,s:null});return s;
  case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
- case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g))score(s);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g)&&!S.deckStop(s,live(g),false))score(s);return s;
  case 'HIGH':if(ph!=='tie'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
  case 'NEXT':if(ph!=='result')return s0;g.phase='over';return s;
  case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s,g.dealer);return s;
@@ -1678,7 +1719,7 @@ function withRandom(s,a,rnd){
  return b;
 }
 /* undo never takes back dice */
-function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&a.rolls.length>b.rolls.length)}
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return S.undoesCheck(a,b)||!!(a&&b&&a.no===b.no&&a.rolls.length>b.rolls.length)}
 function viewFor(s,seats){
  const v=clone(s),g=v&&v.game;if(g&&g.phase==='reveal')g.ps.forEach((q,i)=>{if(!seats.includes(i))q.cards=[]});
  return v}
@@ -1687,7 +1728,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SpikeEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
-const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom,undoesRoll}=SabaccEngine;
+const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,toRoll,reduce,withRandom,undoesRoll}=SabaccEngine;
 const LAYOUTS={duo:[{seat:1,cls:'top'},{seat:0,cls:'bot'}]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-GB');
@@ -1804,7 +1845,7 @@ function guideV(tab,n){
  if(tab==='tokens')body=`<div class="guide">${TOKENS.map(t=>{const two=EXCLUDE_2P.has(t.id),x=n&&n<=2&&two;
   return `<div class="${x?'x':''}">${icon(t.id)}<b>${esc(t.name)}</b><span>${esc(t.desc)}${two?' Not used in two-player games.':''}</span></div>`}).join('')}</div>`;
  else if(tab==='cards')body=`<div class="rules cards">
-  <p>There are two decks: <b class="sand">Sand</b> and <b class="blood">Blood</b>. Each has cards valued 1 to 6, plus Impostors and Sylops. Some decks show only the symbols, so here is what each one means. The dice use the same symbols.</p>
+  <p>There are two decks: <b class="sand">Sand</b> and <b class="blood">Blood</b>. Each has 22 cards: Three each of 1 to 6, three Impostors and one Sylop. Some decks show only the symbols, so here is what each one means. The dice use the same symbols.</p>
   <div class="cardgrid">${VALUES.map(([v,w])=>`<div>${pair(v,v)}<span>${w}</span></div>`).join('')}
    <div class="wide">${pair('imp','imp')}<b>Impostor</b><span>At the reveal, roll two dice and keep one as its value. Two Impostors are rolled for separately.</span></div>
    <div class="wide">${pair('sylop','sylop')}<b>Sylop</b><span>Copies your other card. Two Sylops make Pure Sabacc.</span></div></div>
@@ -1989,20 +2030,30 @@ function playV(seat){
  <p class="hint">${hint}</p></div>
  <div class="row acts"><button class="btn" data-a="draw" ${canDraw?'':'disabled'}>${moveLab('swap','Draw',free?'Free':'1 Chip')}</button><button class="btn primary" data-a="stand" ${mine?'':'disabled'}>${moveLab('stand','Stand')}</button></div></div>`;
 }
+/* v0.4.31, the deck check: once everyone has locked in, says which card was entered more often than the deck holds it.
+   Only the players who entered one get their cards back; the rest are told who they are waiting for */
+const clashSeats=()=>[...new Set((st.game.clash||[]).flatMap(c=>c.seats))];
+function clashCard(c){
+ if(c.fam)return `${c.fam==='sand'?'Sand':'Blood'} ${c.card==='sylop'?'Sylop':c.card==='imp'?'Impostor':c.card}${typeof c.card==='number'?'’':''}s`;
+ return c.v===0?'Sylops':c.s?`${sgn(c.v)} ${Suits(c.s)}`:`${sgn(c.v)}’s`}
+function clashV(seat){
+ const l=(st.game.clash||[]).filter(c=>seat==null||c.seats.includes(seat));if(!l.length)return '';
+ const w=n=>['','one','two','three','four','five','six'][n]||n;
+ return `<div class="clash" role="alert"><b>${l[0].again?'Still ':''}Too Many ${l.map(clashCard).join(' and ')}</b><span>${l.length>1?'There aren’t that many in the deck.':`The deck has ${w(l[0].max)}, but ${w(l[0].n)} were entered.`}${seat==null?` ${clashSeats().map(name).join(' and ')} need to check their cards.`:' Check your cards, then lock in again.'}</span></div>`}
 function revealV(seat){
  const g=st.game,me=g.ps[seat];
  if(g.results)return resultsV(seat);
  const h=me.hand,fx=g.fx;
- const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked In':g.ps[i].hand&&g.ps[i].hand.cards?'Rolling':'Choosing')).join(''));
+ const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked In':g.ps[i].hand&&g.ps[i].hand.cards?'Rolling':g.clash?'Checking':'Choosing')).join(''));
  const fxi=fxIcons(fx);
- const top=fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked In':'Choosing',h.locked?'var(--good)':'var(--ink)');
+ const top=fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked In':h.fix?'Check It':'Choosing',h.locked?'var(--good)':'var(--ink)');
  const head=stageHeader(seat,`Game ${g.no} · Round ${g.round}`,'Reveal',obJoin(top,side));
  if(!h)return `<div class="pane">${head}<div class="grow ctr"><p class="muted">You sat this round out.</p></div></div>`;
  if(h.locked){const wait=g.order.filter(i=>!(g.ps[i].hand&&g.ps[i].hand.locked));
-  return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(hl(evalHand(h,fx).label))}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}.</p></div>${h.cards?'':'<button class="btn ghost" data-a="unlock">Edit My Hand</button>'}</div>`}
+  return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(hl(evalHand(h,fx).label))}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}${g.clash?' to check their cards':''}.</p></div>${h.cards||(g.clash&&!h.fix)?'':'<button class="btn ghost" data-a="unlock">Edit My Hand</button>'}</div>`}
  const opts=['sylop',1,2,3,4,5,6,'imp'];
  const fam=f=>`<div class="fam ${f}"><span>${f==='sand'?'Sand':'Blood'}</span><div class="seg">${opts.map(o=>`<button data-a="card" data-f="${f}" data-v="${o}" class="${h[f]===o?'on':''}" ${h.cards?'disabled':''} aria-label="${o==='imp'?'Impostor':o==='sylop'?'Sylop':o}">${icon('v-'+o)}</button>`).join('')}</div></div>`;
- const imps=['sand','blood'].filter(f=>h[f]==='imp');
+ const imps=toRoll(h),was=h.keep?['sand','blood'].filter(f=>h[f]==='imp'&&!imps.includes(f)):[];   /* was: Impostors that keep the roll they already had */
  let impUI='';
  if(imps.length&&fx.fraud)impUI='<p class="muted">Major Fraud is active, so every Impostor is worth 6.</p>';
  else if(imps.length&&!h.cards)impUI=`<p class="muted">${imps.length===2?'Two Impostors':'An Impostor'}: Lock in your cards first, then roll. Rolls can’t be undone.</p>`;
@@ -2019,8 +2070,9 @@ function revealV(seat){
   impUI=`<div class="dicebar ${canRoll&&!roll&&!asked?'ready':''} ${d&&!roll&&pk==null?'choose':''}" style="--pc:var(--${canRoll?rf:f})"><button class="rollbtn" data-a="roll" data-f="${rf}" ${canRoll&&!asked?'':'disabled'}>${icon('v-imp')}<span>${txt}</span></button>${face(0)}${face(1)}</div>
   ${!h.dice?`<p class="muted">Cards locked in. <button class="lnk" data-a="uncards">Change Cards</button></p>`:one?'':`<p class="muted">${h.pk==null?'Two Impostors: Roll for Sand and keep a die, then roll for Blood.':`Sand Impostor: ${h.iv.sand}.${h.pk2!=null?` Blood Impostor: ${h.iv.blood}.`:blood?' Now keep a die for Blood.':' Tap Roll for Blood when ready.'}`}</p>`}`;
  }
+ if(was.length&&!fx.fraud)impUI+=`<p class="muted">${was.map(f=>`${f==='sand'?'Sand':'Blood'} Impostor: Still ${h.iv[f]}.`).join(' ')} Rolls can’t be made again.</p>`;
  const ready=handReady(h,fx), needCards=imps.length&&!fx.fraud&&!h.cards;
- return `<div class="pane rv">${head}<div class="grow">${fam('sand')}${fam('blood')}${impUI}</div>
+ return `<div class="pane rv">${head}<div class="grow">${h.fix?clashV(seat):''}${fam('sand')}${fam('blood')}${impUI}</div>
  <div class="lockrow"><p class="hand">${needCards?(h.sand!=null&&h.blood!=null?'Lock In to Roll':'Pick Both Cards'):ready&&!tumbling(seat)?handIcons(h)+esc(hl(evalHand(h,fx).label)):h.sand!=null&&h.blood!=null?(imps.length===2&&!fx.fraud?(!h.dice?'Roll for Sand':h.pk==null?'Choose a Sand Die':!h.dice2?'Roll for Blood':'Choose a Blood Die'):h.dice?'Choose a Die':'Roll for Your Impostor'):'Pick Both Cards'}</p>
  ${needCards?`<button class="btn primary" data-a="cards" ${h.sand!=null&&h.blood!=null?'':'disabled'}>Lock In Cards</button>`:`<button class="btn primary" data-a="lock" ${ready&&!tumbling(seat)?'':'disabled'}>Lock In Hand</button>`}</div></div>`;
 }
@@ -2766,6 +2818,9 @@ function chime(){
   [[659,0],[880,.16]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
 }
+/* the deck check has just handed this player's cards back */
+const CLASH_ALERT=['Check Your Cards','There are more of one card than the deck holds.'];
+const clashNew=(pg,g,s)=>!!g.clash&&g.clash.some(c=>c.seats.includes(s))&&JSON.stringify(g.clash)!==JSON.stringify(pg&&pg.clash);
 function alerts(prev,next){
  const me=net.view&&net.view.me; if(!me||!next||!next.game||(me.seat<0&&!isShift(next)))return;
  const s=me.seat,g=next.game,pg=prev&&prev.game;
@@ -2776,6 +2831,7 @@ function alerts(prev,next){
  else if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, Turn ${g.turn} of 3`];
  else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re Dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
  else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
+ else if(clashNew(pg,g,s))t=CLASH_ALERT;
  if(!t)return;
  net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);chime();
 }
@@ -3077,11 +3133,32 @@ async function ttIdentity(x){
  if(!x.as)x.as=net.profile?'player':'table';
  if(x.as==='table')await ensureTable(); else if(!net.profile)throw Object.assign(new Error('Set up your profile first.'),{code:'auth'});
 }
+/* the server replays a night without the deck check. Any round the check sent back is sent as one clean entry of the
+   hands that were scored, with each Impostor's kept roll, so every server version works out the same result */
+function ttTidy(log){
+ if(!log[0]||!log[0].settings||!log[0].settings.deck)return log;
+ const K=ENGINES[log[0].variant],R=K||SabaccEngine,out=[];let s=null,from=0;
+ for(const a of log){
+  const n=R.reduce(s,a),g=n&&n.game,p=s&&s.game;if(n===s)return log;
+  if(p&&p.clash&&!(g&&g.clash)){
+   out.length=from;
+   if(!g)out.push(a);   /* the night was ended part-way through the check */
+   else g.order.filter(i=>!g.ps[i].fold).forEach(seat=>{const q=g.ps[seat],h=q.hand,add=x=>out.push(Object.assign({seat},x));
+    if(K)q.cards.forEach(c=>add({type:'CARD',v:c.v,s:c.s}));
+    else{const imps=g.results.fx.fraud?[]:['sand','blood'].filter(f=>h[f]==='imp');
+     ['sand','blood'].forEach(f=>add({type:'HAND',fam:f,card:h[f]}));if(imps.length)add({type:'CARDS'});
+     imps.forEach(f=>{add({type:'ROLL',fam:f,dice:[h.iv[f],h.iv[f]]});add({type:'DIE',fam:f,i:0})})}
+    add({type:'LOCK'})});
+  }else out.push(a);
+  if(g&&g.phase==='reveal'&&!(p&&p.phase==='reveal'))from=out.length;
+  s=n}
+ return out;
+}
 async function ttSend(){
  const n=tt.night;
  await ttIdentity(n);
  if(!n.gid){const r=await api('tt.open',n.from?{from:n.from}:{},n.as);n.gid=r.gid;n.from=null;saveTT()}
- await api('tt.result',{gid:n.gid,actions:n.log},n.as);
+ await api('tt.result',{gid:n.gid,actions:ttTidy(n.log)},n.as);
  n.dirty=false;saveTT();
 }
 async function ttSync(){
@@ -3207,7 +3284,7 @@ function statusOf(i){
   case 'play':return activeOf(g)===i?'Playing Now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
   case 'preveal':return q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Done';
   case 'reveal':if(g.results){const r=g.results.rows.find(x=>x.i===i);return r?(r.win?'Won the Round':'Lost the Round'):''}
-   return q.hand&&q.hand.locked?'Locked In':q.hand&&q.hand.cards?'Rolling for Impostor':'Choosing Hand';
+   return q.hand&&q.hand.locked?'Locked In':q.hand&&q.hand.cards?'Rolling for Impostor':g.clash?'Checking Cards':'Choosing Hand';
   default:return '';
  }
 }
@@ -3256,7 +3333,7 @@ function centreOf(g,two){
   case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to Play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
   case 'preveal':centre=`<p class="tbig">Time to Reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
   case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Round'}</button>`
-   :`<p class="tbig">Showing Hands</p><p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
+   :`<p class="tbig">${g.clash?'Check the Cards':'Showing Hands'}</p>${g.clash?clashV():''}<p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
    centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} the Pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
    ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:''}${historyV(g)}`;break}
@@ -3498,7 +3575,7 @@ function onlineHandle(a,el,seat,u){
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;draft.open=false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,deck:true,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
@@ -3661,7 +3738,7 @@ function shHead(seat,side){
 }
 /* Coruscant Shift bets chips. Red Lion Shift bets credits, straight into the pot */
 const chipsOn=()=>st.settings.betting&&!oneDeal(st);
-const waitFor=l=>`Waiting for ${l.map(name).join(', ')}.`;
+const waitFor=l=>`Waiting for ${l.map(name).join(', ')}${st.game.clash?' to check their cards':''}.`;
 const numKeys=(list,sel,off)=>`<div class="keep" style="--n:${list.length}">${list.map(n=>`<button class="${n===sel?'on':''}" data-a="sh-n" data-n="${n}" aria-pressed="${n===sel}" ${off&&off(n)?'disabled':''}>${n}</button>`).join('')}</div>`;
 const upTo=n=>Array.from({length:n+1},(_,i)=>i);
 function shiftV(seat){
@@ -3739,13 +3816,13 @@ function shiftDealV(seat){
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n;
  const head=shHead(seat,targetBox());
- if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`Off by ${off}`:'On Target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${sgn(sum)}, ${off?`Off by ${off}`:'On Target'}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div>${g.clash&&!q.fix?'':'<button class="btn ghost" data-a="sh-change">Edit My Cards</button>'}</div>`;
  /* one card at a time (AJ's choice, v0.4.6): its number, then the matching card from six. A zero needs one tap */
  const k=q.cards.length,free=v=>v?SE.SUITS.some(x=>SE.canAdd(q,v,x)||SE.canAdd(q,-v,x)):SE.canAdd(q,0),pk=full?null:picked(seat,null);
  const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${cardSay(q.cards[i])}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> <em>${sgn(sum)}</em></b><span class="${off||!k?'':'ok'}">${!k?'&nbsp;':off?`${off} Away`:'On Target'}</span></span></div>`;
  const ask=(b,small)=>`<div class="oq">${small?`<small>${small}</small>`:''}<b>${b}</b></div>`,num=v=>`<button class="num ${v?'':'w z'}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${v}" ${free(v)?'':'disabled'} ${v?'':'aria-label="0, Sylop"'}><span>${v}</span>${v?'':icon('v-sylop')}</button>`;
  const card=(v,x)=>`<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" data-s="${x}" ${SE.canAdd(q,v,x)?'':'disabled'} aria-label="${cardSay({v,s:x})}"><span>${sgn(v)}</span>${suitSvg(x)}</button>`;
- const body=full?`<div class="oq"><b>All Cards In</b><small>Tap One to Change It</small></div>`
+ const body=full?q.fix?clashV(seat)+'<p class="muted">Tap a card to change it.</p>':`<div class="oq"><b>All Cards In</b><small>Tap One to Change It</small></div>`
   :pk?ask('Which Card Is It?',`Card ${k+1} of ${n}`)+`<div class="ckeys c3">${[pk,-pk].map(v=>SE.SUITS.map(x=>card(v,x)).join('')).join('')}<button class="w bk" data-a="sh-nback">${icon('undo')}Back</button></div>`
   :ask('What Number Is It?',`Card ${k+1} of ${n}`)+`<div class="ckeys c5">${[1,2,3,4,5,6,7,8,9,10,0].map(num).join('')}</div>`;
  return `<div class="pane sh rv one ${cardSet()}">${head}<div class="grow ${full?'ctr':''}">${tally}${body}</div>${full?'<button class="btn primary" data-a="lock">Lock In Cards</button>':''}</div>`;
@@ -4030,12 +4107,12 @@ function spikeV(seat){
 /* one card at a time, like the Shift games. The shapes never matter here, so it only asks for the number, then plus or minus */
 function spikeRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=q.keep,k=q.cards.length,full=k===n,sum=KE.total(q),R=full?KE.rankFor(st.settings,q.cards):null,nm=R&&(R.name||(sum?`${Math.abs(sum)} Away from 0`:'Exactly 0')),pk=full?null:picked(seat,null),head=spikeHead(seat,aimBox());
- if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${nm}${R.name?`, Total ${sgn(sum)}`:''}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div><button class="btn ghost" data-a="sh-change">Edit My Cards</button></div>`;
+ if(q.ready)return `<div class="pane sh ${cardSet()}">${head}<div class="grow ctr"><div class="slots">${q.cards.map(c=>shCard(c)).join('')}</div><p class="say">${nm}${R.name?`, Total ${sgn(sum)}`:''}</p><p class="muted">Locked in. ${waitFor(wait)}</p></div>${g.clash&&!q.fix?'':'<button class="btn ghost" data-a="sh-change">Edit My Cards</button>'}</div>`;
  const tally=`<div class="tally"><div class="slots">${Array.from({length:n},(_,i)=>i<k?`<button class="shc ${cardCls(q.cards[i].v)}" data-a="sh-un" data-i="${i}" aria-label="Remove ${sgn(q.cards[i].v)}">${face(q.cards[i])}</button>`:`<span class="shc e ${i===k?'now':''}"></span>`).join('')}</div><span class="ctot"><b><small>Total</small> <em>${sgn(sum)}</em></b><span class="${sum||!k?'':'ok'}">${!k?'&nbsp;':sum?`${Math.abs(sum)} Away`:'On Target'}</span></span></div>`;
  const ask=b=>`<div class="oq"><small>Card ${k+1} of ${n}</small><b>${b}</b></div>`,free=v=>KE.canAdd(q,v);
  const num=v=>`<button class="num ${v?'':'w z'}" data-a="${v?'sh-n':'sh-card'}" data-${v?'n':'v'}="${v}" ${free(v)||free(-v)?'':'disabled'} ${v?'':'aria-label="0, Sylop"'}><span>${v}</span>${v?'':icon('v-sylop')}</button>`;
  const card=v=>`<button class="${cardCls(v)}" data-a="sh-card" data-v="${v}" ${free(v)?'':'disabled'}><span>${sgn(v)}</span></button>`;
- const body=full?`<p class="say">${nm}</p><p class="muted">${!sum&&st.settings.betting?'This can win both pots. ':''}Tap a card to change it.</p>`
+ const body=full?`${q.fix?clashV(seat):''}<p class="say">${nm}</p><p class="muted">${!sum&&st.settings.betting?'This can win both pots. ':''}Tap a card to change it.</p>`
   :pk?ask('Plus or Minus?')+`<div class="ckeys c2">${card(pk)}${card(-pk)}<button class="w bk" data-a="sh-nback">${icon('undo')}Back</button></div>`
   :ask('What Number Is It?')+`<div class="ckeys c5">${[1,2,3,4,5,6,7,8,9,10,0].map(num).join('')}</div>`;
  return `<div class="pane sh rv one ${cardSet()}">${head}<div class="grow ${full?'ctr':''}">${tally}${body}</div>${full?'<button class="btn primary" data-a="lock">Lock In Cards</button>':''}</div>`;
@@ -4125,7 +4202,7 @@ function shStatus(i){
   case 'draw':if(!oneDeal(st))return g.tied&&g.tied.includes(i)?'Drawing a Card':'Waiting';
    return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded First',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
   case 'spike':return !g.spike?(deals?'Rolls Spike Dice':'Waiting'):LE.matched(g)?locked('Ready','New Cards'):'Keeping Cards';
-  case 'reveal':return locked('Locked In','Entering Cards');
+  case 'reveal':return locked('Locked In',q.fix?'Checking Cards':'Entering Cards');
   case 'tie':return g.tied.includes(i)?'Drawing a Card':'Waiting';
   case 'result':{const r=g.results.rows.find(x=>x.i===i);return r&&r.win?'Winner':'Lost'}
   default:return '';
@@ -4181,7 +4258,7 @@ function shCentre(two){
    return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Discard Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
   case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
   case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
-  case 'reveal':return aim+big('The Reveal')+sub(readyLine());
+  case 'reveal':return aim+big(g.clash?'Check the Cards':'The Reveal')+(g.clash?clashV():'')+sub(readyLine());
   case 'result':return `${spk?'':aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
    return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${g.took?'Both Pots':twoPots()?'the Game Pot':'the Pot'}`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.${twoPots()&&!g.took?` The Sabacc Pot of ${fmt(sabNow())} carries over.`:''}`)+standings()+
@@ -4227,6 +4304,7 @@ function shAlert(prev,next){
  if(s<0)return null;
  const key=x=>x&&x.phase?`${x.no}.${x.round}.${x.phase}.${x.draw||0}`:'',fresh=key(g)!==key(pg),deals=g.dealer===s;
  if(E.actor(g)===s&&!(pg&&!fresh&&E.actor(pg)===s))return ['Your Turn',lion&&g.phase==='bet'?(g.bet==null?(spk?'Check, bet or junk.':'Bet or fold.'):E.raiseCap(next)?`Match, raise or ${J}.`:`Match or ${J}.`):spk?`Round ${g.draw} of ${KE.ROUNDS}: ${bas?'Add, swap or stay.':'Choose your move.'}`:lion?`Draw ${g.draw} of ${LE.DRAWS}: Add, swap or stay.`:next.settings.betting?(g.bet==null?'Bet or fold.':SE.raiseCap(next)?'Match, raise or fold.':g.bet?'Match or fold.':'Stay in or fold.'):'Stay in or fold.'];
+ if(clashNew(pg,g,s))return CLASH_ALERT;
  if(!fresh)return null;
  if(g.phase==='deal'&&deals)return ['You’re Dealing',`Deal ${lion?'two':'five'} cards to each player, then tap Dealt.`];
  if(g.phase==='roll'&&deals)return ['Roll the Dice','Tap Roll the Dice to set the target.'];
@@ -4393,7 +4471,7 @@ function handle(el,seat){
  case 'step':touch('kessel');stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
-  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:Object.assign(clone(draft[draft.variant]),{raise:raiseRule(draft.variant)})}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:Object.assign(clone(draft[draft.variant]),{raise:raiseRule(draft.variant),deck:true})}:{type:'START',players,version:VERSION,settings:Object.assign(clone(draft.settings),{deck:true})});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a New Night?','This replaces the night that is saved on this phone.','Start New Night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -4453,7 +4531,7 @@ app.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.nam
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)},60));
 let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
-window.__ks={get draft(){return draft},stepShift,stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt},motion:Motion,MOTION,render};
+window.__ks={get draft(){return draft},stepShift,stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt},ttTidy,motion:Motion,MOTION,render};
 Motion.queue('open');
 render();
 startOnline();

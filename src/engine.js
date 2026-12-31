@@ -9,7 +9,7 @@
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.2.11';   /* the rules engine's own version: 0.2.11 locks the cards in before an Impostor roll */
+const VERSION='0.2.12';   /* the rules engine's own version: 0.2.11 locks the cards in before an Impostor roll, 0.2.12 checks the deck */
 /* ---------- 1. RULES DATA ---------- */
 const TOKENS=[
  ['free-draw','Free Draw','Avoid the draw fee this turn.'],
@@ -117,6 +117,31 @@ function ladder(fx){
   label:v===(fx.prime??1)?`Prime Sabacc (${v}/${v})`:v===6?'Cheap Sabacc (6/6)':`Sabacc (${v}’s)`})));
  return list.sort((x,y)=>cmp(rankKey(x,fx),rankKey(y,fx))).map(x=>x.label);
 }
+/* v0.4.31, the deck check (settings.deck): each suit has 22 cards, three each of 1 to 6, three Impostors and one Sylop.
+   It waits until everyone has locked in, so nobody learns what another player holds while they are still choosing.
+   g.clash lists each card entered too often. Everyone who entered one gets their hand back (h.fix) and the rest stay
+   locked. h.keep holds Impostor rolls already made: an Impostor that is still there keeps its value, never a new roll. */
+const SUIT_MAX={sylop:1}, suitMax=c=>SUIT_MAX[c]||3;
+function deckClash(g){
+ const l=[];
+ for(const fam of ['sand','blood']){const by={};
+  g.order.forEach(i=>{const c=g.ps[i].hand[fam];(by[c]=by[c]||[]).push(i)});
+  for(const c of ['sylop',1,2,3,4,5,6,'imp'])if(by[c]&&by[c].length>suitMax(c))l.push({fam,card:c,n:by[c].length,max:suitMax(c),seats:by[c]})}
+ return l;
+}
+function deckStop(s){
+ const g=s.game,l=s.settings.deck?deckClash(g):[],again=!!g.clash;
+ g.order.forEach(i=>{delete g.ps[i].hand.fix});
+ if(!l.length){delete g.clash;return false}
+ g.clash=l.map(c=>Object.assign(c,{again}));
+ new Set(l.flatMap(c=>c.seats)).forEach(i=>{const h=g.ps[i].hand;
+  h.keep=Object.assign({},h.keep);['sand','blood'].forEach(f=>{if(h[f]==='imp'&&h.iv[f]!=null)h.keep[f]=h.iv[f]});
+  h.fix=true;h.locked=false;h.cards=false;h.dice=h.dice2=null;h.pk=h.pk2=null;h.split=false});
+ return true;
+}
+const kept=(h,f)=>!!h.keep&&h.keep[f]!=null;
+/* the Impostors in a hand that still need a roll */
+const toRoll=h=>['sand','blood'].filter(f=>h[f]==='imp'&&!kept(h,f));
 function score(s){
  const g=s.game,fx=g.fx;
  const rows=g.order.map(i=>{const e=evalHand(g.ps[i].hand,fx);return{i,e,k:rankKey(e,fx)}});
@@ -217,13 +242,14 @@ function reduce(s0,a){
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
   if(h.cards||!['sand','blood'].includes(a.fam)||!['sylop','imp',1,2,3,4,5,6].includes(a.card))return s0;
   h[a.fam]=a.card; h.iv={sand:null,blood:null}; h.pk=null; h.pk2=null;
+  if(h.fix){h.dice=h.dice2=null;h.split=false;['sand','blood'].forEach(f=>{if(h[f]==='imp'&&kept(h,f))h.iv[f]=h.keep[f]});return s}
   if(h.sand!=='imp'&&h.blood!=='imp')h.dice=null;
   if(h.sand!=='imp'||h.blood!=='imp')h.dice2=null;
   else if(h.dice&&!h.split){h.iv.sand=h.dice[0];h.iv.blood=h.dice[1]}
   return s;}
  case 'ROLL':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked)return s0;
-  const imps=['sand','blood'].filter(f=>h[f]==='imp'); if(!imps.length||g.fx.fraud)return s0;
+  const imps=toRoll(h); if(!imps.length||g.fx.fraud)return s0;
   if(!Array.isArray(a.dice)||a.dice.length!==2||!a.dice.every(d=>d>=1&&d<=6))return s0;
   /* v0.2.50: a ROLL with fam (from pages since v0.2.48) needs the cards locked in first (CARDS),
      so the cards can't be changed to roll again */
@@ -238,7 +264,7 @@ function reduce(s0,a){
   h.dice=a.dice.slice(); if(imps.length===2){h.split=false;h.iv.sand=a.dice[0];h.iv.blood=a.dice[1]} return s;}
  case 'DIE':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!h.dice||(a.i!==0&&a.i!==1))return s0;
-  const imps=['sand','blood'].filter(f=>h[f]==='imp');
+  const imps=toRoll(h);
   if(a.fam&&imps.length===2&&h.split){
    if(a.fam==='sand'){if(h.dice2)return s0;h.iv.sand=h.dice[a.i];h.pk=a.i;return s}
    if(!h.dice2)return s0; h.iv.blood=h.dice2[a.i]; h.pk2=a.i; return s}
@@ -252,9 +278,9 @@ function reduce(s0,a){
   if(!h||h.locked||!h.cards||h.dice)return s0; h.cards=false; return s;}
  case 'LOCK':{
   if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat])return s0; const h=g.ps[a.seat].hand; if(!h||h.locked||!handReady(h,g.fx))return s0;
-  h.locked=true; if(g.order.every(i=>g.ps[i].hand.locked))score(s); return s;}
+  h.locked=true; if(g.order.every(i=>g.ps[i].hand.locked)&&!deckStop(s))score(s); return s;}
  case 'UNLOCK':{
-  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat]||!g.ps[a.seat].hand||!g.ps[a.seat].hand.locked||g.ps[a.seat].hand.cards)return s0; g.ps[a.seat].hand.locked=false; return s;}
+  if(!g||g.phase!=='reveal'||g.results||!g.ps[a.seat]||!g.ps[a.seat].hand||!g.ps[a.seat].hand.locked||g.ps[a.seat].hand.cards||(g.clash&&!g.ps[a.seat].hand.fix))return s0; g.ps[a.seat].hand.locked=false; return s;}
  case 'NEXT':{
   if(!g||g.phase!=='reveal'||!g.results)return s0;
   if(g.over){g.phase='over';return s}
@@ -299,9 +325,10 @@ function mergeView(pub,priv){
  return v;
 }
 /* true when going back from cur to prev would take back a dice roll (an Impostor or the Prime Sabacc
-   token), which would let the player roll again; undo refuses those steps */
+   token), which would let the player roll again; undo refuses those steps. It never goes back past a deck check either */
 function undoesRoll(prev,cur){
  const a=cur&&cur.game,b=prev&&prev.game; if(!a||!a.ps)return false;
+ if(a.clash&&!(b&&b.clash))return true;
  return a.ps.some((p,i)=>{const o=b&&b.ps&&b.ps[i],h=p.hand,oh=o&&o.hand;
   if(p.primeDice&&!(o&&o.primeDice))return true;
   return !!h&&(!!(h.dice&&!(oh&&oh.dice))||!!(h.dice2&&!(oh&&oh.dice2)))});
@@ -316,7 +343,7 @@ function withRandom(s,a){
 }
 const api={VERSION,TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGES,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,shuffled,
  fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,
- reduce,publicView,privateView,mergeView,withRandom,undoesRoll};
+ toRoll,deckClash,reduce,publicView,privateView,mergeView,withRandom,undoesRoll};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

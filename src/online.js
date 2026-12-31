@@ -204,6 +204,9 @@ function chime(){
   [[659,0],[880,.16]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
 }
+/* the deck check has just handed this player's cards back */
+const CLASH_ALERT=['Check Your Cards','There are more of one card than the deck holds.'];
+const clashNew=(pg,g,s)=>!!g.clash&&g.clash.some(c=>c.seats.includes(s))&&JSON.stringify(g.clash)!==JSON.stringify(pg&&pg.clash);
 function alerts(prev,next){
  const me=net.view&&net.view.me; if(!me||!next||!next.game||(me.seat<0&&!isShift(next)))return;
  const s=me.seat,g=next.game,pg=prev&&prev.game;
@@ -214,6 +217,7 @@ function alerts(prev,next){
  else if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, Turn ${g.turn} of 3`];
  else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re Dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
  else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
+ else if(clashNew(pg,g,s))t=CLASH_ALERT;
  if(!t)return;
  net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);chime();
 }
@@ -515,11 +519,32 @@ async function ttIdentity(x){
  if(!x.as)x.as=net.profile?'player':'table';
  if(x.as==='table')await ensureTable(); else if(!net.profile)throw Object.assign(new Error('Set up your profile first.'),{code:'auth'});
 }
+/* the server replays a night without the deck check. Any round the check sent back is sent as one clean entry of the
+   hands that were scored, with each Impostor's kept roll, so every server version works out the same result */
+function ttTidy(log){
+ if(!log[0]||!log[0].settings||!log[0].settings.deck)return log;
+ const K=ENGINES[log[0].variant],R=K||SabaccEngine,out=[];let s=null,from=0;
+ for(const a of log){
+  const n=R.reduce(s,a),g=n&&n.game,p=s&&s.game;if(n===s)return log;
+  if(p&&p.clash&&!(g&&g.clash)){
+   out.length=from;
+   if(!g)out.push(a);   /* the night was ended part-way through the check */
+   else g.order.filter(i=>!g.ps[i].fold).forEach(seat=>{const q=g.ps[seat],h=q.hand,add=x=>out.push(Object.assign({seat},x));
+    if(K)q.cards.forEach(c=>add({type:'CARD',v:c.v,s:c.s}));
+    else{const imps=g.results.fx.fraud?[]:['sand','blood'].filter(f=>h[f]==='imp');
+     ['sand','blood'].forEach(f=>add({type:'HAND',fam:f,card:h[f]}));if(imps.length)add({type:'CARDS'});
+     imps.forEach(f=>{add({type:'ROLL',fam:f,dice:[h.iv[f],h.iv[f]]});add({type:'DIE',fam:f,i:0})})}
+    add({type:'LOCK'})});
+  }else out.push(a);
+  if(g&&g.phase==='reveal'&&!(p&&p.phase==='reveal'))from=out.length;
+  s=n}
+ return out;
+}
 async function ttSend(){
  const n=tt.night;
  await ttIdentity(n);
  if(!n.gid){const r=await api('tt.open',n.from?{from:n.from}:{},n.as);n.gid=r.gid;n.from=null;saveTT()}
- await api('tt.result',{gid:n.gid,actions:n.log},n.as);
+ await api('tt.result',{gid:n.gid,actions:ttTidy(n.log)},n.as);
  n.dirty=false;saveTT();
 }
 async function ttSync(){
@@ -645,7 +670,7 @@ function statusOf(i){
   case 'play':return activeOf(g)===i?'Playing Now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
   case 'preveal':return q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Done';
   case 'reveal':if(g.results){const r=g.results.rows.find(x=>x.i===i);return r?(r.win?'Won the Round':'Lost the Round'):''}
-   return q.hand&&q.hand.locked?'Locked In':q.hand&&q.hand.cards?'Rolling for Impostor':'Choosing Hand';
+   return q.hand&&q.hand.locked?'Locked In':q.hand&&q.hand.cards?'Rolling for Impostor':g.clash?'Checking Cards':'Choosing Hand';
   default:return '';
  }
 }
@@ -694,7 +719,7 @@ function centreOf(g,two){
   case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to Play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
   case 'preveal':centre=`<p class="tbig">Time to Reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
   case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Round'}</button>`
-   :`<p class="tbig">Showing Hands</p><p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
+   :`<p class="tbig">${g.clash?'Check the Cards':'Showing Hands'}</p>${g.clash?clashV():''}<p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
    centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} the Pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
    ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:''}${historyV(g)}`;break}
@@ -936,7 +961,7 @@ function onlineHandle(a,el,seat,u){
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;draft.open=false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,deck:true,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;

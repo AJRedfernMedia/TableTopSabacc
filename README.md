@@ -2,7 +2,7 @@
 
 A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and also **Coruscant Shift**, **Red Lion Shift** and **Corellian Spike**.
 
-**Current version:** v0.4.30. Two ways to play:
+**Current version:** v0.4.31. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -111,6 +111,7 @@ Supabase pauses a free project after about a week with little use. A GitHub Acti
 | `server/supabase/` | Database migrations, the shared database store, and the `game` and `admin` edge functions. |
 | `vendor/` | Supabase's browser library (live updates) and a QR code generator, both MIT licensed. |
 | `tools/devserver.js` | A local server with the game server in memory, for testing online play. |
+| `tests/deck_check.js`, `tests/deck_check.py` | The deck check in all four games: the rules, then the screens on Table Top and online. |
 | `tests/online_game.py` | Plays an online game with 2 to 6 phones and a table screen against the local server. |
 | `tests/admin_test.py` | Drives the admin portal and checks its settings reach the app (local server). |
 | `tests/tabletop_core.js` | Server checks for Table Top linking, replayed results and claims (`node tests/tabletop_core.js`). |

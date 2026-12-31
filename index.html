@@ -795,7 +795,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.25
+   Sabacc Datapad v0.4.26
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -812,7 +812,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.25', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.26', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -2185,6 +2185,7 @@ function render(){
  fitScale(app);
  fitPanes(app);
  afterRender(app);
+ siteOnView();
 }
 
 /* ---------- 5. ONLINE PLAY ----------
@@ -2300,16 +2301,37 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 /* site settings and the announcement. The profile goes with the request, because some announcements are only for some players. */
 let siteNo=0;
 /* what new games start with comes from the admin portal, and is kept on the phone for Table Top without a signal.
-   A game whose settings have been changed on this phone keeps those */
+   A game whose settings have been changed on this phone keeps those, until the admin portal's own values for it change.
+   Even then they stay put while a game is being set up, and the new values are used the next time. */
+const atRest=()=>['title','game','lobby'].includes(view);
 function useDefaults(d){
- const T=draft.touched||(draft.touched={});if(d.kessel&&!T.kessel)draft.settings=Object.assign({},d.kessel);
- for(const k of ['shift','redlion','spike']){if(!d[k]||T[k])continue;const {dealsTable,...s}=d[k];
-  Object.assign(draft[k],s,dealsTable?{deals:dealsTable}:{});Object.assign(draft.on[k],s)}
+ const T=draft.touched||(draft.touched={}),B=draft.base||(draft.base={});draft.site=d;
+ for(const k of ['kessel','shift','redlion','spike']){if(!d[k])continue;const j=JSON.stringify(d[k]);
+  if(T[k]&&(B[k]===undefined||B[k]===j||!atRest())){if(B[k]===undefined)B[k]=j;continue}
+  T[k]=false;B[k]=j;
+  if(k==='kessel'){draft.settings=Object.assign({},d.kessel);continue}
+  const {dealsTable,...s}=d[k];Object.assign(draft[k],s,dealsTable?{deals:dealsTable}:{});Object.assign(draft.on[k],s)}
 }
+let siteAt=0;
 function loadSite(){
- if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}ttSync();try{localStorage.setItem(DEF_KEY,JSON.stringify({kessel:x.defaults,...x.gameDefaults}))}catch(e){}useDefaults({kessel:x.defaults,...x.gameDefaults});render()}).catch(()=>{});
+ if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;siteAt=Date.now();
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;const same=JSON.stringify(x)===JSON.stringify(net.site);net.site=x;
+  if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}
+  ttSync();const d={kessel:x.defaults,...x.gameDefaults};try{localStorage.setItem(DEF_KEY,JSON.stringify(d))}catch(e){}useDefaults(d);if(!same)siteRender()}).catch(()=>{if(n===siteNo)siteAt=0});   /* try again as soon as anything asks */
 }
+/* don't redraw under someone who is typing a name: wait until they have finished */
+function siteRender(){const e=document.activeElement;
+ if(e&&e.matches('#app input,#app textarea'))e.addEventListener('blur',()=>setTimeout(siteRender,400),{once:true});else render()}
+/* The Home Screen app has no reload button, so the admin's settings are fetched again when the Datapad comes back to the
+   front, when the Home Screen or a setup screen opens, and every minute while a setup screen is showing. A game being
+   played keeps the settings it started with. */
+const SETUP=['choose','host','shiftset','names'];let siteView=null;
+function freshSite(){if(ONLINE_OK&&!document.hidden&&Date.now()-siteAt>1500)loadSite()}
+function siteOnView(){if(view===siteView)return;const first=siteView===null;siteView=view;if(first)return;
+ if(view==='title'&&draft.site)useDefaults(draft.site);
+ if(view==='title'||SETUP.includes(view))freshSite()}
+addEventListener('pageshow',e=>{if(e.persisted)freshSite()});addEventListener('online',freshSite);
+setInterval(()=>{if(SETUP.includes(view))freshSite()},60000);
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
 function startOnline(){
@@ -2396,7 +2418,7 @@ async function keepAwake(){
  if(wake||document.hidden||!('wakeLock' in navigator))return;
  try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(net.sid)refresh();checkLinks();ttSync()}else schedulePoll()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(net.sid)refresh();checkLinks();ttSync();freshSite()}else schedulePoll()});
 
 /* ---------- screens before the game ---------- */
 function offlineV(){

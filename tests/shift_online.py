@@ -88,13 +88,14 @@ async def main():
                 elif ph == "over": break
                 elif ph == "tie" or (ph == "draw" and g["tied"]):
                     w = g["tied"][0]; await caught(pages[w]); await shot(pages[w], "20-tie"); await tap(pages[w], f"[data-a=sh-high][data-i='{w}']")
-                elif ph in ("bet1", "bet2", "draw"):
+                elif ph in ("bet1", "bet2", "draw", "bet"):
                     a = g["order"][g["pos"]]; pg = pages[a]; await caught(pg)
                     if ph == "draw": await tap(pg, f"[data-a=rl-move][data-m={['add', 'swap', 'stay'][(a + g['draw']) % 3]}]")
+                    elif ph == "bet": await tap(pg, "[data-a=sh-fold]" if a == 2 and g["draw"] == 2 and g["no"] == 1 else "[data-a=rl-bet]")
                     elif RAISE and g["bet"] and g["raised"] is None and a != 0:
                         if await pg.locator("[data-a=sh-raise]").count():
                             await tap(pg, "[aria-label='Raise by more']"); await shot(pg, "13-can-raise")
-                            if "To 3 chips" not in await pg.inner_text("[data-a=sh-raise]") or not await pg.is_disabled("[aria-label='Raise by more']"): ERR.append("the raise does not stop at 3 chips in total")
+                            if "To 3 Chips" not in await pg.inner_text("[data-a=sh-raise]") or not await pg.is_disabled("[aria-label='Raise by more']"): ERR.append("the raise does not stop at 3 chips in total")
                             await tap(pg, "[data-a=sh-raise]"); raised = True
                         else:
                             if g["bet"] != 3: ERR.append(f"no raise offered on a bet of {g['bet']}")

@@ -413,6 +413,10 @@ function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loadi
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="shiftRaise" value="0" ${p.shiftRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
   <label class="tog"><input type="radio" name="shiftRaise" value="1" ${p.shiftRaise?'checked':''}><span>One Raise<small>One per betting step, up to 3 chips each.</small></span></label></div>
+ ${p.lionRaise===undefined?'':`<div class="card stack"><h2 class="gname">Red Lion Shift</h2>
+  ${sub('After the First Bet',both)}
+  <label class="tog"><input type="radio" name="lionRaise" value="0" ${p.lionRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
+  <label class="tog"><input type="radio" name="lionRaise" value="1" ${p.lionRaise?'checked':''}><span>One Raise<small>One per bet, up to half the buy-in in total.</small></span></label></div>`}
  <button class="btn primary save" type="submit">Save Game Settings</button></form>`}
 function dataV(){const list=S.data.all, c=S.clean, o=S.cleanOpt;
  const nClear=Object.values(c).filter(v=>v==='clear').length, nRemove=Object.values(c).filter(v=>v==='remove').length;
@@ -470,7 +474,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.13';   /* tools/build.py writes the app version here */
+const VERSION='0.4.14';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -527,7 +531,7 @@ app.addEventListener('submit',async e=>{
    S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},defaults:c.defaults,play:c.play});flash('Site settings saved.');render()}
   if(kind==='games'){const c=S.data.settings,n=k=>Number(fd.get(k));
    S.data.settings=await call('settings.save',{announcement:c.announcement,online:c.online,
-    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1'}});flash('Game settings saved.');render()}
+    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1',...(fd.has('lionRaise')?{lionRaise:fd.get('lionRaise')==='1'}:{})}});flash('Game settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;
 });

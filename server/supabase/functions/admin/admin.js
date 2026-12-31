@@ -362,7 +362,8 @@ function createAdmin(store,E,core){
    /* text: one line for pages from before v0.2.79, which show only this */
    const longDay=d=>{const x=new Date(d+'T12:00:00Z'),f=o=>x.toLocaleDateString('en-GB',Object.assign({timeZone:'UTC'},o));return f({weekday:'long'})+' '+f({day:'numeric',month:'long',year:'numeric'})};   /* Tuesday 5 January 2027 */
    ann.text=str([ann.title,ann.date?longDay(ann.date):''].filter(Boolean).join(': ')||ann.notes,240);
-   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw),shiftRaise:req.play&&'shiftRaise' in req.play?!!req.play.shiftRaise:(await core.site()).play.shiftRaise}};   /* an admin page from before v0.4.10 leaves the betting rule as it is */
+   const rule=(await core.site()).play,keep=k=>req.play&&k in req.play?!!req.play[k]:rule[k];   /* an older admin page leaves the betting rules it doesn't know as they are */
+   const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),play:{proxyDraw:!!(req.play&&req.play.proxyDraw),shiftRaise:keep('shiftRaise'),lionRaise:keep('lionRaise')}};
    if(next.announcement.on&&!next.announcement.title&&!next.announcement.notes)fail('Give the announcement a title, or switch it off.');
    for(const k in next)await store.setSetting(k,next[k]);
    await logIt(admin,'Changed site settings',next);

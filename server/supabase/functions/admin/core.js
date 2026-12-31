@@ -18,15 +18,15 @@ const SEATED=new Set(['PICK','DEAL','READY','UNREADY','TOKEN','PRIME_ROLL','DRAW
 const PROXY_OK=new Set(['DEAL','READY','DRAW','STAND','HAND','CARDS','UNCARDS','ROLL','DIE','LOCK','UNLOCK']);
 const TABLE_WIDE=new Set(['FLIP','COIN_OK','DEALT','REVEAL','NEXT']);
 const HOST_ONLY=new Set(['NEW_GAME','END_NIGHT']);
-const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false,shiftRaise:false}};
+const SITE_DEFAULTS={announcement:{on:false,text:'',to:'all',pids:[]},online:{on:true,message:'Online play is switched off for maintenance. Table Top still works.'},defaults:{startCredits:1050,buyIn:350,chips:8,tokens:3},play:{proxyDraw:false,shiftRaise:false,lionRaise:false}};
 
 /* the games with their own rules (v0.4.10). A room's game is settings.game; Kessel Sabacc has none, so older pages see no change.
    seated: moves a player makes for themselves. dealer: the dealer's moves, which a helper may make. */
 const OTHER={
  shift:{name:'Coruscant Shift',seated:['KEEP','STAY','RAISE','FOLD','DRAWN','ADD','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE'],
   defaults:{startCredits:1050,buyIn:350,betting:true,raise:false,chips:10,deals:1,colours:'gold'},limits:{chips:[5,20],deals:[1,5]}},
- redlion:{name:'Red Lion Shift',seated:['AIMED','MOVE','GO','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE','SPIKE'],
-  defaults:{startCredits:1000,buyIn:100,colours:'gold'},limits:{}}};
+ redlion:{name:'Red Lion Shift',seated:['AIMED','MOVE','STAY','RAISE','FOLD','GO','CHANGE','CARD','UNCARD','LOCK'],dealer:['DEALT','DICE','SPIKE'],
+  defaults:{startCredits:1000,buyIn:100,betting:true,raise:false,colours:'gold'},limits:{}}};
 const WIDE=['FLIP','COIN_OK','NEXT'];
 
 class GameError extends Error{constructor(message,status=400,code='bad'){super(message);this.status=status;this.code=code}}
@@ -102,7 +102,7 @@ function createCore(store,E,opts={}){
   if(a.i===0||a.i===1)b.i=a.i;
   return b;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
@@ -366,7 +366,7 @@ function createCore(store,E,opts={}){
   async 'session.create'(req,me){
    await mustBeOpen();
    if(store.expireOld)await store.expireOld(STALE_MS);
-   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanAny(Object.assign({},req.settings,{raise:(await site()).play.shiftRaise})),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
+   const row={code:await newCode(),status:'lobby',host:me.id,settings:cleanAny(Object.assign({},req.settings,{raise:(await site()).play[req.settings&&req.settings.game==='redlion'?'lionRaise':'shiftRaise']})),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
    const saved=await store.insertSession(row);
    await store.touch(saved.id,me.id);
    return view(saved,me);

@@ -26,9 +26,9 @@ async function play(game,settings,ps){
   if(g.phase==='roll'){await act(d,{type:'DICE'});continue}
   if(g.phase==='result'){await act(ps[1],{type:'NEXT'});continue}
   if(g.phase==='draw'&&g.tied||g.phase==='tie'){await act(ps[g.tied[0]],{type:'HIGH',seat:g.tied[0]});continue}
-  if(g.phase==='spike'){if(!g.spike)await act(d,{type:'SPIKE'});else if(L.matched(g)){for(const i of g.order)if(!mine(i).ready)await act(ps[i],{type:'GO'})}else await act(d,{type:'GO'});continue}
+  if(g.phase==='spike'){if(!g.spike)await act(d,{type:'SPIKE'});else if(L.matched(g)){for(const i of L.live(g))if(!mine(i).ready)await act(ps[i],{type:'GO'})}else await act(d,{type:'GO'});continue}
   const a=R.actor(g);
-  if(a!=null){await act(ps[a],game==='redlion'?{type:'MOVE',m:['add','swap','stay'][(a+g.draw)%3]}:(a===2&&g.round===1)?{type:'FOLD'}:{type:'STAY',n:Math.min(1,S.betCap(g))});continue}
+  if(a!=null){await act(ps[a],g.phase==='bet'?(a===2&&g.draw===2?{type:'FOLD'}:{type:'STAY',n:25}):game==='redlion'?{type:'MOVE',m:['add','swap','stay'][(a+g.draw)%3]}:(a===2&&g.round===1)?{type:'FOLD'}:{type:'STAY',n:Math.min(1,S.betCap(g))});continue}
   for(const i of g.order){const q=mine(i);if(q.fold||q.ready)continue;
    if(g.phase==='select')await act(ps[i],{type:'KEEP',n:i%5+1});
    else if(g.phase==='aim')await act(ps[i],{type:'AIMED'});
@@ -40,7 +40,7 @@ async function play(game,settings,ps){
 }
 (async()=>{
  const ps=[];for(const n of ['Ann','Bob','Cat','Dee','Eve','Fin'])ps.push(await mk(n));
- for(const [game,set,n] of [['shift',{betting:true,chips:10,deals:1},3],['shift',{betting:false,deals:1},6],['redlion',{},6],['redlion',{},2]]){
+ for(const [game,set,n] of [['shift',{betting:true,chips:10,deals:1},3],['shift',{betting:false,deals:1},6],['redlion',{},6],['redlion',{betting:false},2]]){
   const r=await play(game,set,ps.slice(0,n));
   ok(r.state.game.phase==='over'&&r.state.variant===game&&r.state.players.length===n,`${game}, ${n} players${set.betting===false?', Betting Off':''}: a whole game plays online`);
   ok(!r.leaks,'  no hidden choices or cards reach another phone');
@@ -86,13 +86,22 @@ async function play(game,settings,ps){
   await a(p2[o],{type:'STAY',n:1});ok(await a(p2[d],{type:'RAISE',n:3})!=='ok'&&(await g()).bet===1,'  a bet of 1 can’t be raised past 3 in total');
   await a(p2[d],{type:'RAISE',n:2});ok((await g()).bet===3,'  but can be raised to 3');await a(p2[o],{type:'STAY'});
   await a(p2[o],{type:'STAY',n:3});ok(await a(p2[d],{type:'RAISE',n:1})!=='ok'&&(await g()).bet===3,'  and a bet of 3 can’t be raised')}
+ /* each game keeps its own raise setting, and an older admin page leaves the one it doesn't know alone */
+ {const mk=async game=>(await call(ps[0],'session.create',{settings:{game,betting:true}})).session.settings.raise;
+  await admin.handle({op:'settings.save',play:{shiftRaise:false,lionRaise:true}},boss);ok(await mk('redlion')===true&&await mk('shift')===false,'One Raise is set for each game on its own');
+  await admin.handle({op:'settings.save',play:{shiftRaise:true}},boss);ok((await core.site()).play.lionRaise===true,'  an older admin page keeps it');
+  const p2=ps.slice(0,2);let w=await call(p2[0],'session.create',{settings:{game:'redlion'}});const sid=w.session.id;await call(p2[1],'session.join',{code:w.session.code});await call(p2[0],'lobby.start',{sid});
+  const a=(p,x)=>code(p,'game.act',{sid,action:x}),g=async()=>(await call(p2[0],'session.view',{sid})).state.game;
+  await a(p2[0],{type:'FLIP'});await a(p2[0],{type:'COIN_OK'});const d=(await g()).dealer,o=1-d;await a(p2[d],{type:'DEALT'});await a(p2[d],{type:'DICE'});for(const p of p2)await a(p,{type:'AIMED'});await a(p2[o],{type:'MOVE',m:'stay'});await a(p2[d],{type:'MOVE',m:'stay'});
+  await a(p2[o],{type:'STAY',n:25});ok(await a(p2[d],{type:'RAISE',n:50})!=='ok'&&await a(p2[d],{type:'RAISE',n:25})==='ok'&&(await g()).bet===50,'  a Red Lion bet can be raised to half the buy-in and no more');
+  await a(p2[o],{type:'FOLD'});ok((await g()).phase==='result','  folding to the raise ends the game')}
  /* Table Top nights, replayed from the phone's moves */
  for(const game of G){
   const R=game==='shift'?S:L,log=[{type:'START',variant:game,settings:Object.assign({},R.DEFAULTS),players:[{name:'Ann',pid:ps[0].pid,colour:E.COLOURS[0]},{name:'Guest',colour:E.COLOURS[1]}]}];
   let s=R.reduce(null,log[0]);const go=a=>{const x=R.withRandom(s,a,n=>Math.floor(Math.random()*n)),n=R.reduce(s,x);if(n===s)throw new Error('stuck '+JSON.stringify(a)+s.game.phase);log.push(x);s=n};
   while(s.game.phase!=='over'){const g=s.game,a=R.actor(g);
    if(g.phase==='coin')go({type:g.coin==null?'FLIP':'COIN_OK'});else if(g.phase==='deal')go({type:'DEALT'});else if(g.phase==='roll')go({type:'DICE'});else if(g.phase==='result')go({type:'NEXT'});
-   else if(a!=null)go(game==='shift'?{type:'STAY',seat:a,n:Math.min(1,S.betCap(g))}:{type:'MOVE',seat:a,m:'stay'});
+   else if(a!=null)go(g.phase==='bet'?{type:'STAY',seat:a,n:25}:game==='shift'?{type:'STAY',seat:a,n:Math.min(1,S.betCap(g))}:{type:'MOVE',seat:a,m:'stay'});
    else if(g.tied)go({type:'HIGH',seat:g.tied[0]});else if(g.phase==='spike'&&!g.spike)go({type:'SPIKE'});
    else{const i=g.order.find(x=>!g.ps[x].ready),q=g.ps[i];
     if(g.phase==='select')go({type:'KEEP',seat:i,n:5});else if(g.phase==='aim')go({type:'AIMED',seat:i});else if(g.phase==='spike')go({type:'GO',seat:i});

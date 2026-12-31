@@ -64,6 +64,8 @@ async def main():
                 if k == 0: await shot(f"10-draw-{r+1}-dealer")
                 await tap(d, "rl-move", f"[data-m={md[r]}]")
                 if r == 2: break
+                if k == 0: await shot(f"10-bet-{r+1}")
+                await tap(o, "rl-bet"); await tap(d, "rl-bet")
                 if k == 0 and r == 0: await shot("11-spike")
                 # the Spike dice come up as this game needs, for this one roll
                 await pg.evaluate("([a,b])=>{const E=RedLionEngine,w=E.withRandom;E.withRandom=(s,x,r)=>x.type==='SPIKE'?Object.assign({},x,{a,b}):w(s,x,r);window.__w=w}", list(sp[r]))

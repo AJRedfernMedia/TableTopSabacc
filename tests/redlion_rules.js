@@ -3,7 +3,7 @@ const L=require('../src/redlion.js'),S=require('../src/shift.js'),R=L.reduce,bad
 const ok=(n,c)=>{console.log(c?'PASS':'FAIL',n);if(!c)bad.push(n)};
 const act=(s,...l)=>l.reduce((x,a)=>{const n=R(x,a);if(n===x)throw Error('refused '+JSON.stringify(a)+' in '+x.game.phase);return n},s);
 const no=(s,a)=>R(s,a)===s;
-const start=(o={},n=2)=>act(R(null,{type:'START',players:Array.from({length:n},(_,i)=>({name:'P'+i,colour:'#fff'})),settings:{...L.DEFAULTS,...o}}),{type:'FLIP',result:0},{type:'COIN_OK'});
+const start=(o={},n=2)=>act(R(null,{type:'START',players:Array.from({length:n},(_,i)=>({name:'P'+i,colour:'#fff'})),settings:{...L.DEFAULTS,betting:false,...o}}),{type:'FLIP',result:0},{type:'COIN_OK'});
 const each=(s,type)=>s.game.order.reduce((x,seat)=>act(x,{type,seat}),s);
 const roll=(s,v=5,suit='c')=>each(act(s,{type:'DEALT'},{type:'DICE',v,suit}),'AIMED');
 const mv=(seat,m)=>({type:'MOVE',seat,m}),spike=(a,b)=>({type:'SPIKE',a,b});
@@ -44,11 +44,34 @@ t=act(t,{type:'NEXT'},{type:'NEW_GAME'});ok('next game: dealer moves on with no 
 t=R(t,{type:'END_NIGHT'});ok('stopping early returns the buy-ins',t.screen==='final'&&t.players.reduce((a,p)=>a+p.credits,0)===2000);
 ok('each card once',(()=>{const x=act(s,{type:'CARD',seat:0,v:4,s:'c'});return no(x,{type:'CARD',seat:0,v:4,s:'c'})&&no(x,{type:'CARD',seat:0,v:3})})());
 // random nights for 2 to 6 players: they finish, and the credits always add up
+const U=n=>25*(1+Math.floor(n));
+function bet(x,rnd){const g=x.game,seat=L.actor(g),c=L.raiseCap(x);if(!rnd(6))return {type:'FOLD',seat};if(c&&!rnd(3))return {type:'RAISE',seat,n:U(rnd(c/25))};return {type:'STAY',seat,n:g.bet==null?U(rnd(L.betCap(x)/25)):undefined}}
+/* betting: three players, seat 1 first and the dealer (0) last */
+{const F=seat=>({type:'FOLD',seat}),B=(seat,n)=>({type:'STAY',seat,n}),UP=(seat,n)=>({type:'RAISE',seat,n}),d1=(o={},n=3)=>{const x=roll(start({betting:true,...o},n));return round(x,...x.game.order.map(()=>'stay'))};
+ let b=d1();ok('Betting On: a bet comes before the Spike dice',b.game.phase==='bet'&&L.actor(b.game)===1&&no(b,spike(1,2)));
+ ok('bets are 25 to half the buy-in, in 25s',no(b,B(1,0))&&no(b,B(1,30))&&no(b,B(1,75))&&no(b,B(1))&&!no(b,B(1,50))&&no(b,B(2,25)));
+ ok('half of an odd buy-in rounds down to a 25',L.betMax({settings:{buyIn:125}})===50&&L.betMax({settings:{buyIn:25}})===25);
+ let m=act(b,B(1,50),B(2),B(0));ok('everyone matches: straight into the pot, then the dice',m.game.phase==='spike'&&m.game.pot===450&&m.players.every(p=>p.credits===850));
+ ok('no raise with Match or Fold',no(act(b,B(1,25)),UP(2,25)));
+ let f=act(b,B(1,25),F(2),B(0));ok('a folded player is out of the game',f.game.phase==='spike'&&f.game.pot===350&&L.live(f.game).join()==='1,0');
+ f=act(f,spike(4,4));ok('a match only needs the players still in',no(f,{type:'GO',seat:2}));f=act(f,{type:'GO',seat:1},{type:'GO',seat:0});
+ ok('draws skip a folded player',(()=>{const x=act(f,mv(1,'add'));return L.actor(x.game)===0&&no(x,mv(2,'add'))})());
+ f=act(f,mv(1,'stay'),mv(0,'stay'));ok('a second bet after Draw 2',f.game.phase==='bet'&&f.game.bet==null&&L.actor(f.game)===1);
+ let g3=act(f,B(1,25),B(0),spike(1,2),{type:'GO',seat:0},mv(1,'stay'),mv(0,'stay'));ok('no bet after Draw 3',g3.game.phase==='reveal'&&no(g3,{type:'LOCK',seat:2}));
+ g3=act(g3,...hand(1,'3s','2t'),...hand(0,'9s','8s'));ok('the folded player is shown as folded, with no total',won(g3)===1&&g3.game.results.rows.find(r=>r.i===2).fold&&g3.game.results.rows.find(r=>r.i===2).total===null&&g3.players[1].credits===1250);
+ let l=act(f,F(1));ok('last player in wins the pot at once',l.game.phase==='result'&&won(l)===0&&l.game.results.how==='fold'&&l.players[0].credits===900-25+350&&l.game.results.rows.every(r=>r.total===null));
+ let fd=act(b,B(1,25),B(2),F(0));ok('a dealer who folded still rolls and moves on',act(fd,spike(1,2),{type:'GO',seat:0}).game.draw===2&&act(fd,spike(3,3)).game.phase==='spike');
+ let r=act(d1({raise:true}),B(1,25));ok('One Raise: up to half the buy-in in total',L.raiseCap(r)===25&&no(r,UP(2,50)));
+ r=act(r,UP(2,25));ok('only one raise',no(r,UP(0,25))&&L.raiseCap(r)===0);r=act(r,B(0),B(1));ok('everyone answers the raise',r.game.phase==='spike'&&r.game.pot===450);
+ let p=d1({startCredits:125});ok('capped by the poorest player',L.betCap(p)===25&&no(p,B(1,50)));
+ let q=d1({startCredits:110});ok('no bet when someone has under 25',q.game.phase==='spike'&&q.game.noBet);
+ let e=R(act(b,B(1,50),F(2)),{type:'END_NIGHT'});ok('stopping early returns buy-ins and bets',e.players.every(x=>x.credits===1000));
+ ok('Betting Off, and games saved before v0.4.14: no bets',round(roll(start()),'stay','stay').game.phase==='spike'&&round(roll(start({betting:undefined})),'stay','stay').game.phase==='spike');}
 let games=0,match=0,spikes=0;const rnd=m=>Math.floor(Math.random()*m);
-for(let k=0;k<200;k++){const n=2+k%5;let x=start({startCredits:300},n),steps=0;
- while(steps++<4000){const g=x.game,ph=g.phase,i=g.order.find(i=>!g.ps[i].ready);let a;
+for(let k=0;k<200;k++){const n=2+k%5;let x=start({startCredits:300,betting:k%4>0,raise:k%4>1},n),steps=0;
+ while(steps++<4000){const g=x.game,ph=g.phase,i=L.live(g).find(i=>!g.ps[i].ready);let a;
   if(ph==='over'){games++;if(x.players.filter(p=>p.credits>=100).length<2||x.game.no>=8)break;a={type:'NEW_GAME'}}
-  else a=ph==='deal'?{type:'DEALT'}:ph==='roll'?L.withRandom(x,{type:'DICE'},rnd):ph==='aim'?{type:'AIMED',seat:i}:ph==='draw'?mv(L.actor(g),L.MOVES[rnd(3)]):ph==='spike'?(g.spike?{type:'GO',seat:i}:L.withRandom(x,{type:'SPIKE'},rnd)):ph==='tie'?{type:'HIGH',seat:g.tied[0]}:ph==='result'?{type:'NEXT'}:g.ps[i].cards.length<g.ps[i].keep?{type:'CARD',seat:i,v:rnd(21)-10,s:S.SUITS[rnd(3)]}:{type:'LOCK',seat:i};
+  else a=ph==='deal'?{type:'DEALT'}:ph==='roll'?L.withRandom(x,{type:'DICE'},rnd):ph==='aim'?{type:'AIMED',seat:i}:ph==='draw'?mv(L.actor(g),L.MOVES[rnd(3)]):ph==='bet'?bet(x,rnd):ph==='spike'?(g.spike?{type:'GO',seat:i}:L.withRandom(x,{type:'SPIKE'},rnd)):ph==='tie'?{type:'HIGH',seat:g.tied[0]}:ph==='result'?{type:'NEXT'}:g.ps[i].cards.length<g.ps[i].keep?{type:'CARD',seat:i,v:rnd(21)-10,s:S.SUITS[rnd(3)]}:{type:'LOCK',seat:i};
   const y=R(x,a);if(y===x&&a.type!=='CARD'){bad.push('stuck '+ph);break}
   if(a.type==='SPIKE'){spikes++;if(L.matched(y.game))match++}
   x=y;const sum=x.players.reduce((q,p)=>q+p.credits,0)+(x.game.over?0:x.game.pot);if(sum!==300*n){bad.push('credits '+sum);break}}

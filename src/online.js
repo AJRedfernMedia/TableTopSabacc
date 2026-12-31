@@ -112,7 +112,7 @@ const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 let siteNo=0;
 function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;
- return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
+ return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;net.site=x;if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'')}catch(e){}ttSync();if(!draft.touched)draft.settings=Object.assign({},x.defaults);render()}).catch(()=>{});
 }
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
 function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
@@ -183,14 +183,14 @@ function alerts(prev,next){
  const turnKey=x=>x&&x.phase==='play'?`${x.no}.${x.round}.${x.turn}.${x.pos}`:'';
  let t=null;
  if(isShift(next))t=shA;
- else if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, turn ${g.turn} of 3`];
+ else if(g.phase==='play'&&activeOf(g)===s&&turnKey(g)!==turnKey(pg))t=['Your Turn',`Round ${g.round}, Turn ${g.turn} of 3`];
  else if(g.phase==='deal'&&g.dealer===s&&!(pg&&pg.phase==='deal'&&pg.no===g.no&&pg.round===g.round))t=['You’re Dealing','Deal a Sand and a Blood card to each player, then tap Dealt.'];
  else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
  if(!t)return;
  net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);chime();
 }
 function alertV(){const a=net.alert;if(!a)return '';
- return `<button class="yt" data-a="alert-x"><span class="ytw">${esc(a.title)}</span><span class="muted">${esc(a.text)}</span><span class="tap">Tap to close</span></button>`}
+ return `<button class="yt" data-a="alert-x"><span class="ytw">${esc(a.title)}</span><span class="muted">${esc(a.text)}</span><span class="tap">Tap to Close</span></button>`}
 
 /* ---------- keep the screen awake while playing ---------- */
 let wake=null;
@@ -249,7 +249,7 @@ function statsV(){
   <div><b>${ins.sabaccs}</b><span>Sabaccs Made</span></div>
   <div><b>${ins.pureSabaccs||0}</b><span>Pure Sabaccs</span></div>
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
-  <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${run('rounds','Rounds in a row')}${run('games','Games in a row')}${run('nights','Nights in a row')}</div>
+  <div class="stcard"><h4>Winning Streaks</h4><div class="skrow sh"><span></span><em>Best</em><em>Now</em></div>${run('rounds','Rounds in a Row')}${run('games','Games in a Row')}${run('nights','Nights in a Row')}</div>
   ${net.stats?`<div class="stcard"><h4>Table Top and Online</h4>${splitV(net.stats)}</div>`:''}
   ${ins.bestHand?`<div class="stcard besth"><h4>Best Hand Ever</h4><b>${esc(ins.bestHand.hand)}</b><small>${esc(dayOf(ins.bestHand.date))}</small></div>`:''}`}
  else if(tab==='hands'){const hs=ins.hands||[],top=Math.max(1,...hs.map(h=>h.count)),tot=hs.reduce((a,h)=>a+h.count,0);
@@ -303,13 +303,13 @@ function nightV(){
  const P=i=>n.players[i]||{name:'?',colour:COLOURS[0]}, nm=i=>`<b style="color:${P(i).colour}">${esc(P(i).name)}</b>`;
  const st=n.settings||{};
  const stand=order.map(i=>{const p=n.players[i],place=1+n.players.filter(q=>q.credits>p.credits).length;
-  return `<div class="srow ${i===n.me?'me':''}"><span class="pl">${ordinal(place)}</span>${avatarIc(p)}<span class="snm" style="color:${p.colour}">${esc(p.name)}${n.winner===i?'<small>Won the night</small>':''}</span>
-  <span class="sw2">${plural(p.wins||0,'game')} won</span><span class="sc">${fmt(p.credits)} cr${signed(p.net)}</span></div>`}).join('');
+  return `<div class="srow ${i===n.me?'me':''}"><span class="pl">${ordinal(place)}</span>${avatarIc(p)}<span class="snm" style="color:${p.colour}">${esc(p.name)}${n.winner===i?'<small>Won the Night</small>':''}</span>
+  <span class="sw2">${plural(p.wins||0,'Game')} Won</span><span class="sc">${fmt(p.credits)} cr${signed(p.net)}</span></div>`}).join('');
  const sg=st.game?nameOf(st.game):'';
  const games=sg?shNightGames(n,P,nm):(n.games||[]).map(g=>{const w=(g.winners||[]).map(nm).join(' and ');
   const rounds=(g.history||[]).map(r=>{
    const tk=(r.tokens||[]).map(t=>`<li>${icon(t.token,'ti')}${nm(t.by)} played ${esc((T[t.token]||{name:t.token}).name)}${t.target!=null?` on ${nm(t.target)}`:''}</li>`).join('');
-   const rows=(r.rows||[]).map(x=>`<li class="${x.win?'w':''}">${nm(x.i)}<span class="hl">${esc(x.label||'')}</span><span class="ho">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`} · ${plural(x.chips,'chip')} left</span></li>`).join('');
+   const rows=(r.rows||[]).map(x=>`<li class="${x.win?'w':''}">${nm(x.i)}<span class="hl">${esc(hl(x.label))}</span><span class="ho">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`} · ${plural(x.chips,'chip')} left</span></li>`).join('');
    return `<div class="rnd"><h4>Round ${r.round}</h4>${tk?`<ul class="tks">${tk}</ul>`:''}<ul class="hands">${rows}</ul></div>`}).join('');
   const cr=g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:'';
   return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
@@ -330,7 +330,7 @@ function profileV(){
   ${splitV(s)}`:'';
  const move=net.move?`<div class="movebox"><div class="qr" data-qr="${esc(linkUrl('move',net.move.raw))}" aria-label="QR code for your other device"></div>
   <p class="mcode">${esc(net.move.code)}</p><p class="muted small">Scan it with Scan QR Code on the other device, or enter the code under Profile there. It works once, for ${net.move.mins} minutes.</p></div>`:'';
- const useCode=`<div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div>
+ const useCode=`<div class="row"><input class="minput" data-mv="1" value="${esc(net.moveIn)}" maxlength="9" placeholder="8-Letter Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-redeem" style="flex:.6">Use Code</button></div>
   <button class="btn scanbtn" data-a="scan">${icon('scan')}Scan QR Code</button>`;
  const page=first?'edit':net.pfPage||'hub';
  const back=`<div class="row"><button class="btn ghost" data-a="pf-page" data-p="">Back</button></div>`;
@@ -350,13 +350,13 @@ function profileV(){
   <div class="pfmenu">
    ${item('data-a="pf-page" data-p="claim"',icon('scan','pmi'),'Claim a Table Top Game','Add a night you played on someone else’s phone')}
    ${item('data-a="pf-page" data-p="devices"',icon('refresh','pmi'),'Use on Another Device','Device codes and Scan QR Code')}
-   ${item('data-a="so-open"',icon('undo','pmi'),'Sign Out Of This Device','Move to a new device or sign out','dng')}
+   ${item('data-a="so-open"',icon('undo','pmi'),'Sign Out of This Device','Move to a new device or sign out','dng')}
   </div></div>
   <div class="row"><button class="btn ghost" data-a="pf-back">Back</button></div>
   </div>${net.so?signOutV():''}${net.swap?swapV():''}`}
  if(page==='claim')return `<div class="pane scroll page"><header class="who"><span class="nm">Claim a Table Top Game</span></header>
   <div class="sub"><p class="muted">Played as a guest on someone else’s phone? Enter the code from their final screen to add that night to your stats.</p>
-  <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-letter code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>${back}</div>`;
+  <div class="row"><input class="minput" data-cl="1" value="${esc(net.claimIn)}" maxlength="9" placeholder="8-Letter Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="pf-claim" style="flex:.6">Claim</button></div></div>${back}</div>`;
  if(page==='devices')return `<div class="pane scroll page"><header class="who"><span class="nm">Use on Another Device</span></header>
   <div class="sub devs"><p class="muted">Be the same player on another phone, or in Safari and the Home Screen app. Every device stays signed in.</p>
    <div class="part"><h4>Add Another Device</h4><p class="muted small">Get a code here, then scan it or enter it on the other device.</p>${move}
@@ -364,11 +364,11 @@ function profileV(){
    <div class="part"><h4>Got a Code?</h4><p class="muted small">Enter or scan a code from another device to switch this device to that player.</p>${useCode}</div></div>${back}</div>${net.swap?swapV():''}`;
  return `<div class="pane scroll page">
  <header class="who"><span class="nm">${first?'Set Up Your Profile':'Edit Profile'}</span></header>
- <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your name" autocomplete="off" enterkeyhint="done"></label>
+ <label class="field"><span>Name</span><input data-pf="name" value="${esc(d.name)}" maxlength="16" placeholder="Your Name" autocomplete="off" enterkeyhint="done"></label>
  <div class="field"><span>Colour</span><div class="swatches">${COLOURS.map(c=>`<button class="sw ${d.colour===c?'on':''}" style="--oc:${c}" data-a="pf-colour" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
  <div class="field"><span>Badge</span><div class="avnow" style="--oc:${esc(d.colour)}">${avatarIc({name:d.name||'?',avatar:d.avatar},'av')}<small>${d.avatar?`${esc(BADGE_NAME[d.avatar])}. Tap it again to use your initial instead.`:'Your initial. Pick a badge below to use one instead.'}</small></div>
  ${BADGE_GROUPS.map(([g,ids])=>`<div class="avg"><b>${esc(g)}</b><div class="avs">${ids.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(BADGE_NAME[id])}" aria-pressed="${d.avatar===id}">${icon(id)}</button>`).join('')}</div></div>`).join('')}</div>
- <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and buzz when it’s my turn</span></label>
+ <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and Buzz When It’s My Turn</span></label>
  <div class="row"><button class="btn ghost" data-a="${first?'pf-back':'pf-page'}" data-p="">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
   ${useCode}</div>`
@@ -381,7 +381,7 @@ function swapV(){const p=net.profile;
   <p class="muted" style="margin:0">This device is signed in as <b style="color:${esc(p.colour)}">${esc(p.name)}</b>. Using this code signs it in as the player the code is for.</p>
   <p class="warn small" style="margin:0">${esc(p.name)}’s profile and stats are kept, but to be ${esc(p.name)} on this device again you’d need a new code. If this code isn’t meant for you, tap Cancel.</p>
   <div class="row"><button class="btn ghost" data-a="swap-x">Cancel</button><button class="btn primary" data-a="pf-redeem" data-ok="1">Switch Player</button></div></div></div>`}
-/* Sign Out Of This Device: move to a new device (a move code: this device is signed out once it's used),
+/* Sign Out of This Device: move to a new device (a move code: this device is signed out once it's used),
    or sign out now after typing SIGN OUT. The key lives only on devices, so warn before the last one goes. */
 function signOutV(){const so=net.so;
  const warn=`<p class="warn small" style="margin:0">If this is the only device you’re signed in on, signing out means you can’t get back to this profile and its stats yourself. Move to a new device first, add one with Get a Device Code, or ask the organiser for a code.</p>`;
@@ -392,7 +392,7 @@ function signOutV(){const so=net.so;
  if(so.step==='out')return `<div class="ov"><div class="sheet"><h3>Sign Out</h3>${warn}
   <p class="muted small" style="margin:0">Type SIGN OUT to confirm.</p><input class="minput" data-so="1" value="${esc(net.soIn||'')}" maxlength="12" placeholder="SIGN OUT" autocomplete="off" autocapitalize="characters">
   <div class="row"><button class="btn ghost" data-a="so-close">Cancel</button><button class="btn danger" data-a="so-confirm">Sign Out</button></div></div></div>`;
- return `<div class="ov"><div class="sheet"><h3>Sign Out Of This Device</h3>
+ return `<div class="ov"><div class="sheet"><h3>Sign Out of This Device</h3>
   <p class="muted" style="margin:0">Moving to a new phone or browser? Move your profile there instead of just signing out.</p>
   <button class="btn primary" data-a="so-move">Move to a New Device</button>
   <button class="btn danger" data-a="so-out">Sign Out</button>${warn}
@@ -593,7 +593,7 @@ function claimcV(){
  return `<div class="pane center"><div class="stack" style="align-items:center">
  <h2>Claim This Game</h2>
  <p class="muted">Add ${esc(c.name||'this player')}’s results from ${c.from?esc(c.from)+'’s':'a'} Table Top night to your stats.</p>
- <div class="clsum"><div><b>${plural(c.games||0,'game')}</b><span>played</span></div>${c.credits!=null?`<div><b>${fmt(c.credits)}</b><span>credits</span></div>`:''}${d!=null?`<div><b class="${d<0?'neg':''}">${d<0?'−':'+'}${fmt(Math.abs(d))}</b><span>overall</span></div>`:''}</div>
+ <div class="clsum"><div><b>${plural(c.games||0,'Game')}</b><span>Played</span></div>${c.credits!=null?`<div><b>${fmt(c.credits)}</b><span>Credits</span></div>`:''}${d!=null?`<div><b class="${d<0?'neg':''}">${d<0?'−':'+'}${fmt(Math.abs(d))}</b><span>Overall</span></div>`:''}</div>
  ${c.final?'':'<p class="muted">This night hasn’t finished yet. Only what has been played so far is added.</p>'}
  <div class="row" style="width:100%"><button class="btn ghost" data-a="title">Cancel</button><button class="btn primary" data-a="cl-yes">Add to My Stats</button></div></div></div>`;
 }
@@ -609,15 +609,15 @@ function claimSheet(seat){
 /* ---------- in the game ---------- */
 function statusOf(i){
  const g=st.game,q=g.ps[i];
- if(q.sitOut)return 'Sitting out'; if(q.out)return 'Out of chips';
+ if(q.sitOut)return 'Sitting Out'; if(q.out)return 'Out of Chips';
  switch(g.phase){
   case 'pick':return q.ready?'Ready':'Choosing Shift Cards';
   case 'coin':return 'Ready';
   case 'deal':return g.dealer===i?'Dealing':'Waiting';
-  case 'play':return activeOf(g)===i?'Playing now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
+  case 'play':return activeOf(g)===i?'Playing Now':q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Waiting';
   case 'preveal':return q.last==='stand'?'Stood':q.last==='draw'?'Drew':'Done';
-  case 'reveal':if(g.results){const r=g.results.rows.find(x=>x.i===i);return r?(r.win?'Won the round':'Lost the round'):''}
-   return q.hand&&q.hand.locked?'Locked in':q.hand&&q.hand.cards?'Rolling for Impostor':'Choosing hand';
+  case 'reveal':if(g.results){const r=g.results.rows.find(x=>x.i===i);return r?(r.win?'Won the Round':'Lost the Round'):''}
+   return q.hand&&q.hand.locked?'Locked In':q.hand&&q.hand.cards?'Rolling for Impostor':'Choosing Hand';
   default:return '';
  }
 }
@@ -628,7 +628,7 @@ function proxyNeeded(i){const g=st&&st.game,q=g&&g.ps[i];if(!q||q.out)return fal
 function impLine(q,sm){const g=st.game,h=q.hand;if(!h||!h.cards||g.results)return '';
  const side=f=>{const imp=h[f]==='imp',v=h.iv&&h.iv[f];
   return `<div style="--fc:var(--${f})"><span class="fl">${f==='sand'?'Sand':'Blood'}</span>${icon('v-'+h[f])}${imp?(v!=null?`<span class="fv">= ${icon("v-"+v)} ${v}</span>`:'<span class="fv wait">Rolling…</span>'):''}</div>`};
- return `<div class="rvc${sm?' sm':''}">${side('sand')}${side('blood')}${handReady(h,g.fx)?`<div class="rvl">${esc(evalHand(h,g.fx).label)}</div>`:''}</div>`}
+ return `<div class="rvc${sm?' sm':''}">${side('sand')}${side('blood')}${handReady(h,g.fx)?`<div class="rvl">${esc(hl(evalHand(h,g.fx).label))}</div>`:''}</div>`}
 function seatCard(i,big){
  const g=st.game,q=g.ps[i],p=st.players[i],m=memberOf(i),off=isAbsent(i);
  const on=g.phase==='play'&&activeOf(g)===i, me=net.view.me.seat===i;
@@ -639,10 +639,10 @@ function seatCard(i,big){
  /* on the Table Screen, Dealt sits in the dealer's own seat so only they tap it */
  const dealt=big&&net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" style="--oc:${p.colour}">
- <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(you)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
- <div class="scs">${esc(statusOf(i))}${off?' · offline':''}</div>
+ <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
+ <div class="scs">${esc(statusOf(i))}${off?' · Offline':''}</div>
  <div class="scr"><span class="omc"><i></i>${q.chips}</span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
- ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(r.e.label)}</span>`:''}</div>${r?'':impLine(q)}`:''}
+ ${big?`<div class="scx"><span>${fmt(p.credits)} cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(hl(r.e.label))}</span>`:''}</div>${r?'':impLine(q)}`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
  ${canAct?`<button class="btn sm" data-a="as" data-i="${i}">Play for ${name(i)}</button>`:''}
  </div>`;
@@ -661,14 +661,14 @@ function centreOf(g,two){
   case 'pick':centre=`<p class="tbig">Choosing Shift Cards</p><p class="muted">${g.ps.filter(q=>q.ready||q.out).length} of ${g.ps.length} ready.</p>`;break;
   case 'coin':{const r=g.coin,spin=r!=null&&Date.now()-flipAt<1700;
    centre=r==null?`<p class="tbig">Who Starts?</p><button class="btn primary big" data-a="flip">Spin to Start</button>`
-    :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
-  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} is dealing</p><p class="muted">${name(g.lead)} plays first.${two?` ${name(g.dealer)} taps Dealt on their seat.`:''}</p>${helper()&&!two?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
-  case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
+    :`<p class="tbig ${spin?'late':''}" style="color:${col(r)}">${name(r)} Starts</p><button class="btn primary ${spin?'late':''}" data-a="coin-ok">Start Round ${g.round}</button>`;break}
+  case 'deal':centre=`<p class="tbig" style="color:${col(g.dealer)}">${name(g.dealer)} Is Dealing</p><p class="muted">${name(g.lead)} plays first.${two?` ${name(g.dealer)} taps Dealt on their seat.`:''}</p>${helper()&&!two?`<button class="btn primary" data-a="dealt">Dealt</button>`:''}`;break;
+  case 'play':centre=`<p class="tbig" style="color:${col(act)}">${name(act)} to Play</p><p class="muted">Turn ${g.turn} of 3 · Next: ${nx==null?'Reveal':name(nx)}</p>`;break;
   case 'preveal':centre=`<p class="tbig">Time to Reveal</p><button class="btn primary revbtn" data-a="reveal">Reveal</button>`;break;
   case 'reveal':centre=g.results?`<div class="res">${resRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Round'}</button>`
    :`<p class="tbig">Showing Hands</p><p class="muted">${g.order.filter(i=>g.ps[i].hand&&g.ps[i].hand.locked).length} of ${g.order.length} locked in.</p>`;break;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length);
-   centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
+   centre=`<p class="tbig" style="color:${col(w[0])}">${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} the Pot</p><p class="muted">${fmt(share)} credits${w.length>1?' each':''}.</p>${standings()}
    ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canPlay(st,i)).length>=2?'':'disabled'}>New Game</button></div>`:''}${historyV(g)}`;break}
  }
  return centre;
@@ -698,7 +698,7 @@ function tableSeat(i){
  return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" style="--oc:${p.colour}">
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(m||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
-   <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · offline':''}</span></div></div>
+   <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · Offline':''}</span></div></div>
   <div class="tcs"><span class="lb">Chips</span><b><i class="tchip"></i>${q.chips}</b><span class="tpl"><span>Played</span>${q.inv?(q.inv<=4?'<i class="tchip"></i>'.repeat(q.inv):`<i class="tchip"></i><em>×${q.inv}</em>`):'<em class="none">None</em>'}</span></div>
   <div class="tcs"><span class="lb">Credits</span><b>${fmt(p.credits)}</b></div>
  </div>
@@ -735,18 +735,18 @@ function tableTwoV(){
  return sides.map(side).join('<div class="tmidl" aria-hidden="true"></div>');
 }
 function resRows(g){
- return g.results.rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="h">${handIcons(g.ps[r.i].hand)}${esc(r.e.label)}</span><span class="d">${r.win?(r.back?`Takes back ${plural(r.back,'chip')}.`:'Wins the round.'):`Loses ${plural(r.lost+r.pen,'chip')}.`} ${r.out?'Out of chips.':`${plural(r.chips,'chip')} left.`}</span></div>`).join('');
+ return g.results.rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="h">${handIcons(g.ps[r.i].hand)}${esc(hl(r.e.label))}</span><span class="d">${r.win?(r.back?`Takes back ${plural(r.back,'chip')}.`:'Wins the round.'):`Loses ${plural(r.lost+r.pen,'chip')}.`} ${r.out?'Out of chips.':`${plural(r.chips,'chip')} left.`}</span></div>`).join('');
 }
 function proxyPickV(seat){
  const g=st.game,p=g.ps[seat];
- return `<div class="pane center"><div class="stack" style="align-items:center"><h2>${name(seat)} is offline</h2>
+ return `<div class="pane center"><div class="stack" style="align-items:center"><h2>${name(seat)} Is Offline</h2>
  <p class="muted">${p.ready?`${name(seat)}’s Shift Cards are locked in.`:`You can give ${name(seat)} random Shift Cards so the game can start. Nobody sees which ones until they’re played.`}</p>
  ${p.ready?'':`<button class="btn primary big" data-a="proxy-deal" data-i="${seat}">Random Shift Cards for ${name(seat)}</button>`}</div></div>`;
 }
 function onlineMenu(seat){
  const v=net.view,me=v.me,u=ui[seat];
  if(u.give)return `<div class="ov"><div class="sheet menu"><h3>Hand Over Host</h3><p class="muted">The new host starts games, sets the seats and can undo.</p>
-  ${v.members.filter(m=>m.pid!==me.pid).map(m=>`<button class="btn" style="color:${m.colour}" data-a="give" data-pid="${m.pid}">${esc(m.name)}${m.online?'':' (offline)'}</button>`).join('')||'<p class="muted">Nobody else is here yet.</p>'}
+  ${v.members.filter(m=>m.pid!==me.pid).map(m=>`<button class="btn" style="color:${m.colour}" data-a="give" data-pid="${m.pid}">${esc(m.name)}${m.online?'':' (Offline)'}</button>`).join('')||'<p class="muted">Nobody else is here yet.</p>'}
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>

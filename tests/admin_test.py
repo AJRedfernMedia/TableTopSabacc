@@ -91,11 +91,11 @@ async def main():
             get = "fetch('/admin-api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'settings'})}).then(r=>r.json())"
             a0 = await ad.evaluate(get)
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=gameset]"); await ad.wait_for_selector("form[data-f=games]")
-            await ad.fill("input[name=chips]", "6"); await ad.check("input[name=proxyDraw]"); await ad.check("input[name=shiftRaise][value='1']")
+            await ad.fill("input[name=chips]", "6"); await ad.check("input[name=proxyDraw]"); await ad.check("input[name=shiftRaise][value='1']"); await ad.check("input[name=lionRaise][value='1']")
             await ad.click("form[data-f=games] [type=submit]"); await ad.wait_for_timeout(500); a1 = await ad.evaluate(get)
             await ad.screenshot(path=str(SHOTS / "5b-game-settings.png"), full_page=True)
             if a1["announcement"] != a0["announcement"] or a1["online"] != a0["online"]: ERRORS.append("Game Settings changed a site setting")
-            if a1["defaults"] != dict(a0["defaults"], chips=6) or a1["play"] != {"proxyDraw": True, "shiftRaise": True}: ERRORS.append(f"game settings not saved {a1}")
+            if a1["defaults"] != dict(a0["defaults"], chips=6) or a1["play"] != {"proxyDraw": True, "shiftRaise": True, "lionRaise": True}: ERRORS.append(f"game settings not saved {a1}")
             await ad.click("[data-a=menu]"); await ad.click("[data-a=tab][data-t=settings]"); await ad.wait_for_selector("form[data-f=site]")
             if await ad.locator("input[name=offMsg]").is_visible(): ERRORS.append("off message showing while online play is on")
             await ad.click("form[data-f=site] [type=submit]"); await ad.wait_for_timeout(500); a2 = await ad.evaluate(get)

@@ -78,7 +78,7 @@ async def main():
                     for _ in range(2):
                         k = await actor(); await act(pages[k], {"type": "MOVE", "seat": k, "m": "stand"}); await A.wait_for_timeout(1100)
                     k = await actor(); await new()
-                await pages[k].evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(e=>e.click())"); await act(pages[k], {"type": "STAY", "seat": k, "n": 25 if GAME == "spike" else 1}); await TB.wait_for_selector("#motion .coin1", state="attached"); await TB.wait_for_timeout(150); await shots("bet", A, B, TB); await settle(); await A.wait_for_timeout(1000); c = await new(); print(c)
+                await settle(); await new(); await pages[k].evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(e=>e.click())"); await act(pages[k], {"type": "STAY", "seat": k, "n": 25 if GAME == "spike" else 1}); await TB.wait_for_selector("#motion .coin1", state="attached"); await TB.wait_for_timeout(150); await shots("bet", A, B, TB); await settle(); await A.wait_for_timeout(1000); c = await new(); print(c)
                 n = 3 if GAME == "spike" else 1; check(c[k].get("coin1") == n and c[2].get("coin1") == n, "a bet flies to the pot on that player’s phone and from their seat on the Table Screen"); check(not c[1 - k].get("coin1"), "the next player gets Your Turn, with nothing flying over it"); check(c[2].get("comet") == 5, "the turn travels to the next player")
                 k = 1 - k; await act(pages[k], {"type": "FOLD", "seat": k})
             await TB.wait_for_selector(".res,.r3"); await A.wait_for_timeout(450); await shots("result", A, B, TB); await settle(); c = await new(); print(c)

@@ -2234,10 +2234,12 @@ const Motion=(()=>{
  /* ---- tracks ---- */
  const end=x=>{if(x.dead)return;x.dead=true;clearTimeout(x.t);if(x.an)try{x.an.cancel()}catch(e){}if(x.el&&x.off)x.off(x.el);if(x.own)x.own.remove()};
  const sweep=()=>{T=T.filter(x=>!x.dead)};
+ const at=(x,t)=>Math.max(0,Math.min(1,(t-x.t0-x.delay)/x.ms));
  function attach(x){
   if(x.guard&&!x.guard())return end(x);
   const el=x.find();if(el===x.el)return;x.el=el;x.an=null;if(!el)return;
   if(x.on)x.on(el);
+  if(x.tick)x.tick(el,at(x,now()));
   if(x.kf){x.an=el.animate(x.kf,{duration:x.ms,delay:x.delay,easing:x.easing,fill:'both'});x.an.currentTime=now()-x.t0}
  }
  function track(seat,find,kf,ms,o={}){
@@ -2245,7 +2247,7 @@ const Motion=(()=>{
   x.t=setTimeout(()=>{end(x);sweep()},x.delay+x.ms+(o.hold||0)*k);T.push(x);attach(x);
   if(x.tick&&!raf)raf=requestAnimationFrame(frame);return x;
  }
- function frame(){raf=0;let on=false;const t=now();T.forEach(x=>{if(x.dead||!x.tick)return;on=true;if(x.el)x.tick(x.el,Math.max(0,Math.min(1,(t-x.t0-x.delay)/x.ms)))});if(on)raf=requestAnimationFrame(frame)}
+ function frame(){raf=0;let on=false;const t=now();T.forEach(x=>{if(x.dead||!x.tick)return;on=true;if(x.el)x.tick(x.el,at(x,t))});if(on)raf=requestAnimationFrame(frame)}
  const stop=f=>{T.forEach(x=>{if(!f||f(x))end(x)});sweep()};
  const fade=(seat,find,ms=200,delay=0)=>track(seat,find,[{opacity:0},{opacity:1}],ms,{delay,easing:'linear'});
  const bump=(seat,find,s,delay=0)=>track(seat,find,[{scale:1},{scale:s},{scale:1}],260,{delay});

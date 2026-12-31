@@ -6,7 +6,7 @@
 
    One game is one deal: Two cards each, then three rounds.
    settings.rules:
-   full   The printed Galaxy's Edge sheet. Each round is a turn (gain, trade,
+   full   The printed Galaxy's Edge sheet. Each round is a turn (gain, trade [the sheet's Gain, discarding first],
           swap, stand or junk) and the dice. If the dice match, everyone still in
           replaces their whole hand with the same number of cards. The best
           named hand wins. With Betting On there is also a bet before the dice,

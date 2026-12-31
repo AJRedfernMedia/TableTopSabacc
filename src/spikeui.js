@@ -20,7 +20,7 @@ function spikeHead(seat,side){
  const big=['draw','bet','spike'].includes(ph)?`<span class="nwr of3">Round ${g.draw}<small>/${KE.ROUNDS}</small></span>`:ph==='deal'?'Deal':'Reveal';
  return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut||q.fold?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'Card':'Cards'}</span>`);
 }
-const spikeMoved=m=>isBasic()?{gain:'You added a card.',trade:'You swapped a card.',stand:'You stayed.'}[m]:{gain:'You gained a card.',trade:'You traded a card.',swap:'You swapped a card.',stand:'You stood.'}[m];
+const spikeMoved=m=>isBasic()?{gain:'You added a card.',trade:'You swapped a card.',stand:'You stayed.'}[m]:{gain:'You drew a card.',trade:'You discarded a card, then drew one.',swap:'You swapped a card.',stand:'You stood.'}[m];
 function spikeV(seat){
  const g=st.game,q=g.ps[seat],ph=g.phase,act=KE.actor(g),deals=seat===g.dealer,last=g.draw>=KE.ROUNDS,after=last?'Reveal':`Round ${g.draw+1}`;
  if(ph==='coin')return shiftCoinV(seat);
@@ -37,8 +37,9 @@ function spikeV(seat){
    return pane(aimBox(),`<p class="say">${name(act)} Is Choosing</p><p class="muted">${m?`${spikeMoved(m)} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'}</p>${nxt}`)}
   const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
   if(isBasic())return pane(aimBox(),`<p class="say">Add, Swap or Stay?</p><p class="muted">${last?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>${nxt}`,`<div class="row acts rl3">${b('gain','Add','Draw 1')}${b('trade','Swap','Bin 1, Draw 1')}${b('stand','Stay','Keep All','primary')}</div>`);
-  return pane(aimBox(),`<p class="say">Take Your Turn</p><p class="muted">Pick one, then do it with your cards.</p>${nxt}`,
-   `<div class="row acts rl3 five">${b('gain','Gain','Draw 1')}${b('trade','Trade','Bin 1, Draw 1')}${b('swap','Swap','Top Discard')}${b('junk','Junk','Out This Game')}${b('stand','Stand','Keep All','primary')}</div>`);
+  /* both ways to gain show at once, because the choice to discard comes before the draw */
+  return pane(aimBox(),`<p class="say">Choose, Then Move Your Cards</p>${nxt}`,
+   `<fieldset class="gset"><legend>Gain</legend><div class="row acts rl3">${b('gain','Draw 1','Keep All Your Cards')}${b('trade','Discard 1, Then Draw','Same Number of Cards')}</div></fieldset><div class="row acts rl3">${b('swap','Swap','Top Discard')}${b('stand','Stand','Keep All')}${b('junk','Junk','Fold')}</div>`);
  }
  if(ph==='spike'){
   const roll=tumbling(seat),hit=g.spike&&!roll&&KE.matched(g),nxt=nextLine(after),lab='<p class="lab">Spike Dice</p>';
@@ -89,7 +90,7 @@ const play=view==='game'&&st&&isSpike(st),raise=play?st.settings.raise:raiseRule
   gCard(dice,'4. Spike Dice','The dealer rolls both dice after the first and second rounds.'+rx('A Match','Everyone discards their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')),
   gCard(shCard(0),'5. The Reveal','Everyone enters their cards. The total closest to 0 wins the pot.'+rx('A Tie','The most cards wins, then the highest card.')+rx('Still a Tie','Each tied player draws a card. The closest to 0 wins.'))];
  const full=[aim,gCard(shCard(3,'t'),'2. The Deal','Everyone gets two cards, face down. The dealer turns over the top card to start the discard pile. The deal moves to the left each game.'),
-  gCard(shCard(-4,'s'),'3. Your Turn','The player to the dealer’s left goes first. Pick one:'+rx('Gain','Draw a card, so you have one more.')+rx('Trade','Discard a card, then draw a new one.')+rx('Swap','Take the top card of the discard pile and put one of yours in its place.')+rx('Stand','Keep your cards as they are.')+rx('Junk','Discard your hand. You’re out until the next game. The last player left wins at once.')),
+  gCard(shCard(-4,'s'),'3. Your Turn','The player to the dealer’s left goes first. Pick one:'+rx('Gain','Take the top card of the draw pile. Choose one way before you draw:')+rx('Draw 1','Keep all your cards and draw, so you have one more.')+rx('Discard 1, Then Draw','Discard one of your cards first, so you have the same number.')+rx('Swap','Take the top card of the discard pile and put one of yours face up in its place.')+rx('Stand','Keep your cards as they are.')+rx('Junk','Discard your hand. You’re out until the next game. The last player left wins at once.')),
   gCard(dice,'4. Spike Dice','The dealer rolls both dice at the end of every round, including the last.'+rx('A Match','It’s a Sabacc Shift! Everyone discards their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')),
   gCard(shCard(0),'5. The Reveal','Everyone still in enters their cards. Enter one card at a time: Tap its number, then plus or minus. The Datapad names each hand and finds the winner. See Winning Hands for the order.'),
   gCard(chip,'6. Betting On','After everyone’s turn and before the dice, each player picks one:'+rx('Check','Bet nothing, if nobody has bet yet.')+rx('Bet','Put in 25 credits or more, up to half the buy-in. It can’t be more than every player still in can afford.')+rx('Match','Put in the same, and stay in.')+(raise?rx('Raise','Make the bet bigger. Only one raise is allowed each round, and the total can’t go above half the buy-in.'):'')+rx('Junk','Leave the game. What you put in stays in the pot.')),

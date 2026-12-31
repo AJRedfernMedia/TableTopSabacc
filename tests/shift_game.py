@@ -33,9 +33,9 @@ async def main():
                 if x == 0: await tap(i, "sh-card", '[data-v="0"]'); continue
                 g = (await st())["game"]; ts = g["target"]["suit"]; had = [c["s"] for c in g["ps"][i]["cards"] if c["v"] == x]
                 s = next(k for k in ([first] if first else []) + [k for k in "cts" if k != ts] + [ts] if k not in had)
-                await tap(i, "sh-sign", '[data-m="1"]' if x < 0 else '[data-m=""]'); await tap(i, "sh-n", f'[data-n="{abs(x)}"]')
+                await tap(i, "sh-n", f'[data-n="{abs(x)}"]')
                 if x == 3: await shot(f"16-shape-{i}")
-                await tap(i, "sh-card", f'[data-s="{s}"]')
+                await tap(i, "sh-card", f'[data-v="{x}"][data-s="{s}"]')
         async def splash():
             await pg.wait_for_timeout(150)
             while await pg.locator("[data-a=splash-x]").count(): await pg.locator("[data-a=splash-x]").first.click()

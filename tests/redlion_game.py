@@ -38,7 +38,7 @@ async def main():
             for x in v:
                 n = int(x if isinstance(x, int) else x[:-1])
                 if not n: await tap(i, "sh-card", '[data-v="0"]'); continue
-                await tap(i, "sh-sign", '[data-m="1"]' if n < 0 else '[data-m=""]'); await tap(i, "sh-n", f'[data-n="{abs(n)}"]'); await tap(i, "sh-card", f'[data-s="{x[-1]}"]')
+                await tap(i, "sh-n", f'[data-n="{abs(n)}"]'); await tap(i, "sh-card", f'[data-v="{n}"][data-s="{x[-1]}"]')
         async def splash():
             await pg.wait_for_timeout(150)
             while await pg.locator("[data-a=splash-x]").count(): await pg.locator("[data-a=splash-x]").first.click()
@@ -81,7 +81,9 @@ async def main():
             elif how == "cards": ho = [{0: "3", 5: "2", -5: "-2", 10: "5", -10: "-5"}[v] + y, {0: "-1", 5: "2", -5: "-2", 10: "3", -10: "-3"}[v] + z, {0: "-2", 5: "1", -5: "-1", 10: "2", -10: "-2"}[v] + z]; hd = [{0: "3", 5: "3", -5: "-3", 10: "6", -10: "-6"}[v] + z, {0: "-3", 5: "2", -5: "-2", 10: "4", -10: "-4"}[v] + z]
             elif how == "high": ho = [{0: "9", 5: "9", -5: "-9", 10: "9", -10: "-9"}[v] + y, {0: "-9", 5: "-4", -5: "4", 10: "1", -10: "-1"}[v] + z]; hd = [{0: "3", 5: "3", -5: "-3", 10: "6", -10: "-6"}[v] + z, {0: "-3", 5: "2", -5: "-2", 10: "4", -10: "-4"}[v] + z]
             else: ho = ["9" + y, "-9" + y, "8" + z, "-8" + z, "1" + y]; hd = ["9" + z, "-9" + z, "8" + y, "-8" + y, "1" + z]
-            if k == 0: await hand(o, *ho[:2]); await shot("13-reveal-part"); await hand(o, *ho[2:])
+            if k == 0:
+                await hand(o, *ho[:2]); await shot("13-reveal-number"); await tap(o, "sh-n", '[data-n="3"]'); await shot("13-reveal-card"); await tap(o, "sh-nback"); check(await pg.locator(S(o) + "[data-a=sh-n]").count() == 10, "Back returns to the numbers")
+                await tap(o, "sh-un", '[data-i="0"]'); check(len((await st())["game"]["ps"][o]["cards"]) == 1 and await pg.locator(S(o) + "[data-a=lock]").count() == 0, "tapping a card takes it out, and Lock In waits for every card"); await hand(o, ho[0]); await hand(o, *ho[2:])
             else: await hand(o, *ho)
             await hand(d, *hd)
             if k in (0, 4): await shot(f"14-reveal-{k}")

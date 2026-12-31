@@ -47,7 +47,7 @@ function shStatus(i){
   case 'shift':{const n=SE.drawn(q);return n?locked(`Drew ${n}`,`Drawing ${n}`):'Kept All 5'}
   case 'improve':return locked('Locked In','Improving');
   case 'draw':if(!oneDeal(st))return g.tied&&g.tied.includes(i)?'Drawing a Card':'Waiting';
-   return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded, Then Drew',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
+   return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded First',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
   case 'spike':return !g.spike?(deals?'Rolls Spike Dice':'Waiting'):LE.matched(g)?locked('Ready','New Cards'):'Keeping Cards';
   case 'reveal':return locked('Locked In','Entering Cards');
   case 'tie':return g.tied.includes(i)?'Drawing a Card':'Waiting';
@@ -102,14 +102,14 @@ function shCentre(two){
   case 'shift':return aim+big('Sabacc Shift!')+sub(`Discard, then draw the same number of new cards. ${readyLine().replace('locked in','done')}`);
   case 'improve':return aim+big('Improving Hands')+sub(readyLine());
   case 'spike':{const s=g.spike&&!roll?g.spike:roll?[1+rnd(6),1+rnd(6)]:null,hit=g.spike&&!roll&&LE.matched(g);
-   return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Bin Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
+   return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Discard Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
   case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
   case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
   case 'reveal':return aim+big('The Reveal')+sub(readyLine());
   case 'result':return `${spk?'':aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
    return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${g.took?'Both Pots':twoPots()?'the Game Pot':'the Pot'}`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.${twoPots()&&!g.took?` The Sabacc Pot of ${fmt(sabNow())} carries over.`:''}`)+standings()+
-    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canSit(i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+(oneDeal(st)?'':shiftHistoryV(g))}
+    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canSit(i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+(two||oneDeal(st)?'':shiftHistoryV(g))}
  }
  return '';
 }

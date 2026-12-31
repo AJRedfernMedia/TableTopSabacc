@@ -296,7 +296,7 @@ function nightsV(){
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
   ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Card<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
  const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
-  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${n.game&&n.game!=='kessel'?nameOf(n.game)+' · ':''}${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
+  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${nameOf(n.game||'kessel')} · ${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
   <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
   <span class="nr">${won?'<em>Won</em>':n.place?`<em class="pl">${ordinal(n.place)}</em>`:''}${n.net!=null?signed(n.net):''}</span></button>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">Nights History</span></header>
@@ -322,9 +322,9 @@ function nightV(){
   return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
   ${rounds||'<p class="muted small">Round details weren’t kept for this game.</p>'}${cr}</details>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
- <p class="muted">${sg?sg+' · ':''}${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
+ <p class="muted">${sg||nameOf('kessel')} · ${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
  <div class="sub"><h3>Final Standings</h3>${stand}
- <p class="muted small">${sg?setsLine(st)+(st.betting?` · ${raiseName(st)}`:''):`Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each`}</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <p class="muted small">${sg?setsLine(st)+(st.betting?` · ${raiseName(st)}`:''):`${fmt(st.startCredits||0)} starting credits · ${fmt(st.buyIn||0)} buy-in · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each`}</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
  <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }

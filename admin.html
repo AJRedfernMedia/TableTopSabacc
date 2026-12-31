@@ -85,7 +85,7 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #ffffff14;vertical-align:top}
 th{font-size:12.5px;color:var(--mute);font-weight:600}
-tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
+@media(max-width:480px){.fst td{padding:9px 3px;font-size:14px}.fst td:nth-child(2){overflow-wrap:anywhere}}tr.click{cursor:pointer}tr.click:hover td{background:#ffffff08}
 .num{text-align:right;font-family:var(--disp);white-space:nowrap}
 .muted{color:var(--mute)}.small{font-size:13px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7f7b;margin-right:5px;vertical-align:1px}.dot.on{background:var(--good)}
@@ -150,15 +150,15 @@ const kindName=k=>k==='online'?'Online':'Table Top';
 const GAME_NAMES={kessel:'Kessel Sabacc',shift:'Coruscant Shift',redlion:'Red Lion Shift',spike:'Corellian Spike'},gameTag=g=>GAME_NAMES[g||'kessel']||g;
 const sgn=n=>n>0?'+'+n:n<0?'−'+-n:'0',SHAPE={c:['circle','●'],t:['triangle','▲'],s:['square','■']},raiseName=s=>s.raise?'One Raise':s.rules?'Match or Junk':'Match or Fold';
 /* a Coruscant Shift or Red Lion Shift deal: the target, then each player's cards and total */
-const shDeal=(r,lion,nm)=>`<div class="rnd"><h4>${lion?'':`Deal ${r.round}: `}Target ${sgn(r.target.v)}, ${SHAPE[r.target.suit][0]}s</h4>${r.rows.slice().sort((a,b)=>b.win-a.win).map(x=>`<div class="small ${x.win?'w':''}">${nm(x.i)}: ${x.fold?'Folded':x.total==null?'Everyone else folded':`${x.cards.map(c=>c.v?sgn(c.v)+SHAPE[c.s][1]:'0').join('  ')} = <b>${sgn(x.total)}</b>, ${x.off?`off by ${x.off}`:'on target'}`}${x.win?' · Won':''}</div>`).join('')}</div>`;
+const shDeal=(r,lion,nm)=>`<div class="rnd"><h4>${lion?'':`Deal ${r.round}: `}Target ${sgn(r.target.v)}, ${SHAPE[r.target.suit][0].replace(/^./,x=>x.toUpperCase())}s</h4>${r.rows.slice().sort((a,b)=>b.win-a.win).map(x=>`<div class="small ${x.win?'w':''}">${nm(x.i)}: ${x.fold?'Folded':x.total==null?'Everyone else folded':`${x.cards.map(c=>c.v?sgn(c.v)+SHAPE[c.s][1]:'0').join('  ')} = <b>${sgn(x.total)}</b>, ${x.off?`off by ${x.off}`:'on target'}`}${x.win?' · Won':''}</div>`).join('')}</div>`;
 /* a Corellian Spike game: no target, but named hands and perhaps a Sabacc Pot */
 const spDeal=(r,st,nm)=>`<div class="rnd"><h4>${st.rules!=='basic'&&st.betting?`Sabacc Pot ${r.took?`Won: ${fmt(r.took)} cr`:'Carried Over'}`:'Aim for 0'}</h4>${r.rows.slice().sort((a,b)=>b.win-a.win).map(x=>`<div class="small ${x.win?'w':''}">${nm(x.i)}: ${x.fold?'Junked':x.total==null?'Everyone else junked':`${x.cards.map(c=>sgn(c.v)).join('  ')} = <b>${sgn(x.total)}</b>${x.hand?`, ${esc(x.hand)}`:''}`}${x.win?' · Won':''}</div>`).join('')}</div>`;
 /* one night from the Nights History, in full */
 function nightCard(n,back){
  const P=i=>n.players[i]||{name:'?',colour:'#fff'}, nm=i=>`<b style="color:${esc(P(i).colour)}">${esc(P(i).name)}</b>`, st=n.settings||{};
  const order=n.players.map((p,i)=>i).sort((a,b)=>n.players[b].credits-n.players[a].credits);
- const stand=`<table>${order.map(i=>{const p=n.players[i];return `<tr><td class="muted">${ordinal(1+n.players.filter(q=>q.credits>p.credits).length)}</td><td>${nm(i)}${n.winner===i?' <span class="pill live">Won the Night</span>':''}</td><td class="num">${plural(p.wins||0,'game')} won</td><td class="num">${fmt(p.credits)} cr</td><td class="num">${signed(p.net)}</td></tr>`}).join('')}</table>`;
- const games=(n.games||[]).map(g=>`<details class="gcard"><summary><b>Game ${g.no}</b> <span class="muted small">Won by ${(g.winners||[]).map(nm).join(' and ')||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
+ const stand=`<table class="fst">${order.map(i=>{const p=n.players[i];return `<tr><td class="muted">${ordinal(1+n.players.filter(q=>q.credits>p.credits).length)}</td><td>${nm(i)}${n.winner===i?' <span class="pill live">Won the Night</span>':''}</td><td class="num">${plural(p.wins||0,'game')} won</td><td class="num">${fmt(p.credits)} cr</td><td class="num">${signed(p.net)}</td></tr>`}).join('')}</table>`;
+ const games=(n.games||[]).map(g=>`<details class="gcard"><summary><b>Game ${g.no}</b> <span class="muted small">Won by ${(g.winners||[]).map(nm).join(' and ')||'nobody'} · Pot ${fmt(g.pot)} cr${st.game&&st.game!=='shift'?'':` · ${plural(g.rounds,st.game?'deal':'round')}`}</span></summary>
   ${(g.history||[]).map(r=>st.game==='spike'?spDeal(r,st,nm):st.game?shDeal(r,st.game==='redlion',nm):`<div class="rnd"><h4>Round ${r.round}</h4>${(r.tokens||[]).map(t=>`<div class="small">${nm(t.by)} played ${esc(TOKEN_NAMES[t.token]||t.token)}${t.target!=null?` on ${nm(t.target)}`:''}</div>`).join('')}
    <table>${(r.rows||[]).map(x=>`<tr><td>${nm(x.i)}</td><td>${esc(x.label||'')}</td><td class="small ${x.win?'pos':'muted'}">${x.win?`Won${x.back?`, ${plural(x.back,'chip')} back`:''}`:`Lost ${plural(x.lost||0,'chip')}`}</td><td class="num small muted">${plural(x.chips,'chip')} left</td></tr>`).join('')}</table></div>`).join('')||'<p class="muted small">Round details weren’t kept for this game.</p>'}
   ${g.credits?`<p class="muted small">After this game: ${g.credits.map((c,i)=>`${esc(P(i).name)} ${fmt(c)} cr`).join(', ')}</p>`:''}</details>`).join('');
@@ -269,7 +269,7 @@ async function load(tab){
 const unsaved=()=>[...app.querySelectorAll('form:not([data-f=search])')].some(f=>[...f.elements].some(changed));
 async function reload(){
  if(S.stage!=='app'||S.busy)return;touchIdle();
- if(unsaved()&&!await ask({title:'Reload this page?',text:'You have changes here that haven’t been saved. Reloading loses them.',ok:'Reload',danger:true}))return;
+ if(unsaved()&&!await ask({title:'Reload This Page?',text:'You have changes here that haven’t been saved. Reloading loses them.',ok:'Reload',danger:true}))return;
  if(S.busy)return;
  S.menu=false;S.reloading=true;
  if(await load())flash('Up to date.');
@@ -371,7 +371,7 @@ function nightsListV(){const list=S.data.nights;
   ${n.note?`<p class="muted small" style="margin:0">${esc(n.note)}</p>`:''}</div>`).join(''):'';
  return list?(rows||'<p class="muted">No finished nights yet.</p>'):'<p class="muted">Loading…</p>'}
 function gamesV(){const list=S.data.games;
- const g=list?list.map(x=>`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${gameTag(x.game)} · ${esc(x.where)}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated))}</span></div>
+ const g=list?list.map(x=>`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${gameTag(x.game)} · ${esc(x.where.replace('choosing tokens','choosing Shift Cards'))}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated).replace('Just','just'))}</span></div>
   <div class="small">${x.players.map(p=>`<span style="margin-right:14px"><span class="dot ${p.online?'on':''}"></span><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.credits!=null?` <span class="muted">${fmt(p.credits)} cr</span>`:''}${x.status!=='ended'?`${p.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${p.pid}">Make Host</button>`}${x.status==='lobby'?` <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${p.pid}" data-n="${esc(p.name)}">Remove</button>`:''}`:''}</span>`).join('')}
   ${x.tables.map(t=>`<span style="margin-right:14px"><span class="dot ${t.online?'on':''}"></span>${esc(t.name)}${x.status!=='ended'?`${t.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${t.pid}">Make Host</button>`} <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${t.pid}" data-n="${esc(t.name)}">Remove</button>`:''}</span>`).join('')}</div>
   <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span><span style="margin-left:auto;display:flex;gap:6px">${x.canEndNight?`<button class="btn sm" data-a="g-endnight" data-id="${x.id}" data-code="${esc(x.code)}">End Night</button>`:''}${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}">Close Room</button>`:''}</span></div></div>`).join(''):'';
@@ -506,7 +506,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.23';   /* tools/build.py writes the app version here */
+const VERSION='0.4.24';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';

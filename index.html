@@ -151,7 +151,7 @@ button:disabled{cursor:default;opacity:.38}
 .potrow .tot b{font-family:var(--disp);font-weight:800;color:var(--sand);font-size:17px}
 .potrow .tot em{font-style:normal;font-size:11.5px;color:#b7a77f;white-space:nowrap}
 .pc .mb{width:13px;height:16px;color:var(--oc)}.pc .mu{width:17px;height:17px;color:var(--teal);opacity:.55}
-.pc .ck{font-size:12px;color:#b7a77f}
+.pc .ck{font-size:10.5px;color:#b7a77f}
 .spinwrap{display:grid;place-items:center;padding:4px}
 .arrow.spin{animation:arrowspin 1.6s cubic-bezier(.15,.7,.2,1)}
 @keyframes arrowspin{0%{transform:rotate(0);color:var(--mute)}88%{color:var(--mute)}100%{transform:rotate(calc(1440deg + var(--rot)));color:var(--fc)}}
@@ -672,7 +672,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .lbs{font:600 14px Barlow,sans-serif;color:var(--mute);letter-spacing:0;text-transform:none}.potbar{color:var(--mute);gap:16px!important;margin-top:6px!important}.potbar b{color:var(--ink)}
 .sctk .scp,.scr>.scp{align-items:baseline}.dmark{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:4px;background:var(--oc);color:#151208;font:800 10px/1 var(--disp);vertical-align:1px}
 .stats.in>div{background:#ffffff0a}.stats.in.two{grid-template-columns:1fr 1fr}.hbar.how{grid-template-columns:150px 1fr 26px}.tgrow{display:grid;grid-template-columns:36px 1fr 44px 40px;align-items:center;gap:9px}.tgrow .dd{width:36px;border-radius:8px;font-size:15px;box-shadow:none}.tgb{height:12px;border-radius:6px;background:#ffffff14;overflow:hidden}.tgb i{display:block;height:100%;width:var(--w);background:var(--teal)}.tgrow b{font:700 15px var(--disp);text-align:right}.tgrow small{color:var(--mute);text-align:right}
-.nhc{display:flex;gap:3px;justify-content:flex-end}.nhc .shc{width:22px;height:30px;font-size:11.5px;gap:2px}.tcentre .r3,.tbc .r3{width:100%;text-align:left}.tcentre .bigdice .dd,.tbc .bigdice .dd{width:52px}
+.nhc{display:flex;gap:3px;justify-content:flex-end}.nhc .shc{width:22px;height:30px;font-size:11.5px;gap:2px}.tcentre .r3,.tbc .r3{width:100%;text-align:left}.tbc .r3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.tcentre .bigdice .dd,.tbc .bigdice .dd{width:52px}@media(orientation:landscape) and (max-height:820px){.tseats.k1{--s:1.18}.tseats.k2{--s:1.06}}@media(orientation:landscape){.tbc .bigdice .dd{width:44px;font-size:18px}.tside.sh .tcb .sctk .mb{width:1.9em!important;height:2.3em!important}}.gcard[open]{padding-bottom:8px}.tside>.pane .st td{padding-block:3px}.tside>.pane{gap:6px}
 .fan.f2 i:nth-child(1){transform:rotate(-9deg)}.fan.f2 i:nth-child(2){transform:rotate(9deg)}.credit{margin-top:14px;line-height:1.45}.credit a{color:var(--teal)}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 .gshort{gap:5px}.gshort button{flex:1 1 auto;padding:0 6px;font-size:14px;white-space:nowrap;min-width:0}
@@ -795,7 +795,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.23
+   Sabacc Datapad v0.4.24
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -812,7 +812,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.23', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.24', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -2048,8 +2048,8 @@ function finalV(seat){
  return `<div class="pane">${seat>=0&&st.players[seat]?header(seat):'<header class="who"><span class="nm">Night Over</span></header>'}<p class="big-win" style="color:${lead.length>1?'var(--ink)':col(lead[0])}">${msg}</p>
  <p class="muted">Most Galactic Credits at the end of the night takes it.${st.ended?' '+esc(st.ended):''}</p>
  ${standings()}${hist?`<div class="hist">${hist}</div>`:''}
- <button class="btn recapbtn" data-a="recap">Share Night Recap</button>
- ${mode==='online'?'<div class="row"><button class="btn primary" data-a="leave-done">Main Menu</button></div>':`${ttCanClaim(seat)?'<button class="btn" data-a="tt-claim">Claim This Game</button>':''}<div class="row"><button class="btn" data-a="title">Main Menu</button><button class="btn primary" data-a="newnight">New Night</button></div>`}</div>`;
+ ${mode==='online'&&seat<0?'':'<button class="btn recapbtn" data-a="recap">Share Night Recap</button>'}
+ ${mode==='online'?`<div class="row">${seat<0?'<button class="btn" data-a="recap">Share Night Recap</button>':''}<button class="btn primary" data-a="leave-done">Main Menu</button></div>`:`${ttCanClaim(seat)?'<button class="btn" data-a="tt-claim">Claim This Game</button>':''}<div class="row"><button class="btn" data-a="title">Main Menu</button><button class="btn primary" data-a="newnight">New Night</button></div>`}</div>`;
 }
 function overlays(seat){
  const u=ui[seat];
@@ -2485,7 +2485,7 @@ function nightsV(){
   <div><b>${fmt(ins.biggestPotWon)}</b><span>Biggest Pot Won</span></div></div>
   ${fav?`<div class="favtk">${icon(ins.favouriteToken)}<span>Favourite Shift Card<b>${esc(fav.name)}</b><small>played ${plural(ins.favouriteCount,'time')}</small></span></div>`:''}`:'';
  const rows=list.map(n=>{const won=n.winner!=null&&n.winner===n.me;
-  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${n.game&&n.game!=='kessel'?nameOf(n.game)+' · ':''}${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
+  return `<button class="nrow" data-a="nh-night" data-id="${esc(n.id)}"><span class="nd"><b>${esc(dayOf(n.ended))}</b><small>${nameOf(n.game||'kessel')} · ${kindName(n.kind)} · ${plural(n.games,'game')}</small></span>
   <span class="np">${n.players.map(p=>`<i style="--oc:${p.colour}">${esc(p.name)}</i>`).join('')}</span>
   <span class="nr">${won?'<em>Won</em>':n.place?`<em class="pl">${ordinal(n.place)}</em>`:''}${n.net!=null?signed(n.net):''}</span></button>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">Nights History</span></header>
@@ -2511,9 +2511,9 @@ function nightV(){
   return `<details class="gcard"><summary><b>Game ${g.no}</b><span>Won by ${w||'nobody'} · Pot ${fmt(g.pot)} cr · ${plural(g.rounds,'round')}</span></summary>
   ${rounds||'<p class="muted small">Round details weren’t kept for this game.</p>'}${cr}</details>`}).join('');
  return `<div class="pane scroll page"><header class="who"><span class="nm">${esc(dayOf(n.ended_at))}</span></header>
- <p class="muted">${sg?sg+' · ':''}${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
+ <p class="muted">${sg||nameOf('kessel')} · ${kindName(n.kind)}${n.started_at?` · ${timeOf(n.started_at)} to ${timeOf(n.ended_at)}`:''} · ${plural((n.games||[]).length,'game')}</p>
  <div class="sub"><h3>Final Standings</h3>${stand}
- <p class="muted small">${sg?setsLine(st)+(st.betting?` · ${raiseName(st)}`:''):`Starting credits ${fmt(st.startCredits||0)} · Buy-in ${fmt(st.buyIn||0)} · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each`}</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
+ <p class="muted small">${sg?setsLine(st)+(st.betting?` · ${raiseName(st)}`:''):`${fmt(st.startCredits||0)} starting credits · ${fmt(st.buyIn||0)} buy-in · ${plural(st.chips||0,'chip')} · ${plural(st.tokens||0,'Shift Card')} each`}</p>${n.note?`<p class="muted small">${esc(n.note)}</p>`:''}</div>
  <div class="sub"><h3>Games</h3>${games||'<p class="muted">No games were finished this night.</p>'}</div>
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }
@@ -3505,9 +3505,9 @@ function lionV(seat){
  }
  if(ph==='spike'){
   const roll=tumbling(seat),done=g.spike&&!roll,hit=done&&LE.matched(g),nxt=nextLine(`Draw ${g.draw+1}`),lab='<p class="lab">Spike Dice</p>';
-  if(!g.spike)return pane(targetBox(),`${lab}<p class="say">${deals?'Will the Dice Match?':`${name(g.dealer)} Rolls the Dice`}</p><p class="muted">${g.noBet?'No bet this time, because someone has too few credits. ':''}${deals?'If they do':'If they match'}, everyone bins their hand and is dealt the same number of new cards.</p>${nxt}`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
+  if(!g.spike)return pane(targetBox(),`${lab}<p class="say">${deals?'Will the Dice Match?':`${name(g.dealer)} Rolls the Dice`}</p><p class="muted">${g.noBet?'No bet this time, because someone has too few credits. ':''}${deals?'If they do':'If they match'}, everyone discards their hand and is dealt the same number of new cards.</p>${nxt}`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
   const [a,b]=roll?[1+rnd(6),1+rnd(6)]:g.spike;
-  return pane(targetBox(),`${lab}<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}</div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Bin Your Hand!</p><p class="muted">Discard every card and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No Match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}${roll||hit||!deals?nxt:''}`,
+  return pane(targetBox(),`${lab}<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}</div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Discard Your Hand!</p><p class="muted">Discard every card and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No Match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}${roll||hit||!deals?nxt:''}`,
    roll?'':hit?`<button class="btn primary" data-a="rl-go" ${q.ready?'disabled':''}>${q.ready?'Ready':'I’ve Got My New Cards'}</button>`:deals?`<button class="btn primary" data-a="rl-go">Start Draw ${g.draw+1}</button>`:'');
  }
  if(ph==='reveal')return shiftRevealV(seat,wait);
@@ -3546,7 +3546,7 @@ function lionGuide(tab){
   ${gCard(suitDie('t'),'3. The Target','The dealer rolls the gold and silver dice. The target stays the same all game.'+rx('Gold Die','The number to aim for.')+rx('Silver Die','The shape that breaks a tie.'))}
   ${gCard(shCard(-4,'s'),'4. Draw','There are three draws. The player to the dealer’s left goes first and the dealer goes last. On your turn, pick one:'+rxi('gain','Add','Draw a card, so you have one more.')+rxi('trade','Swap','Discard a card, then draw a new one.')+rxi('stand','Stay','Keep your cards as they are.'))}
   ${gCard('<span class="tchip g"></span>','5. Bet or Fold','After the first and second draws, before the Spike dice. The player to the dealer’s left goes first:'+rx('Bet','Put in 25 credits or more, up to half the buy-in. It can’t be more than every player still in can afford.')+rx('Match','Put in the same, and stay in.')+((view==='game'&&st&&isLion(st)?st.settings.raise:raiseRule('redlion'))?rx('Raise','Make the bet bigger. Only one raise is allowed each time, and the total can’t go above half the buy-in.'):'')+rx('Fold','Discard your cards. You’re out until the next game, and what you put in stays in the pot.')+rx('Last One In','If everyone else folds, you win the pot without showing your cards.')+rx('Betting Off','Skip this step. Nobody bets or folds.'))}
-  ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'6. Spike Dice','After the first and second draws, the dealer rolls the two Spike dice.'+rx('A Match','Everyone bins their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')+rx('How Often','A match comes up about once in every six rolls.'))}
+  ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'6. Spike Dice','After the first and second draws, the dealer rolls the two Spike dice.'+rx('A Match','Everyone discards their whole hand and is dealt the same number of new cards.')+rx('No Match','Keep your cards and carry on.')+rx('How Often','A match comes up about once in every six rolls.'))}
   ${gCard(goldDie('0'),'7. The Reveal','After the third draw, everyone still in enters their cards. The closest total wins the pot. Enter one card at a time: Tap its number, then the matching card.')}
   ${gCard(suitDie('s'),'8. A Tie','The Datapad checks these in order:'+rx('First','The most cards with the silver die’s shape. Zeros count as every shape.')+rx('Second','The most cards.')+rx('Third','The higher card, plus or minus. If those match, the next highest, and so on.')+rx('Still a Tie','Each tied player draws a card. The highest wins.'))}</div>${LION_CREDIT}`;
 }
@@ -3725,7 +3725,7 @@ function shStatus(i){
   case 'shift':{const n=SE.drawn(q);return n?locked(`Drew ${n}`,`Drawing ${n}`):'Kept All 5'}
   case 'improve':return locked('Locked In','Improving');
   case 'draw':if(!oneDeal(st))return g.tied&&g.tied.includes(i)?'Drawing a Card':'Waiting';
-   return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded, Then Drew',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
+   return act===i?'Choosing Now':g.order.indexOf(i)<g.pos?({add:'Added a Card',swap:'Swapped a Card',stay:'Stayed',gain:isBasic()?'Added a Card':'Drew a Card',trade:isBasic()?'Swapped a Card':'Discarded First',stand:isBasic()?'Stayed':'Stood'})[q.did[g.draw-1]]||'Done':'Waiting';
   case 'spike':return !g.spike?(deals?'Rolls Spike Dice':'Waiting'):LE.matched(g)?locked('Ready','New Cards'):'Keeping Cards';
   case 'reveal':return locked('Locked In','Entering Cards');
   case 'tie':return g.tied.includes(i)?'Drawing a Card':'Waiting';
@@ -3780,14 +3780,14 @@ function shCentre(two){
   case 'shift':return aim+big('Sabacc Shift!')+sub(`Discard, then draw the same number of new cards. ${readyLine().replace('locked in','done')}`);
   case 'improve':return aim+big('Improving Hands')+sub(readyLine());
   case 'spike':{const s=g.spike&&!roll?g.spike:roll?[1+rnd(6),1+rnd(6)]:null,hit=g.spike&&!roll&&LE.matched(g);
-   return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Bin Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
+   return `<p class="lab">${spk?'Aim for 0':`Target ${sgn(t.v)}, ${Suits(t.suit)}`}</p>${s?`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(s[0])}${spikeDie(s[1])}</div>`:''}`+big(!s?`${dn} Rolls the Spike Dice`:roll?'Rolling…':hit?(spk?'Sabacc Shift!':'Discard Your Hands!'):'No Match',s?'':col(d))+(hit?sub(`${spk?'Discard every hand. ':''}Everyone is dealt the same number of new cards. ${readyLine().replace('locked in','ready')}`):s&&!roll?sub('Everyone keeps their cards.'):'')+btn}
   case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
   case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
   case 'reveal':return aim+big('The Reveal')+sub(readyLine());
   case 'result':return `${spk?'':aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
    return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${g.took?'Both Pots':twoPots()?'the Game Pot':'the Pot'}`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.${twoPots()&&!g.took?` The Sabacc Pot of ${fmt(sabNow())} carries over.`:''}`)+standings()+
-    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canSit(i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+(oneDeal(st)?'':shiftHistoryV(g))}
+    (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canSit(i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+(two||oneDeal(st)?'':shiftHistoryV(g))}
  }
  return '';
 }

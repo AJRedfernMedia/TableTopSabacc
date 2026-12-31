@@ -661,6 +661,10 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
+.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.stg{display:flex;flex-direction:column;align-items:center;gap:5px;margin-left:8px;font-size:14px;color:var(--mute)}.stg .tline{gap:6px}.nwr{white-space:nowrap}
+.spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
+.row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}
+.fan.f2 i:nth-child(1){transform:rotate(-9deg)}.fan.f2 i:nth-child(2){transform:rotate(9deg)}.credit{margin-top:14px;line-height:1.45}.credit a{color:var(--teal)}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 </style>
 </head>
@@ -681,7 +685,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.4
+   Sabacc Datapad v0.4.5
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -698,7 +702,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.4', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.5', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -744,6 +748,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 /*ENGINE*/
 /* Coruscant Shift: src/shift.js, its own rules file */
 /*SHIFT*/
+/*REDLION*/
 const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom,undoesRoll}=SabaccEngine;
 const LAYOUTS={duo:[{seat:1,cls:'top'},{seat:0,cls:'bot'}]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -755,7 +760,7 @@ const draft={names:['',''],settings:{startCredits:1050,buyIn:350,chips:8,tokens:
 const mkUi=()=>({claim:null,fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'play',confirm:null,toast:null,info:null,give:false});
 const TABLE=6, ui=Array.from({length:7},mkUi);   /* one per seat, plus one for the Table Screen */
 const toastTimers=[];let splashTimer=0;
-function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&o.variant==='shift'))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
+function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&['shift','redlion'].includes(o.variant)))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
 st=loadLocal();
 if(st){draft.names=st.players.map(p=>p.name)}
 function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}saveTT()}
@@ -780,11 +785,11 @@ function dispatch(a){
  if(mode==='online'){
   if(INSTANT.has(a.type)&&st){let n=st;try{n=reduce(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
   sendAct(a);return true}
- const sh=a.variant==='shift'||(a.type!=='START'&&isShift(st)),prev=st,ra=sh?SE.withRandom(st,a,rnd):withRandom(st,a),n=(sh?SE.reduce:reduce)(st,ra); if(n===st)return false;
+ const sh=ENGINES[a.type==='START'?a.variant:st&&st.variant],prev=st,ra=sh?sh.withRandom(st,a,rnd):withRandom(st,a),n=(sh?sh.reduce:reduce)(st,ra); if(n===st)return false;
  past.push(st); if(past.length>60)past.shift();
  st=n; if(!sh)ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
 }
-const rolled=()=>(isShift(st)?SE.undoesRoll:undoesRoll)(past[past.length-1],st);
+const rolled=()=>(isShift(st)?ENGINES[st.variant].undoesRoll:undoesRoll)(past[past.length-1],st);
 function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(rolled()){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); if(!isShift(st))ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
 const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0&&!rolled();
 const TOAST_MS=3000,FX_MS=5000,fxTimers=[];
@@ -849,10 +854,10 @@ const GUIDE_TABS=[['play','How to Play'],['tokens','Shift Cards'],['cards','Card
 const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
 const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
 function guideV(tab,n){
- const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(isShift(st)?'shift':'kessel'):draft.variant;
+ const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(st.variant||'kessel'):draft.variant;
  const pick=view==='guide'?`<div class="tabs ggame">${GAMES.map(g=>`<button class="${gm===g.id?'on':''}" data-a="gg" data-g="${g.id}">${g.name}</button>`).join('')}</div>`:'';
- if(gm==='shift'){const t=SHIFT_TABS.some(x=>x[0]===tab)?tab:'play';
-  return pick+`<div class="tabs gtabs">${SHIFT_TABS.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+shiftGuide(t)}
+ if(gm!=='kessel'){const t=SHIFT_TABS.some(x=>x[0]===tab)?tab:'play';
+  return pick+`<div class="tabs gtabs">${SHIFT_TABS.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+(gm==='redlion'?lionGuide:shiftGuide)(t)}
  tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'play';
  const tabs=`<div class="tabs gtabs">${GUIDE_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  let body;
@@ -941,7 +946,7 @@ function titleV(){
  </div></div>`;
 }
 function namesV(seat){
- const shift=draft.variant==='shift',ol=ONLINE_OK&&!shift, S=tt.set, s1=S.seats[1], k=S.link;
+ const shift=draft.variant!=='kessel',ol=ONLINE_OK&&!shift, S=tt.set, s1=S.seats[1], k=S.link;
  if(seat===1){   /* Player 2's half: shows their link code to scan, or who they are once set */
   let body;
   if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
@@ -963,7 +968,7 @@ function namesV(seat){
   ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
  return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2<i class="pside">(Top)</i></span>${p2}</div>
- ${shift?shiftSummary():settingsV(s,'step')}
+ ${draft.variant==='redlion'?lionSummary():shift?shiftSummary():settingsV(s,'step')}
  <div class="row"><button class="btn ghost" data-a="${shift?'sh-back':'play'}">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){
@@ -1093,7 +1098,7 @@ function overV(seat){
  const side=obTop(w.length>1?'Winners':'Winner',w.map(name).join(' & '),col(w[0]),`Takes ${fmt(share)} cr`);
  return `<div class="pane">${stageHeader(seat,`Game ${g.no}`,'Game Over',side)}
  <p class="big-win" style="color:${col(w[0])}">${iWon?(w.length>1?'You share the pot!':'You win the pot!'):`${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot`}</p>
- <p class="muted">Game ${g.no} took ${plural(g.round,isShift(st)?'deal':'round')}. ${w.length>1?'Each winner':'The winner'} collects ${fmt(share)} credits.</p>
+ <p class="muted">${isLion(st)?'':`Game ${g.no} took ${plural(g.round,isShift(st)?'deal':'round')}. `}${w.length>1?'Each winner':'The winner'} collects ${fmt(share)} credits.</p>
  ${standings()}
  ${!can?'<p class="warn">Not enough players can cover the next buy-in, so the night is over.</p>':short.length?`<p class="warn">${short.map(name).join(' and ')} can’t cover the buy-in and ${short.length>1?'sit':'sits'} out the next game.</p>`:''}
  ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${can?'':'disabled'}>New Game <small>${fmt(st.settings.buyIn)} cr</small></button></div>`:'<p class="muted">The host starts the next game or ends the night.</p>'}
@@ -1108,7 +1113,7 @@ function standings(){
 function finalV(seat){
  const top=Math.max(...st.players.map(p=>p.credits)),lead=st.players.map((p,i)=>i).filter(i=>st.players[i].credits===top);
  const msg=lead.length>1?'It’s a draw on credits':seat>=0&&lead[0]===seat?'You win the night!':`${name(lead[0])} wins the night`;
- const hist=st.night.games.map(x=>`<span>Game ${x.no}: ${x.winners.map(name).join(' & ')} won ${fmt(x.pot)} cr in ${plural(x.rounds,isShift(st)?'deal':'round')}</span>`).join('');
+ const hist=st.night.games.map(x=>`<span>Game ${x.no}: ${x.winners.map(name).join(' & ')} won ${fmt(x.pot)} cr${isLion(st)?'':` in ${plural(x.rounds,isShift(st)?'deal':'round')}`}</span>`).join('');
  return `<div class="pane">${seat>=0&&st.players[seat]?header(seat):'<header class="who"><span class="nm">Night over</span></header>'}<p class="big-win" style="color:${lead.length>1?'var(--ink)':col(lead[0])}">${msg}</p>
  <p class="muted">Most Galactic Credits at the end of the night takes it.${st.ended?' '+esc(st.ended):''}</p>
  ${standings()}${hist?`<div class="hist">${hist}</div>`:''}
@@ -1123,7 +1128,7 @@ function overlays(seat){
  if(u.menu&&mode==='online')return onlineMenu(seat);
  if(u.menu){const inGame=view==='game'&&st;
   return `<div class="ov"><div class="sheet menu"><h3>Menu</h3>
-  <button class="btn" data-a="rules">${(inGame?isShift(st):draft.variant==='shift')?'Game Guide':'Game Guide &amp; Shift Cards'}</button>
+  <button class="btn" data-a="rules">${(inGame?isShift(st):draft.variant!=='kessel')?'Game Guide':'Game Guide &amp; Shift Cards'}</button>
   <button class="btn" data-a="undo" ${canUndo()?'':'disabled'}>Undo Last Action</button>
   ${inGame&&st.screen!=='final'?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
   ${inGame?'<button class="btn ghost" data-a="title">Main Menu</button>':''}
@@ -1174,7 +1179,7 @@ function seatHTML(seat){
  if(view==='names')return namesV(seat)+(seat===0?tools(seat):'')+overlays(seat);
  let h;
  if(st.screen==='final')h=finalV(seat);
- else if(isShift(st))h=shiftV(seat);
+ else if(isShift(st))h=isLion(st)?lionV(seat):shiftV(seat);
  else if(mode==='online'&&net.view.me.seat!==seat&&st.game.phase==='pick')h=proxyPickV(seat);
  else{const p=st.game.phase;h=p==='pick'?pickV(seat):p==='coin'?coinV(seat):p==='play'||p==='deal'?playV(seat)+(p==='deal'?dealV(seat):''):p==='preveal'?prevealV(seat):p==='reveal'?revealV(seat):overV(seat)}
  const sp=st.screen==='game'&&st.game.phase==='reveal'&&st.game.results&&ui[seat].splash?splashV(seat):isShift(st)&&st.game&&st.game.phase==='result'&&ui[seat].splash?shiftSplashV(seat):'';
@@ -1239,7 +1244,7 @@ function render(){
  layout=duo?'duo':(view==='game'&&mode==='online'&&(net.view.me.role==='table'||net.view.me.seat<0||net.tab==='table')&&net.as==null)?'table':'solo';
  app.className=layout==='duo'?'':layout+(layout==='table'&&net.view&&net.view.me.role==='table'?' wide two':'');
  if(duo){
-  const live=view==='game'&&st&&st.screen==='game'&&st.game?(isShift(st)?SE.actor(st.game)??-1:st.game.phase==='play'?activeOf(st.game):-1):-1;
+  const live=view==='game'&&st&&st.screen==='game'&&st.game?(isShift(st)?actorOf():st.game.phase==='play'?activeOf(st.game):-1):-1;
   const sec=L=>{const c=st&&view!=='names'?col(L.seat):setupColour(L.seat);
    return `<section class="half ${L.cls} ${live===L.seat?'live':''}" data-seat="${L.seat}" style="--pc:${c}">${seatHTML(L.seat)}</section>`};
   const [top,bot]=LAYOUTS.duo;
@@ -1253,6 +1258,7 @@ function render(){
 /*ONLINE*/
 
 /*SHIFTUI*/
+/*REDLIONUI*/
 
 /* ---------- Night Recap: a picture of the night to share ----------
    Drawn on a canvas (1080 x 1350, the shape social apps show in full), then shared through the
@@ -1271,7 +1277,7 @@ function recapData(s){
   (g.history||[]).forEach(r=>(r.rows||[]).forEach(x=>{if(/Sabacc/.test(x.label||''))sabaccs++;
    if(shift){if(x.off===0)sabaccs++;return}
    if(x.win){const k=handScore(x.label);if(!best||k<best.k)best={k,label:x.label,i:x.i,sand:x.sand,blood:x.blood}}}))});
- return {game:gameName(s),shift,date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+ return {game:gameName(s),shift,lion:isLion(s),matches:games.reduce((a,x)=>a+(x.matches||0),0),date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
   players:order.map(i=>({name:s.players[i].name,colour:s.players[i].colour,credits:s.players[i].credits,net:s.players[i].credits-start})),
   lead:lead.map(i=>s.players[i]),games:games.length,rounds,sabaccs,pot,best:best&&best.k<10?Object.assign(best,{name:s.players[best.i].name,colour:s.players[best.i].colour}):null,
   potName:pot?pot.who.map(i=>s.players[i].name).join(' & '):''};
@@ -1304,7 +1310,7 @@ async function drawRecap(d){
   x.textAlign='right';x.font=`600 30px ${B}`;x.fillStyle=p.net<0?'#e0525a':'#9ad77e';x.fillText((p.net<0?'−':'+')+Math.abs(p.net).toLocaleString('en-GB'),W-120,mid);
   x.fillStyle='#eef6f2';x.font=`700 34px ${D}`;x.fillText(p.credits.toLocaleString('en-GB')+' cr',W-270,mid)});
  /* the numbers */
- const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],[d.rounds,(d.shift?'Deal':'Round')+(d.rounds===1?'':'s')],[d.sabaccs,d.shift?'On Target':d.sabaccs===1?'Sabacc':'Sabaccs']];
+ const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],d.lion?[d.matches,d.matches===1?'Dice Match':'Dice Matches']:[d.rounds,(d.shift?'Deal':'Round')+(d.rounds===1?'':'s')],[d.sabaccs,d.shift?'On Target':d.sabaccs===1?'Sabacc':'Sabaccs']];
  tiles.forEach(([v,l],k)=>{const tw=(W-180-40)/3,tx=90+k*(tw+20);x.fillStyle='#00000055';rr(tx,ty,tw,130,18);x.fill();
   x.textAlign='center';x.fillStyle='#38cbbb';x.font=`800 56px ${D}`;x.fillText(String(v),tx+tw/2,ty+68);x.fillStyle='#9cb9b2';x.font=`500 28px ${B}`;x.fillText(l,tx+tw/2,ty+108)});
  let ly=ty+180;x.textAlign='center';x.font=`500 32px ${B}`;
@@ -1349,7 +1355,7 @@ function handle(el,seat){
  case 'step':draft.touched=true;stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
-  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant==='shift'?{type:'START',variant:'shift',players,settings:clone(draft.shift)}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:clone(draft[draft.variant])}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a new night?','This replaces the night that is saved on this phone.','Start new night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -1384,7 +1390,7 @@ function handle(el,seat){
  case 'next':dispatch({type:'NEXT'});return;
  case 'newgame':dispatch({type:'NEW_GAME'});return;
  case 'endnight':ask(seat,'End the night?','The player with the most Galactic Credits wins. A game in progress is cancelled and its buy-ins are returned.','End night',()=>{view='game';dispatch({type:'END_NIGHT'})});break;
- case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=isShift(st)?'shift':'kessel';draft[isShift(st)?'shift':'settings']=clone(st.settings);ttNewNight();view='names';break;
+ case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);ttNewNight();view='names';break;
  case 'reset':ask(seat,'Clear the saved night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];tt.night={gid:null,as:null,from:null,log:[],dirty:false};save();view='title'});break;
  case 'menu':u.menu=!u.menu;break;
  case 'rules':u.menu=false;u.rules=true;u.tab='play';break;

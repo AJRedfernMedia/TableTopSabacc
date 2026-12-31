@@ -39,8 +39,11 @@ def main():
     for mark, text in (("/*ICONS*/", "\n".join(symbols)),
                        ("/*ENGINE*/", (SRC / "engine.js").read_text()),
                        ("/*SHIFT*/", (SRC / "shift.js").read_text()),
+                       ("/*REDLION*/", (SRC / "redlion.js").read_text()),
                        ("/*ONLINE*/", (SRC / "online.js").read_text()),
-                       ("/*SHIFTUI*/", (SRC / "shiftui.js").read_text())):
+                       ("/*SHIFTUI*/", (SRC / "shiftui.js").read_text()),
+                       ("/*REDLIONUI*/", (SRC / "redlionui.js").read_text()),
+                       ("/*LIONART*/", (SRC / "art" / "red-lion-tile.svg").read_text())):
         assert page.count(mark) == 1, mark
         page = page.replace(mark, text)
     (ROOT / "index.html").write_text(page)

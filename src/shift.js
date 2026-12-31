@@ -142,7 +142,7 @@ function upgrade(s){
  const g=s.game;if(g&&(g.phase==='suits'||(g.phase==='reveal'&&g.ps.some(q=>q.cards&&q.cards.some(c=>typeof c==='number'))))){
   g.phase='reveal';g.tied=null;g.ps.forEach(q=>{q.cards=[];q.suits=null;q.ready=false})}
  return s}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
+const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

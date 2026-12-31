@@ -1,8 +1,8 @@
 # Sabacc Datapad
 
-A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and on Table Top also **Coruscant Shift**.
+A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and on Table Top also **Coruscant Shift** and **Red Lion Shift**.
 
-**Current version:** v0.4.4. Two ways to play:
+**Current version:** v0.4.5. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -26,6 +26,7 @@ A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You p
 - **Coruscant Shift** is one game with a Betting setting. **On** (default) plays the Halcyon rules: 10 chips, 1 to play each deal, and bet or fold after Select and after Improve. **Off** plays the printed rules: no chips, and stay in or fold after Select and after the Shift.
 - House choices: the dealer rolls; the first player bets 1 to 3 chips and the rest match or fold (never more than the poorest player still in can cover); Deals Each is 2; the final selection needs at least one card; ties go to the silver die's shape, then a card draw.
 - Cards are entered with their number and shape (v0.4.1), so the Datapad counts the shapes for a tie.
+- **Red Lion Shift** (v0.4.5) is the owner's pub version and always its own game: two cards each, the target dice, then three draws (add, swap or stay). The dealer rolls two Spike dice after the first and second draws; if they match, every hand is binned and the same number of cards is dealt again. The target never changes, there is no betting or folding, and the closest total takes the pot. Ties: most cards of the target shape, then most cards, then the highest card (plus or minus alike), then a card draw. Rules in `src/redlion.js`, screens in `src/redlionui.js` (saved with `variant:'redlion'`). Its tile art, `src/art/red-lion-tile.svg`, is adapted from "Lion Rampant" by Sodacan (Wikimedia Commons, CC BY-SA 3.0), so the credit in its Guide must stay.
 - The rules are in `src/shift.js` and the screens in `src/shiftui.js`, apart from Kessel's `src/engine.js`. Saved nights carry `v:3` and `variant:'shift'`, so older pages leave them alone. These nights are never sent to the server and don't count towards profile stats yet.
 
 ## Home Screen app (v0.2.21)

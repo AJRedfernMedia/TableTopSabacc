@@ -661,6 +661,10 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .mid .pots .mc.pl{padding:4px 8px;justify-content:space-between}.pots .bt{font-size:10.5px;color:#b7a77f;text-align:right;line-height:1.15;flex:none}.pots .bt b{display:block;font:800 13px var(--disp);color:var(--ink)}.pots .mc.pl>b{color:var(--oc);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc.sp{border-color:var(--teal)!important}.mc.sp b{color:var(--teal)!important}
 .fan{display:flex}.fan i{width:22px;height:32px;border-radius:5px;border:1.5px solid var(--tc);background:#0f363a;margin:0 -4px}.fan i:nth-child(1){transform:rotate(-14deg)}.fan i:nth-child(2){transform:rotate(-7deg)}.fan i:nth-child(4){transform:rotate(7deg)}.fan i:nth-child(5){transform:rotate(14deg)}
 .sh2.rhp{grid-template-columns:auto minmax(0,1fr) auto}.guide .gic{grid-row:span 2;align-self:start;display:flex;gap:2px;color:#17130c}.guide .gic .shc{width:19px;height:28px;font-size:10.5px;gap:2px}.guide .gic .shc svg{color:inherit;width:8px;height:8px;grid-row:auto;align-self:center}.guide .gic .shc:only-child{width:30px;height:40px;font-size:15px}.guide .gic .shc:only-child svg{width:12px;height:12px}.guide .gic .dd{color:#17130c;font-size:15px}.guide .gic .dd svg{width:55%;height:55%;grid-row:auto;align-self:center}.row .btn.hiw{white-space:normal;font-size:17px;line-height:1.1;overflow-wrap:anywhere}.guide .gic .shc{color:var(--cc)}.r3 .badge{margin-left:8px}.pots .mc.pot{gap:3px;padding:4px}
+.spk{display:flex;align-items:center;justify-content:center;gap:12px}.spk .die{border-color:#38cbbb55}.spk.hit .die{border-color:var(--teal);box-shadow:0 0 0 4px #38cbbb55}.spk.rolling .die{animation:shake .18s linear infinite}.stg{display:flex;flex-direction:column;align-items:center;gap:5px;margin-left:8px;font-size:14px;color:var(--mute)}.stg .tline{gap:6px}.nwr{white-space:nowrap}
+.spk.g{gap:2px;margin-left:-1px}.guide .spk.g .die{width:20px;height:20px;padding:1px;border-width:1px;border-radius:6px}.spk.g .die svg{width:100%;height:100%;grid-row:auto;color:#17130c}
+.row.acts.rl3 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px}.row.acts.rl3 .btn small{font-size:12.5px;margin:0}
+.fan.f2 i:nth-child(1){transform:rotate(-9deg)}.fan.f2 i:nth-child(2){transform:rotate(9deg)}.credit{margin-top:14px;line-height:1.45}.credit a{color:var(--teal)}
 .ggame button{color:var(--ink);min-height:44px}.ggame button.on{color:#151208}
 </style>
 </head>
@@ -780,7 +784,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.4
+   Sabacc Datapad v0.4.5
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -797,7 +801,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.4', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.5', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1308,9 +1312,124 @@ function upgrade(s){
  const g=s.game;if(g&&(g.phase==='suits'||(g.phase==='reveal'&&g.ps.some(q=>q.cards&&q.cards.some(c=>typeof c==='number'))))){
   g.phase='reveal';g.tied=null;g.ps.forEach(q=>{q.cards=[];q.suits=null;q.ready=false})}
  return s}
-const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
+const api={VERSION,HAND,MAX_BET,GOLD,SUITS,SUIT_NAME,live,actor,drawn,held,betCap,total,canAdd,ofSuit,upgrade,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1050,buyIn:350,betting:true,chips:10,deals:2,colours:'gold'}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.ShiftEngine=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+/* ============================================================
+   Sabacc Datapad: the Red Lion Shift rules (v0.4.5, Table Top).
+   AJ's pub version of Coruscant Shift, always its own game. Kept apart
+   from engine.js and shift.js; it borrows only shift.js's card helpers.
+   reduce(state, action) is pure, and random values (who deals first,
+   the Shift dice, the Spike dice) arrive inside the action.
+
+   One game is one deal: Two cards each, the target roll, then three
+   draws (add, swap or stay). The dealer rolls the two Spike dice after
+   the first and second draws. If they match, every hand is binned and
+   the same number of cards is dealt again. The target never changes.
+   There are no chips and no folding: The winner takes the buy-ins.
+   ============================================================ */
+(function(root){
+"use strict";
+const S=typeof module!=='undefined'&&module.exports?require('./shift.js'):root.ShiftEngine;
+const VERSION='0.1.0', DEAL=2, DRAWS=3, MOVES=['add','swap','stay'];
+const {GOLD,SUITS,total,canAdd,ofSuit}=S;
+const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+const isN=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+const canPlay=(s,i)=>s.players[i].credits>=s.settings.buyIn&&!s.players[i].left;
+const live=g=>g.order;
+const actor=g=>g.phase==='draw'?g.order[g.pos]:null;
+/* a hand's card numbers, biggest first, plus or minus alike: the last tie-break compares these in turn */
+const values=cards=>cards.map(c=>Math.abs(c.v)).sort((a,b)=>b-a);
+const higher=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
+const dealerFrom=(s,from,inn)=>{const n=inn.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(inn[i])return i}return from};
+function newGame(s,last){
+ const st=s.settings,inn=s.players.map((p,i)=>canPlay(s,i)),n=inn.filter(Boolean).length;
+ s.players.forEach((p,i)=>{if(inn[i])p.credits-=st.buyIn});
+ /* q.keep is the number of cards in the hand (the same name as shift.js, so both games share the card entry screen) */
+ s.game={no:s.night.games.length+1,n,pot:st.buyIn*n,coin:null,dealer:null,round:1,phase:'coin',order:[],pos:0,draw:0,
+  target:null,spike:null,rolls:[],tied:null,events:[],results:null,winners:null,over:false,history:[],
+  ps:s.players.map((p,i)=>({out:!inn[i],sitOut:!inn[i],keep:0,did:[],ready:false,cards:[],suits:null}))};
+ if(last!=null)deal(s,dealerFrom(s,last,inn));   /* the deal moves to the left each game; only the first is spun for */
+}
+function deal(s,d){
+ const g=s.game,n=g.ps.length;g.dealer=d;g.phase='deal';g.order=[];
+ for(let k=1;k<=n;k++){const i=(d+k)%n;if(!g.ps[i].out)g.order.push(i)}
+ g.order.forEach(i=>g.ps[i].keep=DEAL);
+}
+function startDraw(g){g.phase='draw';g.draw++;g.pos=0;g.spike=null;g.order.forEach(i=>g.ps[i].ready=false)}
+const matched=g=>!!g.spike&&g.spike[0]===g.spike[1];
+const allReady=g=>g.order.every(i=>g.ps[i].ready);
+function score(s){
+ const g=s.game,off=i=>Math.abs(total(g.ps[i])-g.target.v),pick=(l,f)=>{const m=Math.max(...l.map(f));return l.filter(i=>f(i)===m)};
+ let l=pick(g.order,i=>-off(i));if(l.length===1)return award(s,l[0],'close');
+ l.forEach(i=>g.ps[i].suits=ofSuit(g.ps[i].cards,g.target.suit));
+ l=pick(l,i=>g.ps[i].suits);if(l.length===1)return award(s,l[0],'suits');
+ l=pick(l,i=>g.ps[i].keep);if(l.length===1)return award(s,l[0],'cards');
+ const v=i=>values(g.ps[i].cards),top=l.reduce((a,i)=>higher(v(i),v(a))>0?i:a);l=l.filter(i=>!higher(v(i),v(top)));
+ if(l.length===1)return award(s,l[0],'high');
+ g.phase='tie';g.tied=l;
+}
+/* how: 'close' (nearest the target), 'suits' (most of the target shape), 'cards' (most cards), 'high' (higher cards), 'draw' (the card draw) */
+function award(s,w,how){
+ const g=s.game;
+ const rows=g.order.map(i=>{const q=g.ps[i],t=total(q);return {i,win:i===w,cards:clone(q.cards),n:q.keep,total:t,off:Math.abs(t-g.target.v),suits:q.suits,did:q.did.slice()}});
+ g.results={rows,how};g.phase='result';g.winners=[w];g.over=true;
+ s.players[w].credits+=g.pot;s.players[w].wins++;g.order.forEach(i=>s.players[i].played=(s.players[i].played||0)+1);
+ g.history.push({round:1,dealer:g.dealer,target:clone(g.target),how,rolls:clone(g.rolls),rows:clone(rows)});
+ s.night.games.push({no:g.no,winners:[w],pot:g.pot,rounds:1,matches:g.rolls.filter(r=>r[0]===r[1]).length,history:clone(g.history),credits:s.players.map(p=>p.credits),sat:g.ps.map(q=>!!q.sitOut)});
+}
+function reduce(s0,a){
+ const s=clone(s0),g=s&&s.game;
+ if(a.type==='START'){
+  const n={v:3,variant:'redlion',version:VERSION,mode:'duo',screen:'game',settings:clone(a.settings),
+   players:a.players.map(p=>({name:p.name,pid:null,credits:a.settings.startCredits,colour:p.colour,avatar:p.avatar||null,wins:0,played:0})),night:{games:[]},game:null,ended:null};
+  newGame(n);return n}
+ if(!s)return s0;
+ if(a.type==='END_NIGHT'){
+  if(s.screen==='final')return s0;let note=null;
+  if(g&&!g.over){s.players.forEach((p,i)=>{if(!g.ps[i].sitOut)p.credits+=s.settings.buyIn});note=`Game ${g.no} was stopped early, so its buy-ins were returned.`}
+  s.game=null;s.screen='final';s.ended=note;return s}
+ if(!g)return s0;
+ const q=g.ps[a.seat],mine=!!q&&g.order.includes(a.seat),ph=g.phase;
+ switch(a.type){
+ case 'FLIP':if(ph!=='coin'||g.coin!=null||!g.ps[a.result]||g.ps[a.result].out)return s0;g.coin=a.result;return s;
+ case 'COIN_OK':if(ph!=='coin'||g.coin==null)return s0;deal(s,g.coin);return s;
+ case 'DEALT':if(ph!=='deal')return s0;g.phase='roll';return s;
+ case 'DICE':if(ph!=='roll'||!GOLD.includes(a.v)||!SUITS.includes(a.suit))return s0;g.target={v:a.v,suit:a.suit};g.phase='aim';return s;
+ case 'AIMED':if(ph!=='aim'||!mine||q.ready)return s0;q.ready=true;if(allReady(g))startDraw(g);return s;   /* everyone has seen the target */
+ case 'MOVE':
+  if(actor(g)!==a.seat||!MOVES.includes(a.m))return s0;
+  q.did.push(a.m);if(a.m==='add')q.keep++;
+  if(++g.pos>=g.order.length){g.pos=0;g.order.forEach(i=>g.ps[i].ready=false);g.phase=g.draw<DRAWS?'spike':'reveal'}
+  return s;
+ case 'SPIKE':if(ph!=='spike'||g.spike||!isN(a.a,1,6)||!isN(a.b,1,6))return s0;g.spike=[a.a,a.b];g.rolls.push([a.a,a.b]);return s;
+ /* no match: one tap moves on. A match: everyone taps once they have their new cards */
+ case 'GO':if(ph!=='spike'||!g.spike||!mine||q.ready)return s0;q.ready=true;if(!matched(g)||allReady(g))startDraw(g);return s;
+ case 'CHANGE':if(ph!=='reveal'||!mine||!q.ready)return s0;q.ready=false;return s;
+ case 'CARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.v,-10,10)||q.cards.length>=q.keep||!canAdd(q,a.v,a.s))return s0;
+  q.cards.push(a.v===0?{v:0,s:null}:{v:a.v,s:a.s});return s;
+ case 'UNCARD':if(ph!=='reveal'||!mine||q.ready||!isN(a.i,0,q.cards.length-1))return s0;q.cards.splice(a.i,1);return s;
+ case 'LOCK':if(ph!=='reveal'||!mine||q.ready||q.cards.length!==q.keep)return s0;q.ready=true;if(allReady(g))score(s);return s;
+ case 'HIGH':if(ph!=='tie'||!g.tied.includes(a.seat))return s0;award(s,a.seat,'draw');return s;
+ case 'NEXT':if(ph!=='result')return s0;g.phase='over';return s;
+ case 'NEW_GAME':if(ph!=='over'||s.players.filter((p,i)=>canPlay(s,i)).length<2)return s0;newGame(s,g.dealer);return s;
+ }
+ return s0;
+}
+function withRandom(s,a,rnd){
+ const g=s&&s.game,b=Object.assign({},a);
+ if(a.type==='FLIP'&&g){const l=g.ps.map((p,i)=>i).filter(i=>!g.ps[i].out);b.result=l[rnd(l.length)]}
+ if(a.type==='DICE'){b.v=GOLD[rnd(6)];b.suit=SUITS[rnd(3)]}
+ if(a.type==='SPIKE'){b.a=1+rnd(6);b.b=1+rnd(6)}
+ return b;
+}
+/* undo never takes back dice, so neither the target nor the Spike dice can be rolled again */
+function undoesRoll(prev,cur){const a=cur&&cur.game,b=prev&&prev.game;return !!(a&&b&&a.no===b.no&&((a.target&&!b.target)||a.rolls.length>b.rolls.length))}
+const api={VERSION,DEAL,DRAWS,MOVES,live,actor,matched,values,reduce,withRandom,undoesRoll,DEFAULTS:{startCredits:1000,buyIn:100,colours:'gold'}};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+root.RedLionEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 const {TOKENS,T,EXCLUDE_2P,TARGETED,COLOURS,AVATARS,BADGE_GROUPS,BADGE_NAME,poolFor,clone,plural,cmp,rnd,die,fx0,hand0,activeOf,orderFrom,dealerFor,nextLead,nextActor,canPlay,tokenBlock,cardVal,handReady,pairName,evalHand,rankKey,primeOnTop,ladder,reduce,withRandom,undoesRoll}=SabaccEngine;
@@ -1324,7 +1443,7 @@ const draft={names:['',''],settings:{startCredits:1050,buyIn:350,chips:8,tokens:
 const mkUi=()=>({claim:null,fxpop:null,splash:false,rollUntil:0,prev:null,target:null,prime:null,menu:false,rules:false,tab:'play',confirm:null,toast:null,info:null,give:false});
 const TABLE=6, ui=Array.from({length:7},mkUi);   /* one per seat, plus one for the Table Screen */
 const toastTimers=[];let splashTimer=0;
-function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&o.variant==='shift'))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
+function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&(o.v===2||(o.v===3&&['shift','redlion'].includes(o.variant)))&&o.mode!=='online')return o.v===3?ShiftEngine.upgrade(o):o   /* v3: not Kessel, so older pages leave it alone */}}catch(e){}return null}
 st=loadLocal();
 if(st){draft.names=st.players.map(p=>p.name)}
 function save(){if(mode!=='duo')return;try{st?localStorage.setItem(KEY,JSON.stringify(st)):localStorage.removeItem(KEY)}catch(e){}saveTT()}
@@ -1349,11 +1468,11 @@ function dispatch(a){
  if(mode==='online'){
   if(INSTANT.has(a.type)&&st){let n=st;try{n=reduce(st,a)}catch(e){}if(n!==st){st=n;net.pend.push(a);render()}}
   sendAct(a);return true}
- const sh=a.variant==='shift'||(a.type!=='START'&&isShift(st)),prev=st,ra=sh?SE.withRandom(st,a,rnd):withRandom(st,a),n=(sh?SE.reduce:reduce)(st,ra); if(n===st)return false;
+ const sh=ENGINES[a.type==='START'?a.variant:st&&st.variant],prev=st,ra=sh?sh.withRandom(st,a,rnd):withRandom(st,a),n=(sh?sh.reduce:reduce)(st,ra); if(n===st)return false;
  past.push(st); if(past.length>60)past.shift();
  st=n; if(!sh)ttLog(ra,prev,n); save(); afterChange(prev,n); render(); if(tt.night.dirty)ttSync(); return true;
 }
-const rolled=()=>(isShift(st)?SE.undoesRoll:undoesRoll)(past[past.length-1],st);
+const rolled=()=>(isShift(st)?ENGINES[st.variant].undoesRoll:undoesRoll)(past[past.length-1],st);
 function undo(){if(mode==='online'){onlineUndo();return} if(!past.length)return; if(rolled()){flash('A dice roll can’t be undone, so it can’t be rolled again.');return} st=past.pop(); if(!isShift(st))ttUndo(); save(); closeStale(); ui.forEach(u=>u.toast=null); render()}
 const canUndo=()=>mode==='online'?!!(net.view&&net.view.canUndo):past.length>0&&!rolled();
 const TOAST_MS=3000,FX_MS=5000,fxTimers=[];
@@ -1418,10 +1537,10 @@ const GUIDE_TABS=[['play','How to Play'],['tokens','Shift Cards'],['cards','Card
 const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
 const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
 function guideV(tab,n){
- const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(isShift(st)?'shift':'kessel'):draft.variant;
+ const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(st.variant||'kessel'):draft.variant;
  const pick=view==='guide'?`<div class="tabs ggame">${GAMES.map(g=>`<button class="${gm===g.id?'on':''}" data-a="gg" data-g="${g.id}">${g.name}</button>`).join('')}</div>`:'';
- if(gm==='shift'){const t=SHIFT_TABS.some(x=>x[0]===tab)?tab:'play';
-  return pick+`<div class="tabs gtabs">${SHIFT_TABS.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+shiftGuide(t)}
+ if(gm!=='kessel'){const t=SHIFT_TABS.some(x=>x[0]===tab)?tab:'play';
+  return pick+`<div class="tabs gtabs">${SHIFT_TABS.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+(gm==='redlion'?lionGuide:shiftGuide)(t)}
  tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'play';
  const tabs=`<div class="tabs gtabs">${GUIDE_TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`;
  let body;
@@ -1510,7 +1629,7 @@ function titleV(){
  </div></div>`;
 }
 function namesV(seat){
- const shift=draft.variant==='shift',ol=ONLINE_OK&&!shift, S=tt.set, s1=S.seats[1], k=S.link;
+ const shift=draft.variant!=='kessel',ol=ONLINE_OK&&!shift, S=tt.set, s1=S.seats[1], k=S.link;
  if(seat===1){   /* Player 2's half: shows their link code to scan, or who they are once set */
   let body;
   if(k)body=`<div class="ttlink"><div class="qr" data-qr="${esc(linkUrl('link',k.code))}" aria-label="QR code to link a profile"></div>
@@ -1532,7 +1651,7 @@ function namesV(seat){
   ${rec.length?`<div class="recent">${rec.map(o=>`<button class="chip" data-a="tt-link" data-pid="${esc(o.pid)}" style="--oc:${o.colour}">${avatarIc(o,'av sm')}${esc(o.name)}</button>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" data-a="tt-pick-x">Cancel</button><button class="btn primary" data-a="tt-link">Show QR Code</button></div></div></div>`})():'';
  return `<div class="pane tts"><h2>Who’s Playing?</h2>${p1}<div class="field"><span>Player 2<i class="pside">(Top)</i></span>${p2}</div>
- ${shift?shiftSummary():settingsV(s,'step')}
+ ${draft.variant==='redlion'?lionSummary():shift?shiftSummary():settingsV(s,'step')}
  <div class="row"><button class="btn ghost" data-a="${shift?'sh-back':'play'}">Back</button><button class="btn primary" data-a="confirm-names" ${k?'disabled':''}>Confirm Players</button></div></div>${pick}`;
 }
 function coinV(seat){
@@ -1662,7 +1781,7 @@ function overV(seat){
  const side=obTop(w.length>1?'Winners':'Winner',w.map(name).join(' & '),col(w[0]),`Takes ${fmt(share)} cr`);
  return `<div class="pane">${stageHeader(seat,`Game ${g.no}`,'Game Over',side)}
  <p class="big-win" style="color:${col(w[0])}">${iWon?(w.length>1?'You share the pot!':'You win the pot!'):`${w.map(name).join(' and ')} ${w.length>1?'share':'wins'} the pot`}</p>
- <p class="muted">Game ${g.no} took ${plural(g.round,isShift(st)?'deal':'round')}. ${w.length>1?'Each winner':'The winner'} collects ${fmt(share)} credits.</p>
+ <p class="muted">${isLion(st)?'':`Game ${g.no} took ${plural(g.round,isShift(st)?'deal':'round')}. `}${w.length>1?'Each winner':'The winner'} collects ${fmt(share)} credits.</p>
  ${standings()}
  ${!can?'<p class="warn">Not enough players can cover the next buy-in, so the night is over.</p>':short.length?`<p class="warn">${short.map(name).join(' and ')} can’t cover the buy-in and ${short.length>1?'sit':'sits'} out the next game.</p>`:''}
  ${host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${can?'':'disabled'}>New Game <small>${fmt(st.settings.buyIn)} cr</small></button></div>`:'<p class="muted">The host starts the next game or ends the night.</p>'}
@@ -1677,7 +1796,7 @@ function standings(){
 function finalV(seat){
  const top=Math.max(...st.players.map(p=>p.credits)),lead=st.players.map((p,i)=>i).filter(i=>st.players[i].credits===top);
  const msg=lead.length>1?'It’s a draw on credits':seat>=0&&lead[0]===seat?'You win the night!':`${name(lead[0])} wins the night`;
- const hist=st.night.games.map(x=>`<span>Game ${x.no}: ${x.winners.map(name).join(' & ')} won ${fmt(x.pot)} cr in ${plural(x.rounds,isShift(st)?'deal':'round')}</span>`).join('');
+ const hist=st.night.games.map(x=>`<span>Game ${x.no}: ${x.winners.map(name).join(' & ')} won ${fmt(x.pot)} cr${isLion(st)?'':` in ${plural(x.rounds,isShift(st)?'deal':'round')}`}</span>`).join('');
  return `<div class="pane">${seat>=0&&st.players[seat]?header(seat):'<header class="who"><span class="nm">Night over</span></header>'}<p class="big-win" style="color:${lead.length>1?'var(--ink)':col(lead[0])}">${msg}</p>
  <p class="muted">Most Galactic Credits at the end of the night takes it.${st.ended?' '+esc(st.ended):''}</p>
  ${standings()}${hist?`<div class="hist">${hist}</div>`:''}
@@ -1692,7 +1811,7 @@ function overlays(seat){
  if(u.menu&&mode==='online')return onlineMenu(seat);
  if(u.menu){const inGame=view==='game'&&st;
   return `<div class="ov"><div class="sheet menu"><h3>Menu</h3>
-  <button class="btn" data-a="rules">${(inGame?isShift(st):draft.variant==='shift')?'Game Guide':'Game Guide &amp; Shift Cards'}</button>
+  <button class="btn" data-a="rules">${(inGame?isShift(st):draft.variant!=='kessel')?'Game Guide':'Game Guide &amp; Shift Cards'}</button>
   <button class="btn" data-a="undo" ${canUndo()?'':'disabled'}>Undo Last Action</button>
   ${inGame&&st.screen!=='final'?'<button class="btn" data-a="endnight">End Night and Crown the Winner</button>':''}
   ${inGame?'<button class="btn ghost" data-a="title">Main Menu</button>':''}
@@ -1743,7 +1862,7 @@ function seatHTML(seat){
  if(view==='names')return namesV(seat)+(seat===0?tools(seat):'')+overlays(seat);
  let h;
  if(st.screen==='final')h=finalV(seat);
- else if(isShift(st))h=shiftV(seat);
+ else if(isShift(st))h=isLion(st)?lionV(seat):shiftV(seat);
  else if(mode==='online'&&net.view.me.seat!==seat&&st.game.phase==='pick')h=proxyPickV(seat);
  else{const p=st.game.phase;h=p==='pick'?pickV(seat):p==='coin'?coinV(seat):p==='play'||p==='deal'?playV(seat)+(p==='deal'?dealV(seat):''):p==='preveal'?prevealV(seat):p==='reveal'?revealV(seat):overV(seat)}
  const sp=st.screen==='game'&&st.game.phase==='reveal'&&st.game.results&&ui[seat].splash?splashV(seat):isShift(st)&&st.game&&st.game.phase==='result'&&ui[seat].splash?shiftSplashV(seat):'';
@@ -1808,7 +1927,7 @@ function render(){
  layout=duo?'duo':(view==='game'&&mode==='online'&&(net.view.me.role==='table'||net.view.me.seat<0||net.tab==='table')&&net.as==null)?'table':'solo';
  app.className=layout==='duo'?'':layout+(layout==='table'&&net.view&&net.view.me.role==='table'?' wide two':'');
  if(duo){
-  const live=view==='game'&&st&&st.screen==='game'&&st.game?(isShift(st)?SE.actor(st.game)??-1:st.game.phase==='play'?activeOf(st.game):-1):-1;
+  const live=view==='game'&&st&&st.screen==='game'&&st.game?(isShift(st)?actorOf():st.game.phase==='play'?activeOf(st.game):-1):-1;
   const sec=L=>{const c=st&&view!=='names'?col(L.seat):setupColour(L.seat);
    return `<section class="half ${L.cls} ${live===L.seat?'live':''}" data-seat="${L.seat}" style="--pc:${c}">${seatHTML(L.seat)}</section>`};
   const [top,bot]=LAYOUTS.duo;
@@ -2780,7 +2899,10 @@ function onlineHandle(a,el,seat,u){
    Sabacc Datapad: Choose Your Game, and the Coruscant Shift screens
    for Table Top (v0.4.0). The rules are in src/shift.js.
    ============================================================ */
-const SE=ShiftEngine, isShift=s=>!!s&&s.variant==='shift';
+const SE=ShiftEngine, LE=RedLionEngine;
+/* the games with their own rules (Kessel uses engine.js): isShift is true for any of them, isLion for Red Lion Shift alone */
+const ENGINES={shift:SE,redlion:LE}, isShift=s=>!!s&&!!ENGINES[s.variant], isLion=s=>!!s&&s.variant==='redlion';
+const actorOf=()=>{const i=ENGINES[st.variant].actor(st.game);return i==null?-1:i};
 /* the gold and silver dice, corner-on so each shows three sides (AJ's choice, v0.4.3) */
 const SHIFT_DICE=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 28.000 21.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 38.960 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 17.040 40.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g><g transform="matrix(0.2192 0.1257 -0.2192 0.1257 66.000 30.303)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#f8fbfc" stroke="#f8fbfc" stroke-width="5"/><g fill="#17130c"><path d="M0-27 27 21H-27Z"/></g></g><g transform="matrix(0.2192 -0.1257 0.0000 0.2539 76.960 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#8697a0" stroke="#8697a0" stroke-width="5"/><g fill="#17130c"><rect x="-22" y="-22" width="44" height="44"/></g></g><g transform="matrix(0.2192 0.1257 0.0000 0.2539 55.040 49.286)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ccd6db" stroke="#ccd6db" stroke-width="5"/><g fill="#17130c"><circle r="24"/></g></g></svg>`;
 /* the games on Choose Your Game, by category. Kessel stays first and is always the one already picked */
@@ -2788,9 +2910,11 @@ const GAMES=[
  {id:'kessel',cat:'Kessel',name:'Kessel Sabacc',text:'Match your Sand and Blood cards. The last player with chips wins.',tags:['Kessel Deck','Shift Cards'],
   art:()=>LOGO},
  {id:'shift',cat:'Shift',name:'Coruscant Shift',text:'The dice set a target. Keep the cards that get you closest to it.',tags:['62-Card Deck','Betting On or Off'],
-  art:()=>SHIFT_DICE}];
+  art:()=>SHIFT_DICE},
+ {id:'redlion',cat:'Shift',name:'Red Lion Shift',text:'Coruscant Shift with extra dice that can swap your whole hand.',tags:['62-Card Deck','Extra Dice'],
+  art:()=>LION_ART}];
 const gameName=s=>(GAMES.find(g=>g.id===(s&&s.variant||'kessel'))||GAMES[0]).name;
-draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);
+draft.variant='kessel';draft.shift=Object.assign({},SE.DEFAULTS);draft.redlion=Object.assign({},LE.DEFAULTS);
 
 /* ---------- pictures ---------- */
 const sgn=n=>n>0?'+'+n:n<0?'−'+-n:'0';
@@ -2817,17 +2941,21 @@ const SHIFT_LIMITS={chips:[5,20],deals:[1,5]};
 function stepShift(s,k,d){
  if(k==='startCredits'||k==='buyIn')return stepSettings(s,k,d);
  const [lo,hi]=SHIFT_LIMITS[k];s[k]=Math.min(hi,Math.max(lo,s[k]+d));return s}
+const setTwo=(s,k,a,b)=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="sh-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
+/* the plus/minus rows and card colours, the same for every game with its own settings page */
+const setBits=s=>({
+ step:(k,label,val)=>{const b=(d,t,aria)=>`<button data-a="sh-step" data-k="${k}" data-d="${d}" aria-label="${aria}: ${label}" ${stepShift(clone(s),k,d)[k]===s[k]?'disabled':''}>${t}</button>`;
+  return `<div><span>${label}</span><span class="step">${b(-1,'−','Less')}<b>${val}</b>${b(1,'+','More')}</span></div>`},
+ colours:`<h3>Card Colours</h3>${setTwo(s,'colours',['gold','Gold and Silver'],['green','Green and Red'])}
+ <p class="muted small">${s.colours==='gold'?'Gold cards are plus and silver cards are minus.':'Green cards are plus and red cards are minus.'}</p>`});
 function shiftSetV(){
- const s=draft.shift,on=s.betting;
- const step=(k,label,val)=>{const b=(d,t,aria)=>`<button data-a="sh-step" data-k="${k}" data-d="${d}" aria-label="${aria}: ${label}" ${stepShift(clone(s),k,d)[k]===s[k]?'disabled':''}>${t}</button>`;
-  return `<div><span>${label}</span><span class="step">${b(-1,'−','Less')}<b>${val}</b>${b(1,'+','More')}</span></div>`};
- const two=(k,a,b)=>`<div class="tabs">${[a,b].map(([v,l])=>`<button class="${s[k]===v?'on':''}" data-a="sh-set" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}">${l}</button>`).join('')}</div>`;
+ if(draft.variant==='redlion')return lionSetV();
+ const s=draft.shift,on=s.betting,{step,colours}=setBits(s);
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">Coruscant Shift</span></header>
- <h3>Betting</h3>${two('betting',[true,'On'],[false,'Off'])}
+ <h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'])}
  <p class="nb"><b>${on?'Halcyon Rules:</b> Bet or fold twice in every deal. The most chips at the end wins the pot.':'Printed Rules:</b> Stay in or fold twice in every deal. The most deals won takes the pot.'}</p>
  <h3>Game Settings</h3><div class="set2 boxed">${step('startCredits','Starting Credits',fmt(s.startCredits))}${step('buyIn','Buy-In per Game',fmt(s.buyIn))}${step('deals','Deals Each',s.deals)}${on?step('chips','Chips per Game',s.chips):''}</div>
- <h3>Card Colours</h3>${two('colours',['gold','Gold and Silver'],['green','Green and Red'])}
- <p class="muted small">${s.colours==='gold'?'Gold cards are plus and silver cards are minus.':'Green cards are plus and red cards are minus.'}</p>
+ ${colours}
  <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
 }
 const shiftSummary=()=>{const s=draft.shift;return `<p class="nb"><b>Coruscant Shift: ${s.betting?'Halcyon Rules':'Printed Rules'}</b><br>${fmt(s.buyIn)} buy-in · ${plural(s.deals,'deal')} each${s.betting?` · ${plural(s.chips,'chip')}`:''}${net.profile&&ONLINE_OK?'<br>Coruscant Shift nights don’t count towards profile stats yet.':''}</p>`};
@@ -2838,6 +2966,7 @@ const stage=()=>{const g=st.game;return `${g.no}.${g.round}.${g.phase}`};
 const picked=(seat,def)=>{const u=ui[seat];return u.shk===stage()&&u.shn!=null?u.shn:def};
 const setPick=(seat,n)=>{const u=ui[seat];u.shk=stage();u.shn=n};
 function shHead(seat,side){
+ if(isLion(st))return lionHead(seat,side);
  const g=st.game,q=g.ps[seat],on=st.settings.betting;
  return stageHeader(seat,`Game ${g.no}`,`Deal ${g.round}<small>/${g.deals}</small>`,side,q.sitOut?'':on?`<span class="cs"><b>${q.chips}</b> ${q.chips===1?'chip':'chips'} left</span>`:`<span class="cs"><b>${q.won}</b> won</span>`);
 }
@@ -2900,12 +3029,12 @@ function shiftV(seat){
 function shiftCoinV(seat){
  const g=st.game,r=g.coin,h=coinV(seat);
  /* the same spinning arrow as Kessel Sabacc, but it picks the first dealer */
- return h.replace('Who Starts?','Who Deals?').replace(/<div class="ob">[\s\S]*?<\/div><div class="tools/,`<div class="ob">${obTop('Coruscant Shift',st.settings.betting?'Halcyon':'Printed','',`${plural(g.deals,'deal')}`)}</div><div class="tools`)
-  .replace('whoever starts.','the first dealer.').replace('Spin to Start','Spin for Dealer').replace('You start!','You deal first!').replace(' starts</p>',' deals first</p>').replace('Start Round 1','Start Deal 1');
+ return h.replace('Who Starts?','Who Deals?').replace(/<div class="ob">[\s\S]*?<\/div><div class="tools/,`<div class="ob">${isLion(st)?obTop('Red Lion Shift','Ready','','Spin next'):obTop('Coruscant Shift',st.settings.betting?'Halcyon':'Printed','',`${plural(g.deals,'deal')}`)}</div><div class="tools`)
+  .replace('whoever starts.','the first dealer.').replace('Spin to Start','Spin for Dealer').replace('You start!','You deal first!').replace(' starts</p>',' deals first</p>').replace('Start Round 1',isLion(st)?'Start Game 1':'Start Deal 1');
 }
 function shiftDealV(seat){
- const g=st.game,d=g.dealer,me=d===seat;
- return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}"><span class="fan">${'<i></i>'.repeat(5)}</span><span class="tw">Deal ${g.round} of ${g.deals}</span><b>${me?'Dealer':name(d)+' deals'}</b><span class="tx">${me?'Shuffle, then deal five cards to each player, face down.':'Five cards each. Keep yours hidden.'}${st.settings.betting?' 1 chip each goes in.':''}</span>${me?'<button class="btn primary" data-a="dealt">Dealt</button>':''}</div></div>`;
+ const g=st.game,d=g.dealer,me=d===seat,lion=isLion(st),n=lion?'two':'five';
+ return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}"><span class="fan ${lion?'f2':''}">${'<i></i>'.repeat(lion?2:5)}</span><span class="tw">${lion?`Game ${g.no}`:`Deal ${g.round} of ${g.deals}`}</span><b>${me?'Dealer':name(d)+' deals'}</b><span class="tx">${me?`Shuffle, then deal ${n} cards to each player, face down.`:`${lion?'Two':'Five'} cards each. Keep yours hidden.`}${st.settings.betting?' 1 chip each goes in.':''}</span>${me?'<button class="btn primary" data-a="dealt">Dealt</button>':''}</div></div>`;
 }
 function shiftRevealV(seat,wait){
  const g=st.game,q=g.ps[seat],n=SE.held(q),t=g.target,sum=SE.total(q),off=Math.abs(sum-t.v),full=q.cards.length===n,neg=ui[seat].shneg===stage();
@@ -2924,9 +3053,11 @@ function shiftRevealV(seat,wait){
 function shiftTieV(seat,pane){
  const g=st.game,t=g.target,q0=g.ps[g.tied[0]];
  return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">${g.tied.map(name).join(' and ')} have ${plural(q0.suits,SE.SUIT_NAME[t.suit])} each, so each draws a card. The highest card wins. Draw again if they match.</p>`,
-  `<div class="row acts">${g.tied.map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`);
+  highRow(seat));
 }
+const highRow=seat=>`<div class="row acts">${st.game.tied.map(i=>`<button class="btn hiw" style="border-color:${col(i)};color:${col(i)}" data-a="sh-high" data-i="${i}">${i===seat?'I Won':name(i)+' Won'}</button>`).join('')}</div>`;
 const howText=(R,r,t)=>{
+ if(isLion(st))return lionHow(R,r,t);
  if(r.fold)return 'Folded.';
  const took=R.took==null?'Wins the deal.':`Wins ${plural(R.took,'chip')}.`;
  if(R.how==='fold')return `Everyone else folded. ${took}`;
@@ -2934,29 +3065,30 @@ const howText=(R,r,t)=>{
  return `${off}${su}${r.win?`${R.how==='draw'?' Highest card.':''} ${took}`:''}`};
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat),rows=R.rows.slice().sort((a,b)=>b.win-a.win);
- return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop('This Deal',me.win?'You won':me.fold?'You folded':'You lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat out'))}
+ return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(isLion(st)?'This Game':'This Deal',me.win?'You won':me.fold?'You folded':'You lost',me.win?'var(--good)':'var(--blood)',`Target ${sgn(g.target.v)}`):obTop('This Deal','Sat out'))}
  <div class="grow"><div class="r3">${rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(R,r,g.target)}</span></div>`).join('')}</div></div>
  <button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button></div>`;
 }
 function shiftSplashV(seat){
  const R=st.game.results,r=R&&R.rows.find(x=>x.i===seat);if(!r)return '';
- return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?'Winner':r.fold?'Folded':'Loser'}</span>${r.total==null?'':`<span class="hand">${sgn(r.total)}, ${r.off?`off by ${r.off}`:'on target'}</span>`}<span class="muted">${r.win?(R.took==null?'You win the deal.':`You win ${plural(R.took,'chip')}.`):`${name(R.rows.find(x=>x.win).i)} wins the deal.`}</span><span class="tap">Tap to see the deal</span></button>`;
+ return `<button class="splash ${r.win?'w':'l'}" data-a="splash-x"><span class="sres">${r.win?'Winner':r.fold?'Folded':'Loser'}</span>${r.total==null?'':`<span class="hand">${sgn(r.total)}, ${r.off?`off by ${r.off}`:'on target'}</span>`}<span class="muted">${r.win?(isLion(st)?`You win ${fmt(st.game.pot)} credits.`:R.took==null?'You win the deal.':`You win ${plural(R.took,'chip')}.`):`${name(R.rows.find(x=>x.win).i)} wins the ${isLion(st)?'pot':'deal'}.`}</span><span class="tap">Tap to see the ${isLion(st)?'cards':'deal'}</span></button>`;
 }
 function shiftHistoryV(g){
  if(!g.history.length)return '';
- return `<div class="rh ${cardSet()}"><h3 class="rht">Deal History</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
-  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">D${h.round}</span><div><span class="muted small">Target ${sgn(h.target.v)}, ${suitWord(h.target.suit,2)}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?'Folded':r.total==null?'Everyone else folded':`${sgn(r.total)}, ${r.off?`off by ${r.off}`:'on target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
+ return `<div class="rh ${cardSet()}"><h3 class="rht">${isLion(st)?'This Game':'Deal History'}</h3>${g.history.map(h=>{const w=h.rows.find(r=>r.win);
+  return `<div class="rhr hw" style="--wc:${col(w.i)}"><span class="rn">${isLion(st)?`G${g.no}`:`D${h.round}`}</span><div><span class="muted small">Target ${sgn(h.target.v)}, ${suitWord(h.target.suit,2)}${h.rolls?`. ${['No Spike match','1 Spike match','2 Spike matches'][h.rolls.filter(r=>r[0]===r[1]).length]}`:''}</span>${h.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<span class="rhp sh2 ${r.win?'w':''}" style="--oc:${col(r.i)}"><b>${name(r.i)}</b><span class="lbl">${r.fold?'Folded':r.total==null?'Everyone else folded':`${sgn(r.total)}, ${r.off?`off by ${r.off}`:'on target'}`}</span><em class="${r.win?'gain':''}"><b>${r.win?(isLion(st)?`+${fmt(g.pot)}`:h.took==null?'Won':`+${h.took}`):''}</b></em></span>`).join('')}</div></div>`}).join('')}</div>`;
 }
 function shiftMid(){
- const g=st.game,on=st.settings.betting;
- const row=c=>`<div class="pots ${c} ${on?'':'off'}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${on?'Chips':'Won'}<b>${on?g.ps[i].chips:g.ps[i].won}</b></span></div>`).join('')}</div>`;
- return `<div class="mid" aria-label="Pot and ${on?'chips':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
+ const g=st.game,on=st.settings.betting,lion=isLion(st),lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?g.ps[i].keep:g.ps[i].won;
+ const row=c=>`<div class="pots ${c} ${on?'':'off'}"><div class="mc pot" aria-label="Pot ${fmt(g.pot)} credits"><span class="lb">Pot</span><b>${fmt(g.pot)}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
+ return `<div class="mid" aria-label="Pot and ${on?'chips':lion?'cards':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 
 /* ---------- the Guide ---------- */
 const SHIFT_TABS=[['play','How to Play'],['cards','Cards and Dice']];
+const rx=(b,t)=>`<i class="rx"><b>${b}:</b> ${t}</i>`, gCard=(art,h,body)=>`<div><span class="gic">${art}</span><b>${h}</b><span>${body}</span></div>`;
 function shiftGuide(tab){
- const rx=(b,t)=>`<i class="rx"><b>${b}:</b> ${t}</i>`, card=(art,h,body)=>`<div><span class="gic">${art}</span><b>${h}</b><span>${body}</span></div>`;
+ const card=gCard;
  if(tab==='cards')return `<div class="rules cards shcol-gold"><p>Coruscant Shift uses a 62-card deck: Three shapes, each with cards from +1 to +10 and −1 to −10, and two zeros.</p>
   <div class="guide">${card(`${shCard(7,'c')}${shCard(-4,'s')}`,'Plus and Minus','Gold cards add and silver cards take away. In other decks, green adds and red takes away. Pick your deck’s colours in the settings.')}
   ${card(`${shCard(5,'c')}${shCard(-5,'c')}`,'Circles','20 cards: +1 to +10 and −1 to −10.')}
@@ -2983,9 +3115,9 @@ function shiftHandle(a,el,seat,u){
  const n=el.dataset.n!=null?+el.dataset.n:null, go=x=>{dispatch(Object.assign({seat},x));return false};
  switch(a){
  case 'game':draft.variant=el.dataset.g;return true;
- case 'game-ok':ttFresh();view=draft.variant==='shift'?'shiftset':'names';return true;
- case 'sh-step':stepShift(draft.shift,el.dataset.k,+el.dataset.d);return true;
- case 'sh-set':{const v=el.dataset.v;draft.shift[el.dataset.k]=v==='true'?true:v==='false'?false:v;return true}
+ case 'game-ok':ttFresh();view=draft.variant==='kessel'?'names':'shiftset';return true;
+ case 'sh-step':stepShift(draft[draft.variant],el.dataset.k,+el.dataset.d);return true;
+ case 'sh-set':{const v=el.dataset.v;draft[draft.variant][el.dataset.k]=v==='true'?true:v==='false'?false:v;return true}
  case 'sh-names':view='names';return true;
  case 'gg':u.gg=el.dataset.g;u.tab='play';return true;
  case 'sh-dice':if(dispatch({type:'DICE'})){tumble(0);tumble(1)}return false;
@@ -3000,9 +3132,90 @@ function shiftHandle(a,el,seat,u){
  case 'sh-sign':u.shneg=el.dataset.m?stage():null;return true;
  case 'sh-card':u.shn=null;return go({type:'CARD',v:+el.dataset.v,s:el.dataset.s||null});
  case 'sh-un':return go({type:'UNCARD',i:+el.dataset.i});
+ case 'rl-aimed':return go({type:'AIMED'});
+ case 'rl-move':return go({type:'MOVE',m:el.dataset.m});
+ case 'rl-spike':if(dispatch({type:'SPIKE'})){tumble(0);tumble(1)}return false;
+ case 'rl-go':return go({type:'GO'});
  case 'sh-high':dispatch({type:'HIGH',seat:+el.dataset.i});return false;
  }
  return null;
+}
+
+/* ============================================================
+   Sabacc Datapad: the Red Lion Shift screens for Table Top (v0.4.5).
+   The rules are in src/redlion.js. The card entry, tie, result and
+   history pictures are shared with Coruscant Shift (src/shiftui.js).
+   ============================================================ */
+/* "Lion Rampant" by Sodacan, CC BY-SA 3.0, recoloured. The credit is at the end of the Guide. */
+const LION_ART=`<svg viewBox="0 0 96 76" width="96" height="76" class="sdice" aria-hidden="true"><g transform="translate(60 38) rotate(7) scale(0.24) translate(-100 -150)"><path d="M31.0,21.6Q34.7,4.0 52.7,4.0L147.3,4.0Q165.3,4.0 169.0,21.6L192.3,132.4Q196.0,150.0 192.3,167.6L169.0,278.4Q165.3,296.0 147.3,296.0L52.7,296.0Q34.7,296.0 31.0,278.4L7.7,167.6Q4.0,150.0 7.7,132.4Z" fill="#f6ecd6"/><path d="M43.4,32.8Q45.6,22.0 56.6,22.0L143.4,22.0Q154.4,22.0 156.6,32.8L177.8,139.2Q180.0,150.0 177.8,160.8L156.6,267.2Q154.4,278.0 143.4,278.0L56.6,278.0Q45.6,278.0 43.4,267.2L22.2,160.8Q20.0,150.0 22.2,139.2Z" fill="none" stroke="#8e1720" stroke-width="5"/><g transform="translate(36 65.75) scale(0.325)" fill="#c4202b" stroke="#c4202b"><g><g transform="rotate(3.094 528.92895152 129.65246513)"><path d="M137.2 305.3s-11.8-8-11.9-12.8c0-1.5 1.6-2.1 2.1-3.5 .6-1.6 .7-3.3-.4-4.7-1.8-2.1-6.1-1.3-8.8-.6-3.5 1-9.2 6.8-9.2 6.8l-.9 9.1 13.3 10.8 15.8-5.3z" stroke-width="3"/><path d="M269.6 323s-37.9-4.3-54.1-3c-3.9 .3-9.4 .6-12.7 2.7-2.9 1.8-5.6 5.8-7 9-1.5 3.5-3.6 9.1-1.9 12.4 1.6 3 10.4 4.9 10.4 4.9s-8.1 3-11.5 2.2c-2.5-.6-5.5-3-7-5.1-1.2-1.6-2.1-6.2-2.1-6.2s-3.1 3.4-5.1 3.9c-2.7 .7-8.6-.1-8.6-.1s2.5-2.4 3.4-3.5c1.6-1.8 3-4.2 3.4-6.6 .3-1.4-1.5-4.5-1.5-4.5s-.6 2.9-1.2 4c-1.2 2.4-3.3 5.4-5.3 7.1-1.2 .9-3.6 .9-4.5 2.1-1.2 1.6-2.1 2.4-1.5 4.3 .4 1.5 1 3.4 2.5 3.9 1 .3 3.1 1.1 4 .6 .7-.4 2.5-1.2 2.5-1.2s-.9 3-2.8 4.8c-1 1-2.8 1.2-3.8 1.4-.5 .1-2.4 1-4.5-.1-2-1.1-3.7-3.1-4-3.5 0 0-3-3.1-3.6-4.9-.9-2.6-.8-6.5-.2-9.3 .3-1.5 2-3.1 2.2-4.6 .2-1.3-.8-3-.5-4.3 .3-1.4 .3-1.3 .3-1.3s.8 1-.4 3.1c-1.3 2.3-4.8 8.2-4.8 8.2l-3.8-5-.8-5.2s-.3-1.7 .2-2.2c.5-.4 1.7 .6 2.3 .2 1.5-.8 1.2-4 1.2-4s.1 3.1-1.4 3.9c-.6 .3-1.7-.6-2.1-.2-1.6 1.6-.3 4.1 .6 7.7 .6 2.6 2 5.1 1.3 6.7-.6 1.4-4.5 2.8-4.5 2.8l-11.9-3.5s-3.7-3.2-4.1-5.1c-.7-3.1 .8-11.4 .8-11.4l-.8-.1-4.7 5.1s.6 7.2-1.7 8.6c-1.6 1-6-1.8-6-1.8l-11.2-9.1s-.8-3.8-.2-5.2c1-2.2 6.1-5.1 6.1-5.1l-5.3-2.4s-6.3 3.7-9.1 2.9c-1.3-.4-2.4-2.3-3.1-3.5-1.2-2.4-2-8.8-2-8.8l9-15.7s3.7-.6 4.9 .2c2.6 1.7 4.6 9.4 4.6 9.4s9.7 4.8 14.3 5.1c4.8 .2 10.8-3.2 15.6-3.8 3.2-.4 7.6-.7 10.8-.1 1.2 .2 2.7 .8 3.7 1.5 2 1.5 4.1 4.2 5.5 6.4 1.3 2.1 1.7 5.5 3.2 7.4 .8 1 3.4 2.5 3.4 2.5s-5-7.1-6.9-10.3c-2.3-3.9-4.1-10-7-13.5-.9-1.1-3.1-1.6-3.7-2.8-1.2-2.4-1-6.4 0-8.9 .2-.4 1-.6 .9-1-.1-1.5-2.9-2.2-3.7-3.5-1.8-2.9-3-7.6-3-11.1 0-3 .6-7.4 2.6-9.6 1.6-1.7 5.1-2.4 7.5-2.6 3.4-.2 10.9 2.6 10.9 2.6s-5.6 1.1-7.5 2.6c-1.3 1-2.9 3-3.1 4.7-.1 .9 .6 2.1 1.1 2.9 2.2 3.4 9.5 9.5 9.5 9.5s8.3-2.8 12-3.4c4.7-.7 11-1 15.7-.6 2.5 .3 5.9 1.2 8.3 2 2.9 1 6.3 4.2 9.3 4.3 1.9 .1 4.2-1.4 5.8-2.2 1.8-.9 4.4-2 5.8-3.5 1.2-1.4 53-21.5 37.4-30.9l-32.6-19.6 49.8 27.2 23.9 32-27.9 40.9z" stroke-width="3"/><path d="M148.1 280.4s3.3 1.6 4.8 2c1.4 .3 4.8 .3 4.8 .3" fill="none" stroke-width="2.5"/><path d="M163.1 288.8s-2.9-1.8-4.3-1.8c-1.6-.1-3.9 .6-5 1.7-1.3 1.1-2.3 5.2-2.3 5.2" fill="none" stroke-width="2.5"/><path d="M164.2 292.7s-3.4-.8-4.6-.2c-1.8 .9-3 3.8-3.7 5.7-.4 1-.5 3.6-.5 3.6" fill="none" stroke-width="2.5"/><path d="M168.2 297.9s-3.9 0-5.2 .8c-1.3 .8-2.4 2.5-3 3.9-.7 1.8-.6 6.4-.6 6.4" fill="none" stroke-width="2.5"/><path d="M126.5 324s3-2.6 4.1-3.4c1.6-1.1 6.4-.4 6.4-.4" fill="none" stroke-width="2.5"/><path d="M110.6 316.2s1.8-2.1 2.9-2.4c1.5-.4 5.1 .6 5.1 .6" fill="none" stroke-width="2.5"/><path d="M111.8 290.7c-1.6-1.2-2.3-4-3.7-5.3-2.1-2-8.3-5.2-8.3-5.2s5.1-1 7.3-.7c2.6 .3 6.4 1.1 8.4 2.9 1.5 1.3 3.1 4 3 6.1 0 1.3-.9 3.4-2.2 3.8-1.3 .5-3.3-.7-4.4-1.5z" stroke-width="2.5"/><path d="M96.8 295.5c1.1 1 2.2 2.7 2.7 4.2 .5 1.5 1.1 3.8 .4 5.1-.5 .9-2 1.4-2.9 1.6-.7 .1-1.7 0-2.3-.3-1.4-.5-2.6-2.4-4-2.7-1.3-.3-3.1 .2-4.3 .8-1.7 .8-2.6 1-3.8 2.5-.9 1.1-2.6 5.5-2.6 5.5s-2.1-5-2-7.1c.1-3 1.2-6 3.4-8.1 1.4-1.4 4-2.3 5.9-2.7 2.3-.5 5.5-.3 7.8 .2 .6 .1 1.4 .5 1.8 .8z" stroke-width="2.5"/><path d="M108.4 326c.9-.1 2.1 .3 2.7 .9 1.6 1.4 3.4 4.3 3.1 6.4-.2 1.6-2.4 3-3.7 4-2 1.4-5 2.7-7.4 3.1-2.2 .4-7.4-.5-7.4-.5s4.3-3 5.6-4.8c1.2-1.6 1.4-4.7 2.7-6.3 1-1.2 2.8-2.7 4.3-2.9z" stroke-width="2.5"/><path d="M137.3 337.6c1.9-.4 4.4 1.7 5.7 3.1 1.1 1.2 1.4 2.5 1.4 4.1-.1 2.2-1.6 5.1-3.2 6.5-1 .9-2.9 1.4-4.3 1.5-1.6 .1-3 .6-4.4-.1-1.7-.7-4.9-3.6-4.9-3.6s4-.3 5.4-1.2c1.5-1 3-3.2 3.4-4.9 .2-1-.8-2.2-.6-3.2 .2-.8 .8-2.1 1.6-2.3z" stroke-width="2.5"/></g><g transform="rotate(-48.262 280.4723667 535.60075556)"><path d="M510.8 71.6s10.7-6.1 15.5-5.1c1.5 .3 1.9 2.4 3.8 3.2 2 1 6.3 3.3 8.2 2.1 1.9-1.2 3.3-6.9 3.3-6.9s-1-8.6-3.2-11.4c-2.4-3-11.4-5.9-11.4-5.9l-8.8 5.9-7.2 18.1z" stroke-width="3"/><path d="M563.2 215.8s-62.9 22.3-97-11.6c-6.3-6.2-11.5-17.6-13.3-26.3-.9-4.4 .9-14.8 .9-14.8s-8-2.4-11-1c-2.2 1-4 4.2-5 6.4-1.1 2.4-1.6 8.6-1.6 8.6s-4.1-7-4.2-10.4c-.1-3.5 2.1-8.1 3.9-11.1 1.7-2.8 4-4.7 7.1-5.7 2.3-.7 7.7-1.4 7.7-1.4s1.6-8.8 2.8-12.8c1-3.5 4.7-11.1 4.7-11.1s-2.6-1.5-3.9-1.8c-1.1-.2-2.7-.3-3.8 .1-1.5 .6-3.8 1.9-4.2 3.5-.4 1.7 2.6 5.2 2.6 5.2s-3.3 .5-4.3-.3c-2.2-1.6-3.6-5.8-3.2-8.5 .6-4 4.8-8.6 8.2-10.8 2.1-1.3 5.6-1.8 8.1-1.7 2.5 .1 8.2 2.1 8.2 2.1s.1-5.9 1.1-8.2c.8-1.6 3.3-2.8 4.1-4.4 1.1-2.1 .1-5.9 1.6-7.7 4.5-5.3 21.7-8.4 21.7-8.4s-13 4.6-18.1 2.5c-2.3-.9-5-6.5-5-6.5l5.3-12.6s3.5-2.9 5.2-2.6c4 .8 9 10.2 9 10.2l-4.6-8 6.9-7.4 7.7 2.6s-9.3-2.6-11.2-5.8c-1.1-1.9 .2-7.2 .2-7.2l8.4-6s4.8-1.9 6.2-.7c3.8 3.2 1.1 16.7 1.1 16.7l.6-11.5 4.7-1.1 .4 10.5 .1-11 5.6-5 2 1.8s-2.8-4.4-2.4-6.3c.4-2.2 2-4.5 4.1-5.1 3.3-.9 10.8 3.9 10.8 3.9s6.1 5.3 6.2 8.2c0 2.5-1.2 4.7-3.1 6.3-1.6 1.3-6.8 1.7-6.8 1.7s-6.6 10.6-8.4 15.6c-2.1 5.8-3.6 14-4.1 20.2-.4 5.9 1.6 13.7 1.2 19.5-.7 9-6.6 23.7-9 32.4-3.1 11 .5 28.9 .5 28.9l63.6 41.1-8.1 6.4z" stroke-width="3"/><path d="M449.9 149.2s5.5-.1 7.6-.3c1.8-.1 4.1-.2 5.9 0 1.1 .2 3.4 1.2 3.4 1.2" fill="none" stroke-width="2.5"/><path d="M458 124.7s3.2 1.3 4.4 2.1c1.8 1.2 3.3 4.1 5.3 4.9 2.4 1 6.1 .6 8.7 .2 1.7-.2 5.6-1.7 5.6-1.7" fill="none" stroke-width="2.5"/><path d="M465.2 112.2s3.8 3.6 6.8 3.8" fill="none" stroke-width="2.5"/><path d="M487 92.7s-8.8 13.6-8.1 20.8c.5 5.1 5.7 12.1 5.7 12.1" fill="none" stroke-width="2.5"/><path d="M534.8 57.4c-.9 1.2-1.7 3.4-1.6 4.9 .1 1.2 .9 2.9 1.9 3.5 1.4 .8 2.8 1.4 4.3 .7 3.9-1.7 7.8-5 9.6-8.9 1.3-3 1.8-7.7 .7-10.8-.5-1.4-1-2.7-2.3-3.4-1.3-.7-4.9-2-4.9-2s1.6 3.1 1.7 4.6c.1 1.6-.4 3.9-1.1 5.3-.9 1.8-2.5 2.3-4.1 3.6-1.1 .9-3.2 1.4-4.1 2.6z" stroke-width="2.5"/><path d="M518.2 21.3s4.2-3.3 7.1-3.1c2.9 .2 6.8 2 8.9 4.1 1.4 1.4 2.7 4.1 2.9 6.1 .4 3.8-.3 8.1-2.5 11.3-.9 1.3-2.1 2.9-3.6 3.4-1.8 .6-3.7-.1-5.1-1.4-1-.9-1.1-3.5-1-4.8 0-3.4 3.7-6.7 2.9-10-.2-1-1.1-2.3-1.9-3-.7-.7-1.9-1.2-2.7-1.7-1.2-.7-5.1-.9-5.1-.9z" stroke-width="2.5"/><path d="M493 49.2c.8 .5 1.9 1.6 2.9 1.4 1.4-.2 2.9-1.9 3.4-3.2 .7-1.9 1.1-3.5 .3-5.3-.5-1-4.6-3.5-5.6-4-2.6-1.1-4.6-1.3-7.3-.4-2.4 .8-5.3 3.2-6.4 5.5-.9 1.8-.6 4.7-.2 6.6 .2 1.2 1.7 3.7 1.7 3.7s2.2-4.9 4-6.1c1.1-.7 2.9-1.1 4.2-.8 1.2 .3 2.1 1.9 3.2 2.5z" stroke-width="2.5"/><path d="M477.8 69.1c1.6 .2 2.5 3 2.6 4.5 0 1.7-1.1 4-2.5 4.9-1.5 1.1-4.3 1-6.1 .7-2.6-.5-6-2.1-7.6-4.1-1.7-2.2-2.6-6.2-2.3-8.9 .4-3 2.6-6.7 4.8-8.7 .9-.9 3.9-1.9 3.9-1.9s-2.1 4-2 5.8c.1 2.5 1.7 5.9 3.4 7.8 .9 1 5-.1 5.9 0z" stroke-width="2.5"/></g><g transform="rotate(2.3 -2232.49335744 -19270.02283319)"><path d="M823.3 58.2c1.3-.2 3.2-.1 4.3 .4 .9 .4 2 1.5 2.5 2.4 1.4 2.4 1 6.5 2.2 9 2 4.1 9.2 11.9 9.2 11.9l-17.3 2-14.2-11 1.4-6.3s2.8-3.6 4.3-4.8c2-1.5 5.1-3.2 7.5-3.6z" stroke-width="3"/><path d="M823.3 58.4z" stroke-width="1"/><path d="m980.5 27.2-66.8 13.1-68.8 30.5-19.3 8.9-5.3-3.3s-3.9-7.2-6.8-8.9c-1.9-1.1-7.4-1-7.4-1l-5.5 15.9s.8 3.9 1.9 5.2c1.2 1.3 5.3 2.4 5.3 2.4l5.6-2.4c.7-.7 16.3 .4 19.1 1.8 .7 .3 2-1.1 1.7-1.8-.4-.7-2.8 .4-4.9 .5-2.7 0-4.2 .9-5.4 .8-4.7-.3-4.8 .2-8.1 2.6-1.4 1-2.4 5.3-2.4 5.3l12.7 15.2s6.9 1.7 9.1 .1c2.6-1.8 1.9-7.4 3.6-10.1 1.2-2.1 3.5-7.2 5.5-5.9 1.9 1.3-3.9 2.5-5.8 5.7-2.3 3.9-1.1 9.8-1.1 9.8l5.4 5.9s11.4 .7 15.6-1.4c.7-.3 1.6-1.1 1.7-1.8 .2-1.5 1.8-6.1 .4-7.9-1.7-2.3-4.8-3.6-4.8-3.6s-.7 .3 .2 .1c2.2-.5 4.7 3.6 4.7 3.6l10.2-8.2s.7 2.6 .5 3.7c-.3 1.9-2.8 5.7-2.8 5.7s6.4-1 9.6-2.9c2.4-1.4 6.9-4.5 8.1-7 .8-1.7 1.9-3.3 1.9-3.3s.6 5.6-.4 8.9c-.6 1.9-3.2 4.7-3.2 4.7s3.7 .1 6.9-.7c2.9-.7 5.2-2.3 5.9-2.7 .1-.1 3.7-2 6-6.3 2.2-4.1 .9-3.9 3.7-5.4 .7-.4 1 3.1 .3 6.7-.6 3.2-2.3 6.6-2.2 6.7 3.5-.6 13.8-3.9 17.9-6.9 6.9-5.1 9.4-16.2 10.9-15.6 6.3 2.6 22.2 2.4 27.3 6.9 4.9 4.3 16.6-3.7 22.6-1.3 9.7 3.9 23.1-44.7 23.1-44.7l-11.5-17.7-14.8 .5z" stroke-width="3"/><path d="M825.9 63.7c.1-2.9-1.2-5.8-3.4-7.7-1.9-1.6-5.4-2.2-7.9-2.3-2.5-.2-6.2-.1-8.4 1.2-1.1 .7-1.8 1.5-2.1 2.8-.3 1.2-.4 3.9-.4 3.9s2.1-1.7 3.2-1.8c1.6-.2 3.8 .9 5.3 1.6 1.5 .8 3.1 2.6 4.6 3.5 1 .6 2.4 1.6 3.6 1.8 1.3 .2 3.2 .2 4.3-.5 .7-.5 1.3-1.7 1.3-2.5z" stroke-width="2.5"/><path d="M812.8 74.8c-.4 1.5-2 3.3-3.4 3.9-1.3 .5-3.3 .3-4.6-.2-1.6-.7-2.8-3.3-4.4-3.9-2-.7-5-.3-7 .2-1.3 .4-3 1.3-4 2.4-1.2 1.3-2.7 5.3-2.7 5.3s-1.3-7.5-.1-10.4c1-2.3 3.8-4.6 5.9-5.8 2-1.1 5-1.8 7.2-1.8 2.1-.1 5 .4 6.8 1.3 1.8 .9 3.9 2.7 5 4.4 .8 1.2 1.5 3.2 1.2 4.6z" stroke-width="2.5"/><path d="M824.2 104.6c1.2-1.6 1-3.9-.1-5.6-1.2-1.9-3.9-4.4-6.2-4.5-1.6-.1-3.1 2.2-4.5 3.2-1.6 1.2-3.9 2.6-5.3 4.1-1.4 1.5-3.2 3.7-4 5.6-.5 1.1-1.1 2.9-.8 4.1 .4 1.7 3.7 4.7 3.7 4.7s-.8-4.1-.1-5.6c.6-1.4 2.6-2.5 3.9-3.1 2.2-1 5.6-1.1 8-1.3 1.9-.2 4 .1 5.2-1.5z" stroke-width="2.5"/><path d="M852.6 114.7c.8 2.2 1.5 4.6 .9 6.9-.7 2.5-3.5 5.3-5.9 6.3-1.5 .6-3.2 1.1-4.8 .8-1.7-.3-5.5-1.6-5.5-1.6s2.8-1.6 3.8-2.5c1.2-1.1 3-2.5 3.5-4 .6-2-1.4-5-.6-6.9 .5-1.2 2-2.5 3.3-2.7 1.3-.2 3.2 .8 4.2 1.7 .5 .5 .9 1.4 1.1 2z" stroke-width="2.5"/></g><g><g transform="rotate(35.23 306.10205242 187.79258034)"><path d="M289.1 263.4c-4.2 1.7-8.6 6.2-11.6 9.6-1.6 1.8-4.3 7-4.3 7s6.5-.7 9.3-1.3c5.4-1.1 12.3-4.7 17.9-5 4.9-.3 11.5 1.3 16.2 2.6 5.4 1.6 17.2 7.3 17.2 7.3s-11.1-18.5-19.2-21.8c-7.1-2.9-18.4-1.2-25.5 1.7z" stroke-width="3"/></g><path d="M253.6 371.9s-7.3-5.4-8.5-8.8c-.8-2.4 1.7-6 .8-8.4-.8-2.3-3.5-4.9-5.8-5.7-1.7-.6-6 .7-6 .7l-5 11.4 3.6 4.6 7.3 6.6 13.5-.4z" stroke-width="3"/><path d="M164.7 131.5s-29.7 59.5-24.6 63.9c4.9 4.3 33.2 11.7 39.3 14.1 9.7 3.9 30.6 15.7 40.5 19.2 7.4 2.7 17.5 8.5 24.3 12.5 7.5 4.4 18.4 10.4 22.8 17.9 2.7 4.6 4.1 12.5 2.8 17.8-2 7.9-11.8 14.3-17.2 20.3-.9 1-3.9 .7-6.6 4-2.8 3.5-5.5 10.6-7.2 10.6-3 .1-8.4-3.2-8.4-3.2s.4 4 2.8 6.9c1.9 2.3 5.5 3.6 6.6 3.6 2.5 0 6-1.5 6.8-1.8 4-1.4 9.6-10.4 9.6-10.4s-10.5 11.6-10.7 17.8c-.1 2.7 2.3 5 1.8 7.7-.5 2.9-1.3 6-4.2 6.3-4.3 .4-10-1.3-10-1.3s2.5 4.5 6.5 6.7c2.5 1.4 5.6 1.6 8.3 .6 5.9-2.2 13-7.9 16.5-13.2 2.1-3.1 3.5-11.9 3.5-11.9s-6.4 13.2-5 18.9c1 4 6.6 8.6 6.6 8.6s-7.2 2.5-10.5 4.6c-5.3 3.4-12.9 16.6-12.9 16.6s-8.1-3.1-11.1-5.3c-1.9-1.4-3.1-5.2-5.4-5.9-1.7-.5-5.6 1.5-5.6 1.5l-4.2 17.1s2.2 4.8 4.1 5.5c3.3 1.1 7.5-2.8 11.1-3.1 3.6-.3 11 1 11 1l-13.2 7.9-.7 5.2 10.4 9.6s6.8-.8 8.6-2.9c2.4-2.8 2.2-12.3 2.2-12.3s2.5 2.8 3.1 4.7c.8 2.4-.5 6.9-.5 6.9l5 4.6 10 1s4.4-2.9 4.6-5c.4-3.6-5.8-10.5-5.8-10.5l11-1.5 1.9-8.3s3.2 10.8 7 13.2c2.4 1.6 6.9 1.5 9.6 .5 2.3-.8 5.9-5.4 5.9-5.4s-4.3 1.6-6.1 1.1c-1.6-.5-4-2.1-4.1-3.8 0-3.1 7.6-7.2 7.6-7.2s6.6 3.7 9.7 4c2.2 .2 5.8 0 7.3-1.6 1.7-1.7 1.5-7.9 1.5-7.9s-2 3-3.8 3.2c-1.9 .2-5.4-.7-6.2-2.4-1.5-3.3 1.8-11.8 1.8-11.8s7 2.1 10.1 .6c1.2-.6 3.4-3 3.7-5.2 .4-3.3-.2-4.8-.2-4.8s-1.9 4-4.2 3.9c-2.3-.1-5.5-1.5-7.1-3.2-2.7-2.9-4.4-8.5-4.4-12.5 0-4.8 2.6-9.4 4.2-13.9 .5-1.3 1.6-3.7 1.6-3.7s5.2 4.2 8 5.1c2 .6 6.6-.2 8.3-1.4 2.6-1.8 4.7-6.6 3.9-9.6-.7-2.5-4.5-4.6-4.5-4.6s.3 4 .1 5.8c-.2 1.3-3.5 2-4.7 2.4-1 .3-2.3-1-2.9-1.9-2.9-4.3-2.8-11-2.2-16.1 .4-3.7 5.3-11.1 5.3-11.1s7.7 6.1 11.6 7.4c2.9 .9 4.2-4 2.7-8.5-1.8-5.4-6.9-10.6-6.9-10.6s-14.8-13.9-17.8-18.3c-8.2-11.7-10.9-22.5-20.2-33.5-3.6-4.2-9.7-10.9-13.6-14.8-6.7-6.6-18.1-15.9-24.4-22.9-10.5-11.9-34.3-39.2-34.3-39.2l-11.5-17.7-48.7-1.2z" stroke-width="3"/><path d="M328.1 291.4s-2.8-6.8-4.7-9.8c-1.7-2.6-5.9-4.5-7.6-7.1-1.5-2.2-3.1-8.2-3.1-8.2" fill="none" stroke-width="2.5"/><path d="M303.5 276.5s4.1 5.6 4.7 8.4c.8 4.3-2.4 9.4-2.5 13.8 0 2.8 .8 6 .3 8.3-.4 1.9-2.3 6.1-2.3 6.1s4.5-2.2 6.2-4.1c.6-.7 4.7-5.2 4.7-5.2s-1.4 10.4-.2 14.6c.4 1.3 2.4 3.6 2.4 3.6" fill="none" stroke-width="2.5"/><path d="M305.1 349.4s1.4 5.1 2.6 7c1 1.6 4.2 4.7 4.2 4.7" fill="none" stroke-width="2.5"/><path d="M299.6 379.3s2.6-5.3 3-7.8c.4-2.7 .4-6.6-.5-9.3-.3-1-1.8-2.9-1.8-2.9" fill="none" stroke-width="2.5"/><path d="M291.4 361.9s2.7 5.4 2.5 7.9c-.3 3.7-3.2 8.2-4.2 11.8-.5 1.8-1.3 4.3-1.2 6.2 .1 1.5 1.5 4.7 1.5 4.7" fill="none" stroke-width="2.5"/><path d="M282.1 380.2s1.7-9.2 2-11.3c.2-1.8-.7-5.2-.7-5.2" fill="none" stroke-width="2.5"/><g transform="rotate(17.092 244.70527497 198.76321777)"><path d="m240.3 181.8-3.6 11.5" fill="none" stroke-width="2.5"/><path d="m246.2 185.1-3.5 8.8" fill="none" stroke-width="2.5"/><path d="m251 189-1.3 6.4" fill="none" stroke-width="2.5"/><path d="m255.8 191.9-1.6 6.1" fill="none" stroke-width="2.5"/></g><path d="m285.4 347.7-5.8 1.3-9-1.5s-.4 2.1 0 3.5c.2 .9 1.3 2.3 2.1 2.7 1.5 .7 3.8 1.4 5.5 1.2 .8-.1 2.4-1.4 2.4-1.4" fill="none" stroke-width="2.5"/><path d="M279.1 315.6s-3.6 5.4-3.8 8.1c-.2 2.5 1.3 5.7 2.5 7.9 1 1.9 2.1 3.5 4.1 4.3 1.7 .7 6.8 .6 6.8 .6s-4.4 2.8-6.5 3c-2.8 .3-6.7-.7-9.1-2.2-1.6-1-3.1-3.1-3.9-4.7-1.2-2.2-2.3-7.9-2.3-7.9" fill="none" stroke-width="2.5"/><path d="M259.5 316.4s-4.2 4.9-4.7 7.6c-.4 2.1 .7 4.9 .4 7-.2 2-.7 4-1.6 5.9-.9 1.9-4.5 7.6-4.5 7.6" fill="none" stroke-width="2.5"/><path d="M317.9 285.5s.6 6.9 0 9.8c-.6 3.1-3.9 9.7-3.9 9.7" fill="none" stroke-width="2.5"/><path d="M209.2 207.9s4.4 3.8 5.9 5.6c.8 1 4.4 6.3 4.4 6.3" fill="none" stroke-width="2.5"/><path d="M220.6 212.9s6 5.7 7.9 8.1c1 1.3 3.2 5.8 3.2 5.8" fill="none" stroke-width="2.5"/><path d="M231.3 217.7s4.4 5.6 6 8.2c1.2 1.9 3.3 6.5 3.3 6.5" fill="none" stroke-width="2.5"/><path d="M242.8 224.6s3.1 3.8 4.2 5.6c1 1.7 2.3 4 2.7 6 .4 1.9-.1 6.4-.1 6.4" fill="none" stroke-width="2.5"/><path d="M237.7 353.6c-.1-2-2.4-4.2-4.1-5.3-1.9-1.4-2.9-1.8-5.3-2.1-2-.3-5-.7-6.9 .1-2 .9-5 5.4-5 5.4s6.5-1.1 9.2-.5c2.9 .7 3.7 3.5 6.5 4.6 1 .4 2.5 1.2 3.5 .8 1-.4 2-1.9 2-2.9z" stroke-width="2.5"/><path d="M225.6 362.6c1.4 1.5 2.5 1.8 2.5 3.8 0 1.8-1.1 4.5-2.7 5.3-1 .5-2.5-.3-3.5-.5-1.8-.4-3.9-1.9-5.7-2-1.5-.1-3.6 .4-4.9 1.2-1 .6-2.1 1.9-2.8 3-.6 1.1-.4 2.4-.7 3.7-.1 .4-2.3-2.2-2.9-3.7-.6-1.6-.8-4-.3-5.6 .6-2.3 2.5-3.5 4.2-5.1 1.7-1.5 4.1-1.4 6.3-1.9 2.3-.5 5.5-.3 7.7 .4 .9 .2 2 .8 2.7 1.5z" stroke-width="2.5"/><path d="M235.4 391.8s3.7 1 5 1.9c.7 .5 1.1 .9 1.4 1.8 .5 1.8 0 4.7-1.2 6.2-1.7 1.9-5.5 2.2-8 2.9-1.7 .5-5.1 1.7-5.1 1.7s3.5-10 4.6-11.6c1.4-1.9 3.1-2.8 3.3-2.9z" stroke-width="2.5"/><path d="M269.9 399.6c1.2 .6 2.6 1.9 3.1 3.1 .6 1.5 .8 4 .2 5.5-.9 2.1-3.7 4-5.7 5-2.7 1.4-9.8 2.2-9.8 2.2s3.3-3.4 4.5-5.1c.7-1 1.8-2.5 2-3.7 .1-1.5-1.8-3.4-1.5-4.9 .2-1 1.3-2.1 2.3-2.4 1.4-.5 3.6-.3 5 .3z" stroke-width="2.5"/><path d="m331.6 293.4-5.9-7.8" fill="none" stroke-width="1.6"/></g><g transform="translate(-6.626506 7.2289158)"><path d="M344.5 274.9s3.7 3.3 8.2 3.2c3.9-.1 8.7-3.8 10.9-7 1.3-1.9 2.8-14.9 1.9-17.9-1.1-3.8-4.9-9.1-7.7-10.9-2.8-1.7-5.9-1.9-8.3-1.3-1.2 .3-2.3 1.7-3.2 2.6-.7 .6-2 1.4-2 2.3 0 .5 .6 1.1 1 1.5 1.4 1.4 5.5 3.8 5.5 3.8s-5.1 2.4-7.3 2.1c-2-.4-4.7-2.2-5.6-4-1.2-2.4-.9-6.4 0-8.9 .8-2.2 3.2-4.7 5.3-5.9 2.2-1.4 8.2-2.3 8.2-2.3s-9.3 1.3-13.1 .3c-3.3-.8-7.3-3-9.8-5.3-1.3-1.1-2.8-3-3.2-4.7-.5-2-.1-5 .9-6.9 1-1.8 3.3-3.9 5.3-4.3 1.9-.5 4.8 .4 6.5 1.4 1.4 .9 3.7 4.2 3.7 4.2s-3.3-.6-4.6-.1c-1 .4-2.6 1.4-2.6 2.5 0 1.6 2.3 3 3.7 3.9 1.6 1 5.8 1.9 5.8 1.9l7.2-.2 5.7 .8s-6.7-14.4-9.5-19.8c-1.6-3.1-4-11.1-5-14.5-1.3-4.4-1-4.9-2.5-9.3-1.7-5.1-4.7-12-8.7-15.5-2.3-2.1-7.4-4.3-10.4-5.1-2.5-.7-5.1-.5-7.7 0-2 .4-4.7 1.6-5.8 3.2-1.3 1.9-1.8 5.4-1 7.5 .3 .7 1.2 1.3 1.8 1.7 1.3 .8 3.4 1.5 4.9 1.7 2.2 .2 5.3 0 7.3-.9 .5-.3 1.5-1.4 1.5-1.4s-1.4 5.3-3 7c-1.7 1.7-4.9 3.1-7.3 3.3-2.7 .3-6.5-.5-8.8-1.9-2.9-1.9-6.2-5.8-7.1-9.1-1.1-3.9-.3-9.7 1.6-13.2 1.7-3 5.7-6 8.9-7.3 2-.8 7.2-.7 7.2-.7l3.1 1s-3.8-1.1-5.4-1.7c-1.7-.7-4.1-1.4-5.5-2.6-2.7-2.4-5.8-6.5-6.6-10-.5-2.2 .1-5.5 .9-7.7 1-2.7 2.9-6.4 5.1-8.2 2.3-1.8 6.3-3.1 9.2-3.2 1.8-.1 4.3 .5 5.8 1.5 2 1.4 4.3 4.1 4.6 6.5 .1 1.1-1.3 3.4-1.3 3.4s-2.5-3.3-4.1-3.9c-1.6-.6-4.2-.7-5.8 0-1 .5-2 1.7-2.4 2.7-.8 1.9-1.5 5-.7 7 .9 2.1 4.1 3.5 6.2 4.6 2 1 7.2 2.1 7.2 2.1l7.5 5.6s-1.2-9.9-1.1-14.2c.1-3.7 .6-8.5 1.4-12.1 1.1-4.8 3.1-11 5.3-15.4 3.1-6.5 10-13.6 12.9-20.2 1-2.2 1.9-5.4 2.2-7.9 .3-3.1 .2-7.3-.8-10.3-.6-1.9-2.3-4-3.5-5.6-1.3-1.7-2.9-4.5-4.9-5.4-1.4-.6-3.7-.4-5 .1-1.4 .5-2.9 1.8-3.7 3s-1.5 3.1-1.1 4.1c.3 1 2.8 3.4 3.7 3.1 .8-.3 6.7-1.5 6.7-1.5s-1.6 4.9-3.5 6.4c-1.9 1.4-7.2 1.7-10.7 1.3-3.5-.4-8-4.1-11-6.4s-5.5-4.8-6.5-7.3c-1-2.5-.8-6.1-.2-8.2 .6-2.1 2-4.4 3.5-5.6 1.2-.9 4.8-1.6 4.8-1.6s-5.6-2.2-7.5-3.9c-2-1.8-4.4-4.7-5.1-7.3-.9-2.9-1.1-7.4 .2-10.2 1.8-3.9 5.4-8.4 9-10.6 2.5-1.5 7.9-3.8 10.8-3.9 2.1 0 5.1 2.4 6.6 3.8 1.5 1.4 2.7 4.4 2.3 6.4-.3 1.5-3.3 3.9-3.3 3.9s.8-4 0-5.4c-.7-1.1-2.5-2.2-3.8-2.2-1.8 .1-4.1 1.8-4.8 3.4-.5 1.2 0 3.1 .6 4.3 1.3 2.9 7 8 7 8l11.9 3.4 7.7 5 2.2 3.1 3.9-9s7.3-7.4 11.3-9.2c2.1-1 5.4-1.8 7.8-1.4 2.3 .4 5 2.2 6.6 3.9 1.2 1.2 3 3.2 2.7 4.8-.3 1.8-4.5 4.3-4.5 4.3s1-3.8 .1-5c-.9-1.3-3.3-1.8-4.8-1.7-1.5 .1-3.4 1.3-4.6 2.3-1.5 1.2-3.1 3.2-3.9 4.9-.9 1.8-1.7 4.6-1.6 6.6 .1 3 2.2 6.7 3.3 9.6 1.6 4.1 4.7 9.3 5.7 13.6 .5 2.1 .6 5.1 .3 7.3-.2 1.3-1.3 4.3-1.3 4.3l-2.6 5.1s6.6-6.1 10.2-7.3c2.7-.9 6.9-1.3 9.4 0 3.1 1.5 5.8 6 7 9.2 .6 1.5 .9 3.8 .5 5.3-.4 1.7-1.9 3.8-3.1 5.1-.9 .9-3.4 2.4-3.4 2.4s2.3-5.4 1.9-7.7c-.3-2-1.8-4.9-3.6-5.8-2.3-1.2-6.5-.7-8.7 .7-1.8 1.2-2.9 4.4-3.4 6.5-.6 2.5 .7 6 0 8.5-.8 2.7-3.2 5.9-5.1 8-2.6 3-7.5 5.5-10.2 8.5-2.1 2.3-9.2 12.7-10.2 14.8-1.2 2.5-2.5 6.2-2.2 9 .2 1.2 1.9 3.6 1.9 3.6s1.4-4 2.7-5.3c2.6-2.8 7.6-4.8 11.1-6.3 2.6-1.1 7.3-.5 9.2-2.7 1.6-1.8 1.9-5.8 1-8-.7-1.6-3.4-3.2-4.6-3.4-1.2-.2-2.2 .7-2.2 .7s3-3.8 4.8-4.1c2.4-.5 6.1 .8 7.7 2.7 1.3 1.4 2.8 4 3 5.9 .3 2-.3 5.3-1.1 7.2-.8 2-3.9 3.2-5.3 4.8-1 1.1-3.3 2.7-2.9 4.1 .5 1.9 4.2 1.7 5.8 2.7 2.7 1.7 6.4 4.1 8.5 6.5 1.3 1.5 2.7 3.7 3.1 5.6 .8 3.4 .5 8.3-.5 11.6-.6 2-2 4.8-3.6 6.1-.8 .6-2.3 .9-3.4 1-2 .1-5.1 .2-6.8-1-1.4-.9-2.9-4.8-2.9-4.8l-.7-1.7s5 3 7.3 2.7c1.3-.2 3-1.4 3.4-2.7 .6-1.6-.2-4.3-1.5-5.6-1.5-1.6-4.9-1.6-7-1.9-1.7-.3-4-1.1-5.9-.5-2.2 .8-5.3 1.7-7.3 2.9-1.5 .9-3.1 2.6-4.4 3.9-.9 .9-2.4 1.9-2.9 3.1-1.5 3.9-.6 12.1-.2 16.2 .3 2.7 1 6.4 1.9 9 2.5 7.1 4.7 11.2 7.6 18.1 2.3 5.8 8 18.3 9.9 24.2 .8 2.6 2.2 6 2.7 8.7 .5 3.2 .4 7.5 .5 10.7 .2 5.1 1.1 10-.2 15-.8 3.1-3.1 8.6-4.9 11.2-2 2.9-4.6 7.2-7.5 9.2-2.7 1.9-7.1 3.2-10.4 3.4-2.6 .2-6.6-.2-9-1.1-3.6-1.4-11.1-6.9-11.1-6.9" stroke-width="3"/><path d="M316.1 12.9s-2.4 8-1.9 10.8c.6 3.4 1.8 7.9 3.7 10.7 1.6 2.2 4.6 4.4 7 5.7 3.9 2.1 14 4.6 14 4.6" fill="none" stroke-width="2.5"/><path d="M331.2 51.7s-5.8 3-7.6 5c-1.4 1.4-2.9 3.8-3.3 5.7-.4 2.1 .9 7.2 .9 7.2" stroke-width="2.5"/><path d="M372.7 81.8s-4.9 9.9-7.9 13.5c-1 1.2-2.7 2.5-3.9 3.5-1.2 .9-4.4 2.8-4.4 2.8" stroke-width="2.5"/><path d="M367 112.2s-4.4-1.3-6.3-1.1c-1.5 .2-3.6 1-4.8 2-1.2 .9-3.1 3.7-3.1 3.7" stroke-width="2.5"/><path d="M393.7 161.8s-5.5-6.4-8.5-8.5c-3-2.2-7.8-4.4-11.6-4.6-4.2-.3-9.9 1.4-13.5 3.5-2.5 1.4-4.9 4.4-6.8 6.6-1.9 2.3-5.7 8.1-5.7 8.1" fill="none" stroke-width="2.5"/><path d="M356.5 225.3s3.9 5 5 7c.8 1.6 2 5.7 2 5.7" stroke-width="2.5"/></g><g transform="translate(233.34824 -18.075903)"><g transform="translate(-176.76768 -4.2424243)"><path d="M134.4 106.7s-9.5-5.7-14.3-6.3c-3.3-.4-8-.4-11.3 .2-4.7 .9-11.7 6.2-16.5 6.8-2.3 .3-4.1 .6-5.8-.8-2.9-2.5-.7-7.5-2.5-10.8-.9-1.6-3.1-3.2-4.8-4-2.2-1-5.6-1.9-8-1.6-1.5 .2-4.6 2-4.6 2s4.1 2 5.1 3.4c2.2 3.1 .6 8.8 2.5 12.1 .8 1.3 2.6 2.5 3.9 3.4 1.3 .9 3.2 2.2 4.8 2.6 3.6 .9 8.9 .7 12.6 0 4.5-.9 9.5-5.9 14-6.8 3.4-.7 8.3 .6 11.7 1.1 2.5 .4 8 2.6 8 2.6l5.1-4z" stroke-width="2.5"/><path d="M101.3 87.9c.5-1.5 .9-1 2.3-1.5 1.5-.5 1.4-.8 2.6 .2 1 .9 1.3 .6 1.5 2 .4 3.6 0 7.2-1.4 10.5-.6 1.4-2.2 3.2-2.2 3.2s-1.2-1.4-1.7-3.1c-1.1-3.6-2.2-7.8-1.1-11.4z" stroke-width="2.5"/><path d="M103.2 115.4c0 1.5 .5 1.2 1.7 2.2 1.2 1 1.1 1.2 2.5 .6 1.3-.5 1.5-.1 2.1-1.4 1.6-3.2 2.3-6.8 2.1-10.4-.1-1.5-1-3.8-1-3.8s-1.5 .9-2.6 2.4c-2.2 3-4.6 6.6-4.7 10.4z" stroke-width="2.5"/><g transform="translate(-537.30128 8.114194)"><path d="M688.4 102.2s-14.5 15.1-22 19.9c-7.1 4.6-18.8 6.6-25.9 11.2-7.2 4.6-15.9 12.4-21 19.2-3.5 4.7-6.6 12-8.7 17.5-2 5 2.8 11.9 .8 12.6-2.7 .8-7.6 4.3-10.8 9.8-2.2 3.8-3.2 9.7-3.7 11.5-.7 2.5-.2 6.4 1.4 8.4 1.8 2.2 8.7 3.5 8.7 3.5s-3.1-5.4-2.4-7.7c.5-1.9 3-3.7 4.9-4.2 2.8-.7 6.4 .5 6.4 .5s-2.7 8.4-1.7 11.9c.7 2.7 4.7 4.7 5.6 7.3 .9 2.5 1.1 6.2 .3 8.7-1.2 4.3-8.4 12.2-8.4 12.2s11.1-3.4 14.7-6.6c3.1-2.8 6.2-7.8 7-11.9 .8-3.8-3-9.2-1.7-12.9 1.6-4.7 11.5-11.9 11.5-11.9s.5 8.7 1.4 12.2c.6 2.4 3.7 5.3 3.1 7.7-.8 3.3-6.9 4.3-8.4 7.3-1.5 3-1.3 7.9-.7 11.2 .4 2.4 1.6 5.6 3.1 7.3 2.4 2.7 7 5 10.5 5.9 1.2 .3 4.2 0 4.2 0s-7.1-4.5-8.4-7.7c-.7-1.8-.5-4.6 .3-6.3 1-2.1 3.8-3.8 5.6-5.2 2.5-2.1 6.7-4.1 8.7-6.6 2.1-2.6 4-6.9 4.9-10.1 .9-3.5 .7-11.9 .7-11.9s-.3 6.4 1.4 9.5c1 1.8 5.1 4.9 6.3 6.6 .9 1.4 2.3 3.6 2.1 5.2-.2 2.1-2.8 4.1-3.8 5.9-1 1.6-3.1 5.6-3.1 5.6s9.4-4.4 12.6-7.3c2.9-2.7 6.7-7 7.3-10.8 .3-2-1.1-4.7-1.7-6.6-.4-1.4-1.3-3.2-1.7-4.5-.4-1.3-1.5-3.2-1-4.5 .7-2.3 5.9-5.2 5.9-5.2s-1.3 4.4-1 6.3c.4 3.2 4.2 9.8 4.2 9.8s.4-6 2.1-7.7c2.9-3 9.6-2.2 13.3-4.2 4.2-2.4 11.4-9.6 14.4-13.4 .6-.8 6.4 6.7 10 4 5.8-4.4 10.1-9.8 14.4-18.5 3.3-6.7-.9-16.3-.6-24.9 .3-9.3 3.1-21.1 2.8-22-1.5-4.8-7.5-10.6-7.5-10.6l-1.7-22.7-11.5-13.6-49.3 13.6 6.3 7.3z" stroke-width="3"/><path d="M729.6 47.7s2.6-3.5 3.4-6.4c.5-1.8 .1-7.1-.2-9.7-.3-2.5-1.1-3.4-1.1-3.4s-.5 3-1.2 4.5c-1.2 2.6-5.9 7.5-5.9 7.5s.8-3.4 .7-4.9c-.3-4.6-4.2-14.8-4.2-14.8s-1.8 10-4.2 13.4c-2.1 2.9-5 2-8.4 3.2-8.6 3-24.3 .7-34.1 4.7-4 1.6-12.4 7.4-12.4 7.4s-10.3 3.6-16.1 2.5c-2.1-.4-4.6-2.3-6.7-1.9-3.7 .7-6.8 .6-9.9 1.6-3.9 1.2-4.2 9.5-2.9 13.4 .4 1.3 2.2 2.5 2.6 3.8 .6 2.2-1.3 5.5-.6 7.7 .8 2.6 3.3 5.8 5.7 7 3.4 1.6 8.6 .2 12.1-1 3.9-1.3 8.1-1 10.2-4.5 .9-1.4 3.5-6.7 3.5-6.7s6.2 4.5 7.7 8.3c1.3 3.3 1.2 8.6-.3 11.8-2.2 4.7-8.2 9.6-13.1 11.5-4.4 1.7-11.3-1.6-15.6 .3-3.4 1.5-6.8 2.8-8 6.4-.8 2.3-1.2 7.1 .3 8.9 1.8 2.1 5.6 .1 7 2.6 .8 1.4 .6 6.7 .6 6.7s6.2-4 7.7-6.7c.9-1.7 1-6.4 1-6.4s15.2 1 21.7 1c4.5 0 12.2 1.1 16.3-1 3.2-1.6 5.7-5.5 6.4-8.9 .3-1.3-1.3-4.1-1.3-4.1s2.3-1.4 3.5-.3c2.9 2.7 4.1 6.2 4.1 10.2 .2 7.1-.7 17.5-3.8 23.9-1.8 3.7-5.1 8.6-8.6 12.2-1.5 1.4-3 2.6-4.4 3.5-3.6 2-9.6 2-13.1 4.1-2.4 1.5-5.1 4.2-6.4 6.7-1.1 2-1.7 5.1-1.6 7.3 .2 2.8 3.2 8.9 3.2 8.9l2.5-7.3 12.5-6s16.5-3.7 22.6-7.5c6.6-4.2 6.8-6.6 6.8-6.6s-1.5 9.1-9.3 16.2c-2.4 2.2-9.5 5.5-9.5 5.5s13.5-1 18.5-3.5c6-3 12.6-9.6 16.5-15 3.5-4.9 9-21.8 9-21.8s-4.3-15.8-7.5-23.3c-1.8-4.1-8-12.5-8-12.5s6.1 8.7 8 12.8c4.2 9.1 10 31.9 10 31.9s4.8-14.6 5.5-21.1c.5-4.8 .8-11.4-.5-16-1.1-4-6.5-12-6.5-12s5.1 8.4 6.5 12.4c1.5 4.5 0 11.7 2.6 15.7 3 4.6 10 10 15.5 10 2.3 0 5-2.3 6.5-4 2-2.4 4.4-6.4 4-9.5-.2-2-4-5.5-4-5.5s-1.8 4.9-3.2 6.3c-1.1 1.3-3.3 .8-4.8-.1-1.3-.8-1.1-4.8-1.4-6.3-1.2-7.5 3.4-16.3 .8-22.4-.9-2.1-3.8-7.6-6.4-9.2-1.7-1.1-8.1-3.9-8.1-3.9s4.3-2.8 5.5-4.5c2.6-3.8 4.2-10 5-14.5 .5-3.3 0-11 0-11s-10.2 .3-14.5 1c-2.5 .4-8.2 2-8.2 2z" stroke-width="3"/><g transform="translate(149.02369 7.1978252)"><path d="M149.3 142.9a12.5 7.4 0 1 1-25 0 12.5 7.4 0 1 1 25 0z" stroke-width="2.5" transform="scale(-1 1) rotate(-23.67 -407.92929668 1706.1082594)"/><path d="M150 141.4a8 8 0 1 1-16 0 8 8 0 1 1 16 0z" stroke-width="2.5" transform="translate(391.31753 -88.325583)"/><path d="M533.9 46.1c-.6 0-1.1 .1-1.7 .2-1.1 .1-2 .3-2 .3l.8 3.4s.7-.1 1.6-.2 2 0 1.8 0c-.1 0 .6 .8 .7 .9 .2 .6 .1 2.7-.2 3.3-.1 .2-.9 .9-1 .9 .3-.1-.6 0-1.2-.1-.6-.1-1.2-.2-1.2-.2s-1.8-.2-2 .4c-.3 .8 1 2.6 1 2.6s.7 .2 1.5 .3 1.7 .4 2.9 0c1.5-.5 2.4-1.4 3-2.7 .8-1.7 1-3.6 .5-5.5-.4-1.3-1.1-2.4-2.6-3.1-.7-.3-1.4-.4-2-.4z"/><path d="M532.5 40.8s-2.8 .4-3.9 .9c-2.2 .9-4.5 2.9-4.8 5.3-.2 1.3 .3 2.3 1.2 3.2 1 .9 2.5 .8 3.9 .9 2 .1 4.4-1.5 6.4-1.2 2.8 .3 6.4 2 8.5 3.9 1 .9 1.2 3 2.3 3.7 1 .6 2.8 1.1 3.9 .5 1.1-.5 1.6-2.4 2-3.5 .1-.6 .2-1.4 0-2-.2-.8-1-1.8-1.6-2.5-.8-.8-3-2.1-3-2.1" stroke-width="2.5"/></g><path d="M630.7 65.7s4.9-6.5 7.1-7.4c2.2-.9 3.1-.8 3.5 0 .4 .8 .3 2-1.3 3.7-1.7 1.6-9.2 3.7-9.2 3.7z" fill="none" stroke-width="2.5"/><path d="M729.2 59.3s2.7-4.4 4.6-5.5c2.9-1.7 11.1-2 11.1-2s1.4 7.1-.5 9c-.9 1-3.5-.6-4.4 .4-1.2 1.2 .7 4.6-.5 5.8-.8 .8-3.9 .3-3.9 .3s.1-5-1.3-6.5c-1-1.2-5-1.5-5-1.5z" stroke-width="2.5"/><path d="M721.8 61.8s-5.5 11.1-9.1 14.8c-1.9 2-5.1 4.1-7.7 4.9-5 1.6-18.2 2.5-18.2 2.5l-.8 1s14.8-3.8 19 0c1.6 1.4 1.6 5.1 .7 7-.7 1.7-2.8 4-4.3 4.9-2.4 1.5-8.8 3.2-8.8 3.2" fill="none" stroke-width="2.5"/><path d="M717.6 118.1s.8 8.5 0 11.9c-1.3 5.5-3.7 10.3-6.6 15.2-1.1 2-4.2 6.3-4.2 6.3" fill="none" stroke-width="2.5"/><path d="M629 189.8s-6.3 4.3-8.6 6.8c-1.7 1.9-4.3 7.6-4.3 7.6" fill="none" stroke-width="2.5"/><path d="M694.4 179.2s-12.2 3.9-17.3 7.3c-2.3 1.6-4.5 5-5.7 7.5-1.9 4-3 11.4-3 11.4" fill="none" stroke-width="2.5"/><path d="M693 198.3s6.9-6.8 9.8-9.2c3.8-3.2 11.2-5 14.1-9.1 1.8-2.7 2.1-10.5 2.1-10.5" fill="none" stroke-width="2.5"/><path d="M627.6 153.9s-.5 9.6-2.1 13.4c-.8 1.9-2.7 5.2-4.7 7.5-4 4.6-8.9 8-8.9 8" fill="none" stroke-width="2.5"/></g></g><path d="M-71.2 207.3s2.2-8.9 4.1-12.6c1.2-2.4 5.6-7 5.6-7" fill="none" stroke-width="2.5"/></g></g></g></g><g transform="matrix(0.1980 0.1136 -0.1980 0.1136 26.000 39.532)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ffe3a1" stroke="#ffe3a1" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">0</text></g><g transform="matrix(0.1980 -0.1136 0.0000 0.2294 35.899 56.678)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#b97f24" stroke="#b97f24" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">−5</text></g><g transform="matrix(0.1980 0.1136 0.0000 0.2294 16.101 56.678)"><rect x="-47" y="-47" width="94" height="94" rx="9" fill="#ecb955" stroke="#ecb955" stroke-width="5"/><text y="17" text-anchor="middle" font-family="var(--disp)" font-weight="800" font-size="52" fill="#17130c">+5</text></g></svg>`;
+const lionBuyIn=()=>{const s=draft.redlion;return `${fmt(s.buyIn)} buy-in · Winner takes the pot`};
+function lionSetV(){
+ const s=draft.redlion,x=setBits(s);
+ return `<div class="pane page scroll choose"><header class="who"><span class="nm">Red Lion Shift</span></header>
+ <p class="nb"><b>How it works:</b> Two cards each, one target and three draws. If the Spike dice match between draws, everyone bins their hand. The closest to the target takes the pot.</p>
+ <h3>Game Settings</h3><div class="set2 boxed">${x.step('startCredits','Starting Credits',fmt(s.startCredits))}${x.step('buyIn','Buy-In per Game',fmt(s.buyIn))}</div>
+ <p class="muted small">Games are short: One deal each. There is no betting and no folding.</p>
+ ${x.colours}
+ <div class="row foot"><button class="btn ghost" data-a="play">Back</button><button class="btn primary" data-a="sh-names">Continue</button></div></div>`;
+}
+const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${net.profile&&ONLINE_OK?'<br>Red Lion Shift nights don’t count towards profile stats yet.':''}</p>`;
+
+const spikeDie=n=>`<span class="die spd">${icon('v-'+n,'vi')}</span>`;
+function lionHead(seat,side){
+ const g=st.game,q=g.ps[seat],ph=g.phase;
+ const big=ph==='draw'||ph==='spike'?`<span class="nwr">Draw ${g.draw}<small>/${LE.DRAWS}</small></span>`:ph==='deal'?'Deal':ph==='roll'||ph==='aim'?'Target':'Reveal';
+ return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'card':'cards'}</span>`);
+}
+const lionMoved={add:'You added a card.',swap:'You swapped a card.',stay:'You stayed.'};
+function lionV(seat){
+ const g=st.game,q=g.ps[seat],ph=g.phase,act=LE.actor(g),t=g.target;
+ if(ph==='coin')return shiftCoinV(seat);
+ if(ph==='result')return shiftResultV(seat);
+ if(ph==='over')return overV(seat);
+ const wait=LE.live(g).filter(i=>!g.ps[i].ready),pane=(side,mid,foot)=>`<div class="pane sh ${cardSet()}">${lionHead(seat,side)}<div class="grow ctr">${mid}</div>${foot||''}</div>`;
+ const deals=seat===g.dealer,dealer=s=>obTop('Dealer',deals?'You':name(g.dealer),col(g.dealer),s);
+ if(ph==='deal')return pane(dealer('Dealing'),'<p class="muted">Your cards are being dealt.</p>')+shiftDealV(seat);
+ if(ph==='roll')return pane(dealer('Rolls the dice'),deals?'<p class="say">Roll for the target</p><p class="muted">The gold die is the number to aim for. The silver die is the shape that breaks a tie.</p>':`<p class="say">${name(g.dealer)} rolls next</p><p class="muted">Look at your two cards, but keep them hidden.</p>`,
+  deals?'<button class="btn primary" data-a="sh-dice">Roll the Dice</button>':'');
+ if(ph==='aim'){
+  const roll=tumbling(seat),v=roll?sgn(SE.GOLD[rnd(6)]):sgn(t.v),s=roll?SE.SUITS[rnd(3)]:t.suit;
+  return pane(obTop('Next','Draw 1','',q.ready?waitFor(wait):`${LE.DRAWS} draws to go`),`<div class="bigdice ${roll?'rolling':''}">${goldDie(v)}${suitDie(s)}</div><p class="say">${roll?'Rolling…':`Aim for ${sgn(t.v)}`}</p><p class="muted">${roll?'&nbsp;':q.ready?waitFor(wait):`${Suits(t.suit)} break a tie. The target stays the same all game.`}</p>`,
+   `<button class="btn primary" data-a="rl-aimed" ${roll||q.ready?'disabled':''}>${q.ready?'Ready':'I’m Ready'}</button>`)}
+ if(ph==='draw'){
+  const nx=g.order[g.pos+1],side=obTop('Now Playing',act===seat?'You':name(act),col(act),`Next: ${nx!=null?(nx===seat?'You':name(nx)):g.draw<LE.DRAWS?'Spike Dice':'Reveal'}`);
+  if(act!==seat){const m=q.did[g.draw-1];
+   return pane(side,`${targetLine()}<p class="muted">${m?`${lionMoved[m]} You have ${plural(q.keep,'card')}.`:'Keep your cards hidden.'} ${name(act)} is choosing.</p>`)}
+  const b=(m,l,d,c)=>`<button class="btn ${c||''}" data-a="rl-move" data-m="${m}">${l}<small>${d}</small></button>`;
+  return pane(side,`${targetLine()}<p class="say">Add, swap or stay?</p><p class="muted">${g.draw===LE.DRAWS?'This is your last draw.':'Take any card from the draw pile, then tap what you did.'}</p>`,
+   `<div class="row acts rl3">${b('add','Add','Draw 1')}${b('swap','Swap','Bin 1, draw 1')}${b('stay','Stay','Keep all','primary')}</div>`);
+ }
+ if(ph==='spike'){
+  const roll=tumbling(seat),done=g.spike&&!roll,hit=done&&LE.matched(g),next=`Then: Draw ${g.draw+1}`;
+  if(!g.spike)return pane(obTop('Spike Dice',deals?'You roll':`${name(g.dealer)} rolls`,col(g.dealer),next),`${targetLine()}<p class="say">Will the dice match?</p><p class="muted">If they do, everyone bins their hand and is dealt the same number of new cards.</p>`,deals?'<button class="btn primary" data-a="rl-spike">Roll the Spike Dice</button>':'');
+  const [a,b]=roll?[1+rnd(6),1+rnd(6)]:g.spike;
+  return pane(obTop('Spike Dice',roll?'Rolling':hit?'Match':'No Match',hit?'var(--sand)':done?'var(--good)':'',next),`<div class="spk ${hit?'hit':''} ${roll?'rolling':''}">${spikeDie(a)}${spikeDie(b)}<span class="stg">Target<span class="tline">${goldDie(sgn(t.v))}${suitDie(t.suit)}</span></span></div>${roll?'<p class="say">Rolling…</p><p class="muted">&nbsp;</p>':hit?`<p class="say flash">Bin Your Hand!</p><p class="muted">Discard every card and take <b>${q.keep} new</b>.${deals?' You deal them.':''}${q.ready?` ${waitFor(wait)}`:''}</p>`:`<p class="say">No match</p><p class="muted">Keep your ${plural(q.keep,'card')}.</p>`}`,
+   roll?'':hit?`<button class="btn primary" data-a="rl-go" ${q.ready?'disabled':''}>${q.ready?'Ready':'I’ve Got My New Cards'}</button>`:deals?`<button class="btn primary" data-a="rl-go">Start Draw ${g.draw+1}</button>`:'');
+ }
+ if(ph==='reveal')return shiftRevealV(seat,wait);
+ if(ph==='tie')return pane(obTop('Tie','Card Draw','var(--sand)'),`${targetLine()}<p class="say flash">Still a tie!</p><p class="muted">Same ${SE.SUIT_NAME[t.suit]} count, same number of cards and the same card values, so each draws a card. The highest card wins. Draw again if they match.</p>`,highRow(seat));
+ return '';
+}
+const LION_HOW={suits:t=>`Most ${suitWord(t.suit,2)}.`,cards:()=>'Most cards.',high:()=>'Higher card.',draw:()=>'Won the card draw.'};
+function lionHow(R,r,t){
+ return `${r.off?`Off by ${r.off}.`:'On target.'}${r.suits!=null?` ${r.suits} ${suitWord(t.suit,r.suits)}.`:''}${r.win&&LION_HOW[R.how]?' '+LION_HOW[R.how](t):''}${r.win?` Wins ${fmt(st.game.pot)} credits.`:''}`}
+
+/* ---------- the Guide ---------- */
+const LION_CREDIT=`<p class="credit muted small">Lion picture: <a href="https://commons.wikimedia.org/wiki/File:Lion_Rampant.svg" target="_blank" rel="noopener">“Lion Rampant”</a> by Sodacan, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Recoloured, simplified and placed on a card. The picture is shared under the same licence.</p>`;
+function lionGuide(tab){
+ if(tab==='cards')return shiftGuide('cards').replace('Coruscant Shift uses','Red Lion Shift uses').replace(/<\/div><\/div>$/,`${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'Spike Dice','Two matching dice from Corellian Spike, with six symbols each. The dealer rolls them after the first and second draws. The Datapad rolls all the dice for you.')}</div></div>`)+LION_CREDIT;
+ return `<div class="guide rulecards shcol-gold">
+  ${gCard(goldDie('−5'),'1. The Aim','Get the total of your cards as close as you can to the number on the gold die.'+rx('Example','The target is −5. Cards of −8 and +3 make exactly −5.'))}
+  ${gCard(shCard(3,'t'),'2. The Deal','Everyone pays the buy-in and gets two cards, face down. The dealer changes every game, moving to the left.'+rx('Two players','The dealer can deal the cards in any order.'))}
+  ${gCard(suitDie('t'),'3. The Target','The dealer rolls the gold and silver dice. The target stays the same all game.'+rx('Gold die','The number to aim for.')+rx('Silver die','The shape that breaks a tie.'))}
+  ${gCard(shCard(-4,'s'),'4. Draw','There are three draws. The player to the dealer’s left goes first and the dealer goes last. On your turn, pick one:'+rx('Add','Draw a card, so you have one more.')+rx('Swap','Discard a card, then draw a new one.')+rx('Stay','Keep your cards as they are.'))}
+  ${gCard(`<span class="spk g">${spikeDie(4)}${spikeDie(4)}</span>`,'5. Spike Dice','After the first and second draws, the dealer rolls the two Spike dice.'+rx('A match','Everyone bins their whole hand and is dealt the same number of new cards.')+rx('No match','Keep your cards and carry on.')+rx('How often','A match comes up about once in every six rolls.'))}
+  ${gCard(goldDie('0'),'6. The Reveal','After the third draw, everyone enters their cards. The closest total wins the pot. Tap a card’s number, then its shape.')}
+  ${gCard(suitDie('s'),'7. A Tie','The Datapad checks these in order:'+rx('First','The most cards with the silver die’s shape. Zeros count as every shape.')+rx('Second','The most cards.')+rx('Third','The higher card, plus or minus. If those match, the next highest, and so on.')+rx('Still a tie','Each tied player draws a card. The highest wins.'))}</div>${LION_CREDIT}`;
 }
 
 
@@ -3023,7 +3236,7 @@ function recapData(s){
   (g.history||[]).forEach(r=>(r.rows||[]).forEach(x=>{if(/Sabacc/.test(x.label||''))sabaccs++;
    if(shift){if(x.off===0)sabaccs++;return}
    if(x.win){const k=handScore(x.label);if(!best||k<best.k)best={k,label:x.label,i:x.i,sand:x.sand,blood:x.blood}}}))});
- return {game:gameName(s),shift,date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+ return {game:gameName(s),shift,lion:isLion(s),matches:games.reduce((a,x)=>a+(x.matches||0),0),date:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
   players:order.map(i=>({name:s.players[i].name,colour:s.players[i].colour,credits:s.players[i].credits,net:s.players[i].credits-start})),
   lead:lead.map(i=>s.players[i]),games:games.length,rounds,sabaccs,pot,best:best&&best.k<10?Object.assign(best,{name:s.players[best.i].name,colour:s.players[best.i].colour}):null,
   potName:pot?pot.who.map(i=>s.players[i].name).join(' & '):''};
@@ -3056,7 +3269,7 @@ async function drawRecap(d){
   x.textAlign='right';x.font=`600 30px ${B}`;x.fillStyle=p.net<0?'#e0525a':'#9ad77e';x.fillText((p.net<0?'−':'+')+Math.abs(p.net).toLocaleString('en-GB'),W-120,mid);
   x.fillStyle='#eef6f2';x.font=`700 34px ${D}`;x.fillText(p.credits.toLocaleString('en-GB')+' cr',W-270,mid)});
  /* the numbers */
- const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],[d.rounds,(d.shift?'Deal':'Round')+(d.rounds===1?'':'s')],[d.sabaccs,d.shift?'On Target':d.sabaccs===1?'Sabacc':'Sabaccs']];
+ const ty=top+rows.length*rh+30, tiles=[[d.games,d.games===1?'Game':'Games'],d.lion?[d.matches,d.matches===1?'Dice Match':'Dice Matches']:[d.rounds,(d.shift?'Deal':'Round')+(d.rounds===1?'':'s')],[d.sabaccs,d.shift?'On Target':d.sabaccs===1?'Sabacc':'Sabaccs']];
  tiles.forEach(([v,l],k)=>{const tw=(W-180-40)/3,tx=90+k*(tw+20);x.fillStyle='#00000055';rr(tx,ty,tw,130,18);x.fill();
   x.textAlign='center';x.fillStyle='#38cbbb';x.font=`800 56px ${D}`;x.fillText(String(v),tx+tw/2,ty+68);x.fillStyle='#9cb9b2';x.font=`500 28px ${B}`;x.fillText(l,tx+tw/2,ty+108)});
  let ly=ty+180;x.textAlign='center';x.font=`500 32px ${B}`;
@@ -3101,7 +3314,7 @@ function handle(el,seat){
  case 'step':draft.touched=true;stepSettings(draft.settings,el.dataset.k,+el.dataset.d);break;
  case 'confirm-names':{if(tt.set.link)return;
   const players=ttPlayers();
-  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant==='shift'?{type:'START',variant:'shift',players,settings:clone(draft.shift)}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
+  const go=()=>{past=[];st=null;view='game';ttBegin();dispatch(draft.variant!=='kessel'?{type:'START',variant:draft.variant,players,settings:clone(draft[draft.variant])}:{type:'START',players,version:VERSION,settings:clone(draft.settings)});past=[]};
   if(st&&st.screen!=='final'&&st.night.games.length+(st.game&&st.game.phase!=='pick'?1:0)>0){ask(seat,'Start a new night?','This replaces the night that is saved on this phone.','Start new night',go);break}
   go();return;}
  case 'flip':dispatch({type:'FLIP'});return;
@@ -3136,7 +3349,7 @@ function handle(el,seat){
  case 'next':dispatch({type:'NEXT'});return;
  case 'newgame':dispatch({type:'NEW_GAME'});return;
  case 'endnight':ask(seat,'End the night?','The player with the most Galactic Credits wins. A game in progress is cancelled and its buy-ins are returned.','End night',()=>{view='game';dispatch({type:'END_NIGHT'})});break;
- case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=isShift(st)?'shift':'kessel';draft[isShift(st)?'shift':'settings']=clone(st.settings);ttNewNight();view='names';break;
+ case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);ttNewNight();view='names';break;
  case 'reset':ask(seat,'Clear the saved night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];tt.night={gid:null,as:null,from:null,log:[],dirty:false};save();view='title'});break;
  case 'menu':u.menu=!u.menu;break;
  case 'rules':u.menu=false;u.rules=true;u.tab='play';break;

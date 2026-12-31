@@ -92,7 +92,16 @@ async def main():
                     a = g["order"][g["pos"]]; pg = pages[a]; await caught(pg)
                     if ph == "draw": await tap(pg, f"[data-a=rl-move][data-m={['add', 'swap', 'stay'][(a + g['draw']) % 3]}]")
                     elif RAISE and g["bet"] and g["raised"] is None and a != 0:
-                        await shot(pg, "13-can-raise"); await tap(pg, "[data-a=sh-raise]"); raised = True
+                        if await pg.locator("[data-a=sh-raise]").count():
+                            await tap(pg, "[aria-label='Raise by more']"); await shot(pg, "13-can-raise")
+                            if "To 3 chips" not in await pg.inner_text("[data-a=sh-raise]") or not await pg.is_disabled("[aria-label='Raise by more']"): ERR.append("the raise does not stop at 3 chips in total")
+                            await tap(pg, "[data-a=sh-raise]"); raised = True
+                        else:
+                            if g["bet"] != 3: ERR.append(f"no raise offered on a bet of {g['bet']}")
+                            await shot(pg, "15-no-raise"); await tap(pg, "[data-a=sh-stay]")
+                    elif RAISE and not g["bet"] and ph == "bet2":
+                        for _ in range(2): await tap(pg, "[aria-label='Bet more']")
+                        await tap(pg, "[data-a=sh-stay]")
                     else:
                         if g.get("raised") is not None and g["ps"][a]["put"]: await shot(pg, "14-answer-raise")
                         await tap(pg, "[data-a=sh-fold]" if a == 2 and g["round"] == 1 and ph == "bet2" and not RAISE else "[data-a=sh-stay]")
@@ -133,6 +142,7 @@ async def main():
             await host.wait_for_timeout(1200); g = (await st(host))["game"]
             if SHORT:
                 if RAISE and not raised: ERR.append("nobody could raise")
+                if RAISE and "15-no-raise" not in SEEN: ERR.append("a bet of 3 was never tested")
                 await b.close(); return
             if not g or g["phase"] != "over": ERR.append("game did not finish")
             await host.wait_for_timeout(1200); await shot(host, "30-over"); await shot(table, "31-over-table")

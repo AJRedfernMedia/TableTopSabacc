@@ -78,6 +78,14 @@ async function play(game,settings,ps){
   ok((await call(p3[0],'session.view',{sid})).state.game.phase==='shift','the deal carries on without them');
   const eg=await admin.handle({op:'game.endnight',id:sid},boss);ok(eg.status===200,'the admin can end a Shift night'+(eg.status===200?'':': '+eg.body.error));
  }
+ /* One Raise: the server never lets a step cost more than 3 chips each */
+ {const r0=await admin.handle({op:'settings.save',play:{shiftRaise:true}},boss);ok(r0.status===200,'One Raise is switched on in the admin portal');
+  const p2=ps.slice(0,2);let w=await call(p2[0],'session.create',{settings:{game:'shift',betting:true}});const sid=w.session.id;await call(p2[1],'session.join',{code:w.session.code});await call(p2[0],'lobby.start',{sid});
+  const a=(p,x)=>code(p,'game.act',{sid,action:x}),g=async()=>(await call(p2[0],'session.view',{sid})).state.game;
+  await a(p2[0],{type:'FLIP'});await a(p2[0],{type:'COIN_OK'});const d=(await g()).dealer,o=1-d;await a(p2[d],{type:'DEALT'});await a(p2[d],{type:'DICE'});for(const p of p2)await a(p,{type:'KEEP',n:5});
+  await a(p2[o],{type:'STAY',n:1});ok(await a(p2[d],{type:'RAISE',n:3})!=='ok'&&(await g()).bet===1,'  a bet of 1 can’t be raised past 3 in total');
+  await a(p2[d],{type:'RAISE',n:2});ok((await g()).bet===3,'  but can be raised to 3');await a(p2[o],{type:'STAY'});
+  await a(p2[o],{type:'STAY',n:3});ok(await a(p2[d],{type:'RAISE',n:1})!=='ok'&&(await g()).bet===3,'  and a bet of 3 can’t be raised')}
  /* Table Top nights, replayed from the phone's moves */
  for(const game of G){
   const R=game==='shift'?S:L,log=[{type:'START',variant:game,settings:Object.assign({},R.DEFAULTS),players:[{name:'Ann',pid:ps[0].pid,colour:E.COLOURS[0]},{name:'Guest',colour:E.COLOURS[1]}]}];

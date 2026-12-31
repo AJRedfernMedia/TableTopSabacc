@@ -58,7 +58,7 @@ const setBits=(s,p='sh')=>({
    a night keeps the rule it started with */
 const raiseRule=()=>{if(net.site&&net.site.play)return !!net.site.play.shiftRaise;try{return localStorage.getItem(RAISE_KEY)==='1'}catch(e){return false}};
 const raiseName=s=>s.raise?'One Raise':'Match or Fold';
-const raiseNote=s=>s.betting?`<p class="nb"><b>${raiseName(s)}:</b> ${s.raise?'The first player bets. One player after them can raise it, once in each betting step.':'The first player bets, and everyone else matches it or folds.'}</p>`:'';
+const raiseNote=s=>s.betting?`<p class="nb"><b>${raiseName(s)}:</b> ${s.raise?'The first player bets. One player after them can raise it, up to 3 chips each in total.':'The first player bets, and everyone else matches it or folds.'}</p>`:'';
 function shiftBody(s,p){
  const on=s.betting,{step,colours}=setBits(s,p);
  return `<h3>Betting</h3>${setTwo(s,'betting',[true,'On'],[false,'Off'],p)}
@@ -125,10 +125,10 @@ function shiftV(seat){
   if(!on)return pane(tb,`<p class="say">Stay in or fold?</p><p class="muted">${kept}${ph==='bet1'&&SE.drawn(q)?` Stay in to draw ${SE.drawn(q)} more.`:''}</p>${nxt}`,btns('','Stay In'));
   const more=SE.raiseCap(st),owe=SE.owed(g,seat);
   if(g.bet&&more){const n=Math.min(more,picked(seat,1));
-   return pane(tb,`<p class="say">Match, raise or fold?</p><p class="muted">The bet is ${plural(g.bet,'chip')}. Raise it by:</p><div class="betbox"><button data-a="sh-n" data-n="${n-1}" aria-label="Raise by less" ${n<=1?'disabled':''}>−</button><b>${n}</b><button data-a="sh-n" data-n="${n+1}" aria-label="Raise by more" ${n>=more?'disabled':''}>+</button></div>${nxt}`,
+   return pane(tb,`<p class="say">Match, raise or fold?</p><p class="muted">The bet is ${plural(g.bet,'chip')}, and ${SE.MAX_BET} is the most. Raise it by:</p><div class="betbox"><button data-a="sh-n" data-n="${n-1}" aria-label="Raise by less" ${n<=1?'disabled':''}>−</button><b>${n}</b><button data-a="sh-n" data-n="${n+1}" aria-label="Raise by more" ${n>=more?'disabled':''}>+</button></div>${nxt}`,
     `<div class="row acts rl3"><button class="btn" data-a="sh-fold">Fold<small>Out this deal</small></button><button class="btn" data-a="sh-raise">Raise<small>To ${plural(g.bet+n,'chip')}</small></button><button class="btn primary" data-a="sh-stay">Match<small>${plural(owe,'chip')}</small></button></div>`)}
   if(g.raised!=null&&owe<g.bet)return pane(tb,`<p class="say">${name(g.raised)} raised to ${g.bet}</p><p class="muted">Put in ${plural(owe,'more chip')} to match, or fold and lose what you’ve put in.</p>${nxt}`,btns('',`Match ${owe}`,owe===1?'chip':'chips'));
-  if(g.bet!=null)return pane(tb,`<p class="say">${g.bet?`Match ${plural(g.bet,'chip')} or fold?`:'Stay in or fold?'}</p><p class="muted">${g.bet?`${kept} Fold and you lose the chips you’ve already put in.`:'There are no chips left to bet with.'}</p>${nxt}`,btns('',g.bet?`Match ${g.bet}`:'Stay In',g.bet?(g.bet===1?'chip':'chips'):''));
+  if(g.bet!=null)return pane(tb,`<p class="say">${g.bet?`Match ${plural(g.bet,'chip')} or fold?`:'Stay in or fold?'}</p><p class="muted">${g.bet?`${st.settings.raise&&g.raised==null&&g.bet>=SE.MAX_BET?`${SE.MAX_BET} chips is the most, so it can’t be raised.`:kept} Fold and you lose the chips you’ve already put in.`:'There are no chips left to bet with.'}</p>${nxt}`,btns('',g.bet?`Match ${g.bet}`:'Stay In',g.bet?(g.bet===1?'chip':'chips'):''));
   const cap=SE.betCap(g),n=Math.min(cap,picked(seat,1));
   if(!cap)return pane(tb,`<p class="say">Stay in or fold?</p><p class="muted">Someone has no chips left, so there is no bet this time.</p>${nxt}`,btns('','Stay In'));
   return pane(tb,`<p class="say">Bet or fold?</p><div class="betbox"><button data-a="sh-n" data-n="${n-1}" aria-label="Bet less" ${n<=1?'disabled':''}>−</button><b>${n}</b><button data-a="sh-n" data-n="${n+1}" aria-label="Bet more" ${n>=cap?'disabled':''}>+</button></div>${nxt}`,btns('',`Bet ${n}`,n===1?'chip':'chips'));
@@ -228,7 +228,7 @@ function shiftGuide(tab){
   ${card(goldDie('+5'),'1. The Aim','Get your cards as close as you can to the number on the gold die.'+rx('Example','The target is +5. Cards of +7 and −2 make exactly +5.'))}
   ${card(shCard(3,'t'),'2. The Deal','The dealer gives everyone five cards, then rolls both dice. The dealer changes every time.'+rx('Betting On','Everyone puts in 1 chip to play.'))}
   ${card(shCard(5,'s'),'3. Select','Put the cards you want to keep face down, then tell the Datapad how many. Nobody sees which ones.'+rx('Be careful','Once you keep a card, you can’t take it back.'))}
-  ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. '+((view==='game'&&st&&st.variant==='shift'?st.settings.raise:raiseRule())?'Everyone else matches it, raises it or folds. Only one raise is allowed in each betting step, by 1 to 3 chips, and everyone still in must match it or fold.':'Everyone else matches it or folds. Nobody can raise.'))+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
+  ${card(suitDie('c'),'4. First Choice',rx('Betting On','The first player bets 1 to 3 chips. '+((view==='game'&&st&&st.variant==='shift'?st.settings.raise:raiseRule())?'Everyone else matches it, raises it or folds. Only one raise is allowed in each betting step, and everyone still in must match it or fold. The bet can never go above 3 chips each, so a bet of 3 can’t be raised.':'Everyone else matches it or folds. Nobody can raise.'))+rx('Betting Off','Stay in or fold.')+rx('Folding','You’re out until the next deal and lose any chips you put in.'))}
   ${card(shCard(-4,'c'),'5. Sabacc Shift','Discard the cards you didn’t keep and draw the same number of new ones.')}
   ${card(shCard(2,'t'),'6. Improve','Add any new cards that help, then discard the rest. You need at least one card in the end.')}
   ${card(suitDie('s'),'7. Second Choice',rx('Betting On','Bet or fold again after you improve.')+rx('Betting Off','Stay in or fold after you draw, before you improve.'))}

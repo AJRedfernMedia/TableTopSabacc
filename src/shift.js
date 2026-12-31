@@ -8,13 +8,14 @@
    true   Halcyon rules: chips, 1 to play each deal, and a bet or fold
           after Select and again after Improve. Most chips wins.
           settings.raise: false, later players only match or fold;
-          true, one player may raise in each betting step.
+          true, one player may raise in each betting step. The bet,
+          raise included, is never more than MAX_BET chips each.
    false  Printed rules: no chips. Stay in or fold after Select, and
           again after the Shift but before Improve. Most deals won wins.
    ============================================================ */
 (function(root){
 "use strict";
-const VERSION='0.3.0';
+const VERSION='0.3.1';
 const HAND=5, MAX_BET=3;
 const GOLD=[0,0,5,-5,10,-10];   /* the gold die */
 const SUITS=['c','t','s'];      /* the silver die: circle, triangle, square */
@@ -31,7 +32,7 @@ const held=q=>q.keep+(q.add||0);        /* cards in the final selection */
 const betCap=g=>Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips));
 /* chips the player still has to put in to match this step's bet, and the most anyone could raise it by */
 const owed=(g,i)=>(g.bet||0)-(g.ps[i].put||0);
-const raiseCap=s=>{const g=s.game;return s.settings.betting&&s.settings.raise&&g.bet&&!g.raised?Math.max(0,Math.min(MAX_BET,...live(g).map(i=>g.ps[i].chips-owed(g,i)))):0};
+const raiseCap=s=>{const g=s.game;return s.settings.betting&&s.settings.raise&&g.bet&&!g.raised?Math.max(0,Math.min(MAX_BET-g.bet,...live(g).map(i=>g.ps[i].chips-owed(g,i)))):0};
 /* everyone who still has to choose in this betting step after the player whose turn it is, in order.
    After a raise, that includes players who had matched the smaller bet */
 const toCome=g=>{const n=g.order.length,l=[];for(let k=1;k<n;k++){const i=g.order[(g.pos+k)%n],q=g.ps[i];if(!q.fold&&(!q.acted||owed(g,i)>0))l.push(i)}return l};

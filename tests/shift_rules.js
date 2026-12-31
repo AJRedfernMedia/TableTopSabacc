@@ -50,7 +50,8 @@ t=act(t,...hand(0,1,1,1,2,0),...hand(1,9,9,9,8,8));ok('out of chips ends the gam
 const up=(seat,n)=>({type:'RAISE',seat,n});
 t=act(roll(start({},3)),keep(0,3),keep(1,3),keep(2,3),stay(1,1));ok('no raising unless the setting is on',no(t,up(2,1)));
 t=act(roll(start({raise:true},3)),keep(0,3),keep(1,3),keep(2,3));ok('the first bet is not a raise',no(t,up(1,1)));
-t=act(t,stay(1,1));ok('raise by 1 to 3',no(t,up(2,0))&&no(t,up(2,4)));
+t=act(t,stay(1,1));ok('a bet of 1 can go up by 1 or 2, never past 3 in total',S.raiseCap(t)===2&&no(t,up(2,0))&&no(t,up(2,3)));
+{const b=act(roll(start({raise:true},3)),keep(0,3),keep(1,3),keep(2,3));const two=act(b,stay(1,2)),three=act(b,stay(1,3));ok('a bet of 2 can only go up by 1',S.raiseCap(two)===1&&no(two,up(2,2))&&act(two,up(2,1)).game.bet===3);ok('a bet of 3 cannot be raised',S.raiseCap(three)===0&&no(three,up(2,1)))}
 t=act(t,up(2,2));ok('raise takes the match and the extra',t.game.bet===3&&t.game.ps[2].chips===6&&S.actor(t.game)===0);
 ok('one raise only',no(t,up(0,1)));t=act(t,stay(0));ok('the first bettor answers the raise',t.game.phase==='bet1'&&S.actor(t.game)===1&&S.owed(t.game,1)===2);
 let f2=act(t,fold(1));ok('folding to a raise loses the first bet',f2.game.phase==='shift'&&f2.game.ps[1].chips===8);
@@ -70,6 +71,7 @@ let games=0;for(let k=0;k<400;k++){const n=2+k%5,on=k%2===0;let x=start({betting
   else{const i=L.find(i=>!g.ps[i].ready),q=g.ps[i];
    a=ph==='select'?keep(i,rnd(6)):ph==='shift'?drawn(i):ph==='improve'?add(i,q.keep?rnd(S.drawn(q)+1):1):q.cards.length<S.held(q)?{type:'CARD',seat:i,v:rnd(21)-10,s:S.SUITS[rnd(3)]}:{type:'LOCK',seat:i}}
   x=R(x,a);
+  if((x.game.bet||0)>3||x.game.ps.some(q=>(q.put||0)>3)){bad.push('more than 3 chips in one step');break}
   if(on&&x.game.chipsIn+x.game.ps.reduce((m,p)=>m+p.chips,0)!==n*10){bad.push('chips lost');break}}
  if(x.game.phase!=='over')bad.push('stuck '+x.game.phase);else{games++;const c=x.players.reduce((m,p)=>m+p.credits,0);if(c>n*1050||c<n*1050-n)bad.push('credits '+c);if(!on&&x.game.round!==x.game.deals)bad.push('deals')}}
 ok('400 random games finish with every chip and credit accounted for',games===400);

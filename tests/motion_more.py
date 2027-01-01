@@ -3,6 +3,8 @@ Screenshots go to tests/shots/motion-m-*.png.
 Run: python3 tests/motion_more.py [top|spike|shift|kessel|last]   (no name runs all five at once; ends with ERRORS [])"""
 import asyncio, pathlib, subprocess, sys
 from playwright.async_api import async_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from motion_fly import WATCH_FRAMES
 ROOT = pathlib.Path(__file__).resolve().parent.parent; SHOTS = ROOT / "tests" / "shots"; SHOTS.mkdir(exist_ok=True); errs = []
 def check(ok, what):
     print("PASS" if ok else "FAIL", what)
@@ -36,11 +38,17 @@ async def top(b):
         pg = await start("kessel"); await D(pg, *[{"type": t, "seat": s} for t in ("DEAL", "READY") for s in (0, 1)], {"type": "FLIP"}, {"type": "COIN_OK"}, {"type": "DEALT"})
         for _ in range(6):
             g = await G(pg); await D(pg, {"type": "STAND", "seat": g["order"][g["pos"]]})
+        if close:   # looks at every frame of the pause, and for when it ends
+            await pg.evaluate("()=>{" + WATCH_FRAMES + """;window.__p={said:[],solid:false,leak:false};const all=s=>[...document.querySelectorAll(s)],op=e=>getComputedStyle(e).opacity;
+              __watch('pause',()=>{const s=all('#motion .gg');if(s.length)__p.said=s.map(e=>e.textContent);return s.length>0});
+              __watch('won',()=>{const gg=all('#motion .gg').length;if(gg&&__p.t==null)__p.t=performance.now();if(gg&&performance.now()-__p.t<1200){if(all('.splash.l').length===2&&all('.splash').every(e=>op(e)==='1'))__p.solid=true;
+                if(all('.splash').some(e=>all('.lt,.muted,.tap').some(x=>e.contains(x)&&op(x)!=='0')||!e.querySelector('.lt')&&op(e.querySelector('.sres'))!=='0'))__p.leak=true}
+               return __p.t!=null&&!gg&&all('.splash.w').length===1&&all('.splash.w .lt').length>0&&all('.splash.w .lt').every(x=>op(x)==='1')})}""")
         await D(pg, {"type": "REVEAL"}, *[{"type": "HAND", "seat": s, "fam": f, "card": v} for s, h in ((0, a), (1, c)) for f, v in zip(("sand", "blood"), h)], {"type": "LOCK", "seat": 0}, {"type": "LOCK", "seat": 1}); await pg.wait_for_timeout(450)
-        t = f"{a} against {c}"; said = await pg.evaluate("[...document.querySelectorAll('#motion .gg')].map(e=>e.textContent)"); check(said == (["So Close…"] * 2 if close else []), f"{t}: {'a pause' if close else 'no pause'} {said}")
+        t = f"{a} against {c}"; said = await pg.evaluate("__p.said" if close else "[...document.querySelectorAll('#motion .gg')].map(e=>e.textContent)"); check(said == (["So Close…"] * 2 if close else []), f"{t}: {'a pause' if close else 'no pause'} {said}")
         if close:
             check(await N(pg, ".splash.l") == 2 and await pg.evaluate("[...document.querySelectorAll('.splash')].every(e=>getComputedStyle(e).opacity==='1'&&[...e.querySelectorAll('.lt,.muted,.tap')].every(x=>getComputedStyle(x).opacity==='0')&&(e.querySelector('.lt')||getComputedStyle(e.querySelector('.sres')).opacity==='0'))"), "nothing shows who won during the pause"); await pg.screenshot(path=str(SHOTS / "motion-m-close.png"))
-            await pg.wait_for_timeout(1900); check(await N(pg, ".splash.w") == 1, "then the winner is shown"); await pg.screenshot(path=str(SHOTS / "motion-m-close-end.png"))
+            await pg.wait_for_function("__when.won!=null"); w = await pg.evaluate("__when"); check(w["won"] - w["pause"] > 1300, f"then the winner is shown {w}"); await pg.screenshot(path=str(SHOTS / "motion-m-close-end.png"))
         await quiet(pg, t); await pg.wait_for_selector(".splash", state="detached", timeout=4000)
     async def tap():
         pg = await start("kessel"); got = await pg.evaluate("""()=>{const k=(x,y)=>__ks.motion.hold({game:{results:{rows:[{i:0,win:true,e:x},{i:1,win:false,e:y}]}}})>0,e=(sab,diff,pure)=>({sab,diff,pure:!!pure});
@@ -69,9 +77,13 @@ async def online(b, game):
         async def all_at(js):
             for pg in P: await pg.wait_for_function(js, timeout=12000)
             await A.wait_for_timeout(150)
+        async def go(i, a):
+            """a move, and then every screen has it. Without that wait the next move could come from an old copy of the game, and the server turns it away"""
+            v = max([await pg.evaluate("__ks.net.view.session.version") for pg in P]); await act(i, a)
+            for pg in P: await pg.wait_for_function("v=>__ks.net.view.session.version>v", arg=v, timeout=12000)
         async def each(live, g, a):   # one at a time, so no two phones write at once
             for i in live:
-                if not g["ps"][i]["ready"]: await act(i, a(i)); await A.wait_for_timeout(350)
+                if not g["ps"][i]["ready"]: await go(i, a(i))
         actor = lambda: A.evaluate(f"{E}.actor(__ks.state.game)")
         if game == "kessel":
             await A.click("[data-a=set-open]")
@@ -109,7 +121,7 @@ async def online(b, game):
             check(not sum([await N(pg, ".ice") for pg in P]), "the results are clear of ice"); c = [await pg.evaluate("__c") for pg in P]; check(c == [0, 1, 0, 1], "and it only happened once"); await act(0, {"type": "NEXT"}); await all_at("__ks.state.game.phase==='over'"); return
         if game == "shift":
             await all_at("__ks.state.game.phase==='roll'"); await act(d, {"type": "DICE", "seat": d}); await all_at("__ks.state.game.phase==='select'"); await A.wait_for_timeout(1500)
-            for i in range(3): await act(i, {"type": "KEEP", "seat": i, "n": 3}); await A.wait_for_timeout(350)
+            for i in range(3): await go(i, {"type": "KEEP", "seat": i, "n": 3})
             await all_at("__ks.state.game.phase==='bet1'")
         else: await all_at("__ks.state.game.phase==='draw'")
         for pg in P: await quiet(pg, "before the fold")
@@ -123,7 +135,7 @@ async def online(b, game):
         if game == "shift":   # play on to a close reveal
             for _ in range(30):
                 g = await G(A); ph = g["phase"]; live = [i for i in g["order"] if not g["ps"][i]["fold"]]
-                if ph in ("bet1", "bet2"): k = await actor(); v = await A.evaluate("__ks.net.view.session.version"); await act(k, {"type": "STAY", "seat": k, "n": 1 if g["bet"] is None else g["bet"]}); await A.wait_for_function("v=>__ks.net.view.session.version>v", arg=v); await A.wait_for_timeout(200)
+                if ph in ("bet1", "bet2"): k = await actor(); await go(k, {"type": "STAY", "seat": k, "n": 1 if g["bet"] is None else g["bet"]})
                 elif ph == "shift": await each(live, g, lambda i: {"type": "DRAWN", "seat": i})
                 elif ph == "improve": await each(live, g, lambda i: {"type": "ADD", "seat": i, "n": 0})
                 elif ph == "reveal": break
@@ -133,8 +145,9 @@ async def online(b, game):
                 want = t - off if t > 0 else t + off; suit = "ct"[off]; n0 = held[i]; best = next(x for x in combos(n0, want))
                 for v in best: await act(i, {"type": "CARD", "seat": i, "card": {"v": v, "s": suit if v else None}, "v": v, "s": suit if v else None}); await A.wait_for_timeout(60)
             for pg in P: await pg.evaluate("window.__say=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.firstChild&&n.firstChild.matches&&n.firstChild.matches('.gg'))__say.push(n.textContent)}))).observe(document,{childList:true,subtree:true})")
-            await A.wait_for_timeout(500); await act(live[0], {"type": "LOCK", "seat": live[0]}); await A.wait_for_timeout(600); await act(live[1], {"type": "LOCK", "seat": live[1]}); await T.wait_for_selector("#motion .gg", state="attached", timeout=8000); await T.wait_for_timeout(1500); await T.screenshot(path=str(SHOTS / "motion-m-hand-to-go.png"))
-            check(await T.locator(".r3 .win").count() == 0, "the winner isn’t lit during the pause")
+            await T.evaluate("()=>{" + WATCH_FRAMES + ";__watch('pause',()=>document.querySelector('#motion .gg'));__watch('won',()=>document.querySelector('.r3 .win'))}")
+            await A.wait_for_timeout(500); await go(live[0], {"type": "LOCK", "seat": live[0]}); await act(live[1], {"type": "LOCK", "seat": live[1]}); await T.wait_for_selector("#motion .gg", state="attached", timeout=8000); await T.wait_for_timeout(1500); await T.screenshot(path=str(SHOTS / "motion-m-hand-to-go.png"))
+            await T.wait_for_function("__when.won!=null&&__when.pause!=null"); w = await T.evaluate("__when"); check(w["won"] - w["pause"] > 1300, f"the winner isn’t lit during the pause {w}")
             for pg in P: await quiet(pg, "the close reveal")
             say = [await pg.evaluate("__say") for pg in P]; check(say[3] == ["One Hand to Go…"] * 2 and all(say[i] == (["So Close…"] if i in live else ["It’s Close…"]) for i in range(3)), f"every screen pauses {say}"); check(await T.locator(".r3 .win").count() == 2, "then the winner’s row lights up")
     finally:

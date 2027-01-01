@@ -100,13 +100,18 @@ async def main():
             await C.evaluate("p=>{__ks.tt.night={gid:null,as:null,from:null,log:[],dirty:false};__ks.dispatch({type:'START',variant:'redlion',players:[{name:'Cy',pid:p.pid,colour:p.colour,avatar:null},{name:'Dot',colour:'#38cbbb'}],settings:{game:'redlion',startCredits:1000,buyIn:100,betting:false,raise:false,colours:'gold'}})}", await C.evaluate("__ks.net.profile"))
             await C.evaluate("""()=>{const d=document.querySelector('[data-a=resume],[data-a=continue],[data-a=game-on]');if(d)d.click()}""")
             check(await C.locator("#app section[data-seat='1']").count() == 1, "Table Top is on the screen", await C.evaluate("document.querySelector('#app').innerText.slice(0,200)"))
+            # the dice always match here, so the game earns two secrets every time: a secret can't be tapped away until it has been revealed (2.1 seconds)
+            await C.evaluate("()=>{const g=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>__ks.state.game&&__ks.state.game.phase==='spike'?a.fill(9):g(a)}")
             await C.evaluate(PLAY, None); await C.wait_for_selector(".achv"); await C.wait_for_timeout(3200); await shot(C, "10-table-top")
             r = await C.evaluate("(()=>{const a=document.querySelectorAll('.achv'),x=a[0].getBoundingClientRect(),h=document.querySelector('#app section[data-seat=\"0\"]').getBoundingClientRect();return [a.length,Math.abs(x.top-h.top)<2&&Math.abs(x.height-h.height)<2,[...a[0].querySelectorAll('.av-txt,.av-tap')].every(e=>{const q=e.getBoundingClientRect();return q.top>=x.top&&q.bottom<=x.bottom+1})]})()"); check(r == [1, True, True], "it stays on that player’s half", r)
             seen = [await C.inner_text(".achv b")]
-            for _ in range(6):
-                await C.evaluate("document.querySelector('.achv').click()"); await C.wait_for_timeout(1500)
+            for n in range(8):
+                await C.evaluate("document.querySelector('.achv').click()"); await C.wait_for_timeout(600)
+                if n == 0: await C.evaluate("document.querySelector('.achv').click()"); await C.wait_for_timeout(200); early = await C.inner_text(".achv b")
+                await C.wait_for_timeout(1700)
                 if not await C.locator(".achv").count(): break
                 seen.append(await C.inner_text(".achv b"))
+            check(early == seen[1] and {"Where the Fun Begins", "Foundling"} == set(seen[:2]), "two secrets in one game: a quick second tap doesn’t skip the reveal", [early, seen])
             check(len(seen) == len(set(seen)) >= 3 and not await C.locator(".achv").count(), "one after another, each once", seen); print("  ", seen)
             await C.evaluate("__ks.render()"); await C.wait_for_timeout(1700); check(not await C.locator(".achv").count(), "and never again for the same game")
             # Player 2's half is upside down, and both halves can play at once; then small and tall phones

@@ -244,18 +244,18 @@ const Motion=(()=>{
     loose(seat,c,'shard','background:'+(i%2?'#e0525a':'#e8b964'),[{transform:'rotate(45deg) scale(.4)',opacity:0},{opacity:1,offset:.02},{opacity:1,offset:.5},{transform:`translate(${Math.cos(a)*r*1.15}px,${Math.sin(a)*r*.75}px) rotate(225deg) scale(1)`,opacity:0}],750,{delay:W+400})}
    for(let i=0;i<n;i++)track(seat,L(i),[{filter:'brightness(1)'},{filter:'brightness(1.7)'},{filter:'brightness(1)'}],340,{delay:t0+320+n*45+i*40});
   });
-  if(bigTable())cards();
+  const big=bigTable()&&cards();Sfx.win(big||wait(st)/1000,best);
  }
 
  /* ---- 5. cards turn over on the Table Screen's results, the winner's last ---- */
  function cards(){
-  const seat=TABLE,ROW=':is(.r3,.res)>div';
+  let shown=0;const seat=TABLE,ROW=':is(.r3,.res)>div';
   sides(seat).forEach(d=>{
    const rows=all(S(seat,d+ROW));if(!rows.length)return;
    if(calm())return fade(seat,F(seat,d+':is(.r3,.res)'),200);
    const CARD=':is(.shc,.hi svg)',two=wait(st)?contest(st):null,pair=two&&two.map(x=>rows.findIndex(r=>+r.dataset.r===x)),late=i=>pair?pair.includes(i):rows[i].matches('.win'),
     order=rows.map((r,i)=>i).sort((a,b)=>late(a)-late(b)||a-b),turns=order.filter(i=>rows[i].querySelector(CARD)),gap=Math.min(300,950/Math.max(1,turns.length));
-   let t=250;const more=pair?HOLD+150:0,done=250+gap*turns.length+200+more,stop1=250+gap*(turns.length-1)+150,end1=order[order.length-1];   /* the closest two turn over last, in seat order, so the last isn't always the winner */
+   let t=250;const more=pair?HOLD+150:0,done=250+gap*turns.length+200+more,stop1=250+gap*(turns.length-1)+150,end1=order[order.length-1];shown=done/1000;   /* the closest two turn over last, in seat order, so the last isn't always the winner */
    if(pair){order.slice(0,-1).forEach(i=>track(seat,()=>all(S(seat,d+ROW))[i]||null,[{opacity:1},{opacity:.3,offset:.15},{opacity:.3,offset:.9},{opacity:1}],HOLD,{delay:stop1,easing:'linear'}));
     const last=()=>all(S(seat,d+ROW))[end1]||null,glow=(a,b)=>`0 0 ${a}px ${b}px #e8b964`,c=pos(last().querySelector('.d'));
     track(seat,last,[{boxShadow:'0 0 0 0 #e8b96400',transform:'none'},{boxShadow:glow(26,3)+'aa',transform:'scale(1.03)',offset:.12},{boxShadow:glow(6,0)+'55',transform:'scale(1.01)',offset:.4},{boxShadow:glow(34,4)+'cc',transform:'scale(1.045)',offset:.55},{boxShadow:glow(8,0)+'66',transform:'scale(1.015)',offset:.85},{boxShadow:'0 0 0 0 #e8b96400',transform:'none'}],HOLD,{delay:stop1,easing:'ease-in-out'});
@@ -272,6 +272,7 @@ const Motion=(()=>{
     ['.v','.d'].forEach(s=>fade(seat,R(s),160,pair&&late(i)&&s==='.d'?done:t+gap*.7));   /* who loses what would give it away */track(seat,R('.h'),[{color:'#0000'},{color:'var(--ink)'}],160,{delay:t+gap*.7});
     t+=gap});
   });
+  return shown;   /* seconds until the winner is known */
  }
 
  /* ---- 6. the turn travels round the table ---- */
@@ -399,10 +400,13 @@ const Motion=(()=>{
   if(!was||was.session.id!==v.session.id||document.hidden)return;const old=new Set(was.members.filter(m=>m.role==='player').map(m=>m.pid));
   v.members.filter(m=>m.role==='player'&&!old.has(m.pid)&&m.pid!==v.me.pid).forEach(m=>Q.push([arrive,{pid:m.pid}]));
  }
+ const SOUND=new Map([[roll,Sfx.dice],[pay,Sfx.chips],[toast,Sfx.card],[over,Sfx.pot]]);
  /* after every render: running animations find their new elements, then anything new starts */
  function after(){
   T.forEach(x=>{if(!x.dead)attach(x)});sweep();
   const q=Q;Q=[];if(!document.hidden)q.forEach(([f,a])=>{try{f(a||{})}catch(e){console.error(e)}});
+  /* their sounds: once each, however many seats show it (the winner's comes from splash, which knows when it is revealed) */
+  new Set(q.map(([f])=>SOUND.get(f))).forEach(s=>s&&s());
   if(view!=='title'){clearTimeout(logoT);logoT=0}else if(!logoT)idle(MOTION.logoFirst);
  }
  document.addEventListener('visibilitychange',()=>{Q=[];if(document.hidden){stop();clearTimeout(logoT);logoT=0}else idle(MOTION.logoFirst)});

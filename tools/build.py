@@ -5,6 +5,8 @@ ready to deploy.
 
 Run from anywhere:  python3 tools/build.py
 """
+import base64
+import json
 import pathlib
 import re
 
@@ -66,6 +68,8 @@ def main():
                        ("/*ACHLIST*/", (SRC / "achievements.js").read_text()),
                        ("/*ACHART*/", (SRC / "achart.js").read_text()),
                        ("/*ACHUI*/", (SRC / "achieveui.js").read_text()),
+                       ("/*SAMPLES*/", json.dumps({f.stem: base64.b64encode(f.read_bytes()).decode() for f in sorted((SRC / "sounds").glob("*.mp3"))})),
+                       ("/*SOUNDS*/", (SRC / "sounds.js").read_text()),
                        ("/*MOTION*/", (SRC / "motion.js").read_text()),
                        ("/*LIONART*/", (SRC / "art" / "red-lion-tile.svg").read_text())):
         assert page.count(mark) == 1, mark

@@ -23,7 +23,7 @@ async function ensureTable(){if(net.table)return net.table;const r=await api('pr
 async function api(op,body={},as){
  const p=(as==='none'?null:credFor(as||curAs()))||{};let r;   /* pid and key always come last so nothing in body can replace them */
  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:SUPA.key,authorization:'Bearer '+SUPA.key},
-  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion','spike']}))})}   /* the games this page can show */
+  body:JSON.stringify(Object.assign({},body,{op,pid:p.pid,key:p.key,games:['shift','redlion','spike'],extras:true}))})}   /* the games this page can show, and that it knows about extra achievements */
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}

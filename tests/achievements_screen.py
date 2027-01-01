@@ -62,11 +62,12 @@ async def main():
             for g in ["kessel", "shift", "redlion", "spike", "secret"]:
                 y = await A.evaluate(f"document.querySelector('.fh[data-g={g}]').getBoundingClientRect().top"); await A.click(f".fh[data-g={g}]"); await A.wait_for_timeout(60); await fits(A, g); await shot(A, f"05-{g}")
                 r = await A.evaluate(f"(()=>{{const b=document.querySelector('.fh[data-g={g}]').getBoundingClientRect(),p=document.querySelector('.achpage').getBoundingClientRect();return [document.querySelectorAll('.agrid').length,b.top>=p.top-1&&b.bottom<=p.bottom+1]}})()")
-                check(r == [1, True], f"opening {g} closes the last, and stays on screen", r)
-            sec = await A.evaluate("[...document.querySelectorAll('.agrid .ach b')].map(e=>e.textContent)"); ach = await A.evaluate("__ks.net.ach"); check(len(sec) == 9 and sec.count("Secret") == 9 - len(ach["secrets"]) and "Order 66" in sec, "found secrets have names, the rest don’t", sec)
+                check(r == [2 if g == 'secret' else 1, True], f"opening {g} closes the last, and stays on screen", r)
+            sec = await A.evaluate("[...document.querySelector('.agrid').querySelectorAll('.ach b')].map(e=>e.textContent)"); ach = await A.evaluate("__ks.net.ach"); check(len(sec) == 9 and sec.count("Secret") == 9 - len(ach["secrets"]) and "Order 66" in sec, "found secrets have names, the rest don’t", sec)
+            x = await A.inner_text(".fold:has(.xtra)"); head = await A.inner_text(".achpage .stats"); check("Extra" in x and "Foundling" in x and "playing early" in x and f"{len(ach['secrets'])} of 9 + Extra" in x and f"{len(ach['secrets'])}/9" in head, "the extra has its own row and isn’t in the total", [x, head])
             html = await (await A.context.request.get(f"http://localhost:{PORT}/index.html")).text()
-            check("Order 66" not in html and "Less Than 12 Parsecs" not in html and "May the Fourth" not in html, "the page itself never names a secret")
-            for idx, (g, i) in enumerate([("secret", "order-66"), ("secret", "?"), ("kessel", "on-a-roll"), ("all", "regular"), ("kessel", "cheap-shot"), ("shift", "suits-you")]):
+            check("foundling" not in html.lower() and "playing early" not in html and "Order 66" not in html and "Less Than 12 Parsecs" not in html and "May the Fourth" not in html, "the page itself never names a secret")
+            for idx, (g, i) in enumerate([("secret", "order-66"), ("secret", "foundling"), ("secret", "?"), ("kessel", "on-a-roll"), ("all", "regular"), ("kessel", "cheap-shot"), ("shift", "suits-you")]):
                 if not await A.locator(f'.ach[data-id="{i}"]').count(): await A.click(f".fh[data-g={g}]")
                 top = await A.evaluate("document.querySelector('.achpage').scrollTop"); await A.click(f'.ach[data-id="{i}"] >> nth=0'); await A.wait_for_selector(".asheet"); await fits(A, i); await shot(A, f"06-sheet-{idx}")
                 sh = await A.evaluate("(()=>{const e=document.querySelector('.asheet');return [e.innerText,e.scrollHeight<=e.clientHeight+1,document.querySelector('.achpage').scrollTop]})()")
@@ -84,11 +85,12 @@ async def main():
             await asyncio.gather(A.evaluate(PLAY, 0), B.evaluate(PLAY, 1)); await A.wait_for_selector(".achv"); await A.wait_for_timeout(700); await shot(A, "07-online-flip"); await A.wait_for_timeout(3600); await shot(A, "08-online")
             t = await A.inner_text(".achv"); check("Leader of the Pride" in t and "Steady Paw" in t, "online: the winner’s phone shows what was just earned", t)
             runs = await A.evaluate("document.querySelector('.achv').getAnimations({subtree:true}).length"); await A.evaluate("__ks.render()"); check(runs == await A.evaluate("document.querySelector('.achv').getAnimations({subtree:true}).length"), "a redraw doesn’t touch it")
-            check(await B.locator(".achv").count() == 0, "the other phone shows nothing")
+            await B.wait_for_selector(".achv"); await B.wait_for_timeout(400); t = await B.inner_text(".achv"); await shot(B, "08b-extra"); check("Extra Secret Found" in t and "Foundling" in t and "Winning" not in t and "Leader of the Pride" not in t, "the other phone shows only the extra, for their first finished game", t)
+            await B.click(".achv"); await B.wait_for_timeout(300); check(await B.locator(".achv").count() == 0, "and a tap closes it")
             await A.click(".achv"); await A.wait_for_timeout(300); await A.click("[data-a=endnight]"); await A.click("[data-a=yes]"); await B.wait_for_selector(".achv"); await B.wait_for_timeout(400); await shot(B, "09-reduced")
             t = await B.inner_text(".achv"); n = await B.evaluate("document.querySelector('.achv').getAnimations({subtree:true}).length"); check("Bronze Achievement" in t and "Regular" in t and n <= 1, "the end of the night, with Reduce Motion: a short fade only", [t, n])
             await B.click(".achv"); await B.wait_for_timeout(300); check(await B.locator(".achv").count() == 0, "and a tap closes it")
-            news = await B.evaluate("fetch('/api',{method:'POST',body:JSON.stringify({op:'profile.get',pid:__ks.net.profile.pid,key:__ks.net.profile.key})}).then(r=>r.json()).then(r=>r.profile.achievements.news)"); check(news == [], "the server knows it has been shown", news)
+            news = await B.evaluate("fetch('/api',{method:'POST',body:JSON.stringify({op:'profile.get',pid:__ks.net.profile.pid,key:__ks.net.profile.key,extras:true})}).then(r=>r.json()).then(r=>r.profile.achievements.news)"); check(news == [], "the server knows it has been shown", news)
             # Table Top: Cy's phone, a guest as Player 2
             C, cid = await phone("Cy"); await C.click("[data-a=go-table],[data-a=new],[data-a=tabletop] >> nth=0") if await C.locator("[data-a=go-table],[data-a=new],[data-a=tabletop]").count() else None
             await C.evaluate("p=>{__ks.tt.night={gid:null,as:null,from:null,log:[],dirty:false};__ks.dispatch({type:'START',variant:'redlion',players:[{name:'Cy',pid:p.pid,colour:p.colour,avatar:null},{name:'Dot',colour:'#38cbbb'}],settings:{game:'redlion',startCredits:1000,buyIn:100,betting:false,raise:false,colours:'gold'}})}", await C.evaluate("__ks.net.profile"))

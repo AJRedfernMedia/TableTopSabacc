@@ -1,13 +1,14 @@
 /* ---------- ACHIEVEMENTS: the screens and the unlock animation (v0.4.33) ----------
    net.ach is what the server sent with the profile: undefined before it has been asked, null if it has none to send (an
    older server), and then nothing about achievements is shown. The server decides what is earned; this only shows it.
+   An extra (net.ach.extras) is a secret outside every total: its own row if they have it, and no sign of it if not.
    A secret's name, rule and artwork are only ever in net.ach.secrets, once it has been earned. */
 const ACH=SabaccAchievements,ACH_HEAD={all:'Every Game',kessel:'Kessel Sabacc',shift:'Coruscant Shift',redlion:'Red Lion Shift',spike:'Corellian Spike',secret:'Secret Achievements'};
 /* without access to Red Lion Shift its achievements are left out, unless this player has earned some */
 const achLion=()=>lionOn()||ACH.LIST.some(a=>a.group==='redlion'&&((net.ach&&net.ach.got[a.id])||[]).length), achSeen=()=>achLion()?ACH.LIST:ACH.LIST.filter(a=>a.group!=='redlion');
 const ACH_COL=['#e7a574','#cfd9de','#efbb45','#7fb2ff','#a8f0ff'];
 document.body.insertAdjacentHTML('beforeend',ACH_DEFS);
-const achHas=id=>((net.ach.got||{})[id]||[]).length, achSec=id=>(net.ach.secrets||[]).find(s=>s.id===id);
+const achHas=id=>((net.ach.got||{})[id]||[]).length, achExtra=()=>net.ach.extras||[], achSecs=()=>(net.ach.secrets||[]).concat(achExtra()), achSec=id=>achSecs().find(s=>s.id===id);
 const achDay=(t,long)=>new Date(t).toLocaleDateString('en-GB',long?{day:'numeric',month:'short',year:'numeric'}:Object.assign({day:'numeric',month:'short'},new Date(t).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'}));
 const achList=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'';
 const achCard=(a,w)=>a.group==='secret'?medal(a,'on',w):a.levels?medal(a,achHas(a.id)?'on':'lock',w,achHas(a.id)):medal(a,achHas(a.id)?'on':'lock',w);
@@ -15,7 +16,7 @@ const achCount=()=>{const n=achSeen().filter(a=>achHas(a.id)).length,s=(net.ach.
 const achTile=(a,sub,on=true)=>`<button class="ach ${on?'':'off'} ${a.group==='secret'?'sec':''}" data-a="ac-one" data-id="${a.id}">${achCard(a,62)}<b>${esc(a.name)}</b><small>${sub||''}</small></button>`;
 /* the newest four, each once, at the level it has reached */
 function achLatest(){
- const l=achSeen().filter(a=>achHas(a.id)).map(a=>{const d=net.ach.got[a.id];return {a,t:Date.parse(d[d.length-1]),r:a.levels?d.length:3.5}}).concat((net.ach.secrets||[]).map(s=>({a:Object.assign({group:'secret'},s),t:Date.parse(s.at),r:4.5})));
+ const l=achSeen().filter(a=>achHas(a.id)).map(a=>{const d=net.ach.got[a.id];return {a,t:Date.parse(d[d.length-1]),r:a.levels?d.length:3.5}}).concat(achSecs().map(s=>({a:Object.assign({group:'secret'},s),t:Date.parse(s.at),r:4.5})));
  return l.sort((x,y)=>y.t-x.t||y.r-x.r).slice(0,4);
 }
 function achPanel(item){
@@ -29,9 +30,9 @@ function achieveV(){
  if(!net.ach)return profileV();
  const c=achCount(),st2=achSeen().filter(a=>a.levels),lev=st2.reduce((n,a)=>n+achHas(a.id),0),all=st2.reduce((n,a)=>n+a.levels.length,0),op=net.achOpen===undefined?'all':net.achOpen;
  const sub=a=>{const v=net.ach.val[a.id]||0,h=achHas(a.id),next=a.levels&&a.levels[h];return !next||!v||v>=next?'':a.id==='double-up'?`Next: ${next}×`:`${v} of ${next}`};
- const grp=g=>{const sec=g==='secret',l=sec?net.ach.secrets:achSeen().filter(a=>a.group===g),o=op===g,got=sec?l.length:l.filter(a=>achHas(a.id)).length,of=sec?net.ach.total:l.length;
+ const grp=g=>{const sec=g==='secret',l=sec?net.ach.secrets:achSeen().filter(a=>a.group===g),o=op===g,ex=sec&&achExtra().length,got=sec?l.length:l.filter(a=>achHas(a.id)).length,of=sec?net.ach.total:l.length;
   const tiles=()=>sec?l.map(s=>achTile(Object.assign({group:'secret'},s))).join('')+Array.from({length:of-l.length},()=>`<button class="ach sec off" data-a="ac-one" data-id="?">${medal({group:'secret'},'hidden',62)}<b>Secret</b><small></small></button>`).join(''):l.map(a=>achTile(a,sub(a),achHas(a.id)>0)).join('');
-  return `<div class="sub fold"><button class="fh" data-a="ac-fold" data-g="${g}" aria-expanded="${o}"><h3>${ACH_HEAD[g]}</h3><small>${got} of ${of}</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${o?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg></button>${o?`<div class="agrid">${tiles()}</div>`:''}</div>`};
+  return `<div class="sub fold"><button class="fh" data-a="ac-fold" data-g="${g}" aria-expanded="${o}"><h3>${ACH_HEAD[g]}</h3><small>${got} of ${of}${ex?' + Extra':''}</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${o?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg></button>${o?`<div class="agrid">${tiles()}</div>${ex?`<div class="xtra"><span>Extra</span></div><div class="agrid">${achExtra().map(s=>achTile(Object.assign({group:'secret'},s))).join('')}<p class="xnote">${esc(achExtra()[0].note||'')}</p></div>`:''}`:''}</div>`};
  return `<div class="pane scroll page achpage"><header class="who"><span class="nm">Achievements</span></header>
   <div class="stats"><div><b>${c.n}/${c.of}</b><span>Earned</span></div><div><b>${lev}/${all}</b><span>Levels Reached</span></div><div><b>${c.s}/${net.ach.total}</b><span>Secrets Found</span></div></div>
   ${Object.keys(ACH_HEAD).filter(g=>g!=='redlion'||achLion()).map(grp).join('')}<div class="row"><button class="btn ghost" data-a="ac-back">Back</button></div></div>${achSheet()}`;
@@ -40,7 +41,7 @@ function achSheet(){
  const id=net.achSheet;if(!id||!net.ach)return '';
  const wrap=b=>`<div class="ov"><div class="sheet asheet">${b}<button class="btn primary" data-a="ac-x">Close</button></div></div>`,sec=achSec(id),a=ACH.BY[id];
  const when=(t,k,w)=>`<p class="when">Earned on ${new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(',','')}, playing ${k==='tabletop'?'at Table Top':'online'}${w&&w.length?` with ${esc(achList(w))}`:''}.</p>`;
- if(sec)return wrap(`${medal(Object.assign({group:'secret'},sec),'on',124)}<h3>${esc(sec.name)}</h3><span class="tier" style="color:#b79cff">Secret Achievement</span><p>${esc(sec.how)}</p>${when(sec.at,sec.k,sec.w)}`);
+ if(sec)return wrap(`${medal(Object.assign({group:'secret'},sec),'on',124)}<h3>${esc(sec.name)}</h3><span class="tier" style="color:#b79cff">${achExtra().includes(sec)?"Extra Secret Achievement":"Secret Achievement"}</span><p>${esc(sec.how)}</p>${when(sec.at,sec.k,sec.w)}`);
  if(!a)return wrap(`${medal({group:'secret'},'hidden',124)}<h3>Secret Achievement</h3><p class="muted">Keep playing to find out what this one is.</p>`);
  const d=net.ach.got[id]||[],n=d.length,v=net.ach.val[id]||0;
  if(!a.levels){const w=(net.ach.who||{})[id]||{};return wrap(`${achCard(a,124)}<h3>${a.name}</h3><span class="tier" style="color:var(--mute)">${ACH_HEAD[a.group]}</span><p>${a.how}</p>${n?when(d[0],w.k,w.w):'<p class="when">Not earned yet.</p>'}`)}
@@ -136,7 +137,7 @@ function play(stage,items,o){
  const T='bsgpd',N=ACH.TIERS,rank=it=>it.kind==='sec'?4.5:it.kind==='one'?3.5:T.indexOf(it.kind)+1;
  const dot=(s,n)=>{let k=0;return s.replace(/<circle cx="[\d.]+" cy="249" r="6\.8"[^>]*\/>/g,m=>++k===n?`<g class="newdot">${m}</g>`:m)};
  function item({id,lv,secret}){
-  if(secret){const a=Object.assign({group:'secret'},secret);return {kind:'sec',front:medal(a,'on',100),back:medal(a,'hidden',100),kick:'Secret Achievement Found',name:esc(a.name),how:esc(a.how)}}
+  if(secret){const a=Object.assign({group:'secret'},secret);return {kind:'sec',front:medal(a,'on',100),back:medal(a,'hidden',100),kick:secret.extra?'Extra Secret Found':'Secret Achievement Found',name:esc(a.name),how:esc(a.how)}}
   const a=ACH.BY[id];if(!a)return null;
   if(!a.levels)return {kind:'one',group:a.group,front:medal(a,'on',100),back:medal(a,'lock',100),kick:'Achievement Unlocked',name:a.name,how:a.how};
   lv=Math.min(lv,a.levels.length);return {kind:T[lv-1],front:dot(medal(a,'on',100,lv),lv),back:lv>1?medal(a,'on',100,lv-1):medal(a,'lock',100,0),kick:`${N[lv-1]} Achievement`,name:a.name,how:a.say(a.levels[lv-1])};

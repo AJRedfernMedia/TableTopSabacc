@@ -19,9 +19,9 @@ function createAdmin(store,E,core){
  const hasAch=p=>!!(A&&p&&p.achievements!==undefined);   /* only once the database has the column */
  /* for the admin portal, which is view only: every achievement's dates, one a level, and the running totals. A player whose
     totals have not been worked out yet (they have not opened the Datapad since) is counted here, and nothing is saved */
- const SECS=(root.SabaccSecrets||(typeof require==='function'?require('./secrets.js'):[])), secrets=()=>(SECS.LIST||SECS).map(s=>({id:s.id,name:s.name,how:s.how,art:s.art}));
+ const SECS=(root.SabaccSecrets||(typeof require==='function'?require('./secrets.js'):[])), secrets=(extra=false)=>(SECS.LIST||SECS).filter(s=>!!s.extra===extra).map(s=>({id:s.id,name:s.name,how:s.how,art:s.art}));
  async function achOf(p){
-  let a=p.achievements;if(!(a&&a.t)&&store.nightsFor)a=await A.update(a||null,p.id,()=>store.nightsFor(p.id,1000),null);
+  let a=p.achievements;if(A.stale(a)&&store.nightsFor)a=await A.update(a||null,p.id,()=>store.nightsFor(p.id,1000),null);
   return {got:Object.fromEntries(Object.entries((a&&a.got)||{}).filter(([,l])=>l.length).map(([id,l])=>[id,l.map(e=>e.a)])),val:(a&&a.val)||{}};
  }
  /* Red Lion Shift (v0.4.37): what is saved about a player's access. null: never had it; undefined: the database can't hold it yet */
@@ -124,7 +124,7 @@ function createAdmin(store,E,core){
   async achievements(){   /* every player's, for the Achievements page */
    const ps=(await store.listProfiles({limit:5000})).filter(p=>p.kind!=='table'), on=!!A&&(!ps.length||ps.some(hasAch)), players=[];
    if(on)for(let i=0;i<ps.length;i+=10)players.push(...await Promise.all(ps.slice(i,i+10).map(async p=>Object.assign({id:p.id,name:p.name,colour:p.colour},await achOf(p)))));
-   return {on,players,secrets:on?secrets():[]};
+   return {on,players,secrets:on?secrets():[],extras:on?secrets(true):[]};
   },
   async player(req){
    const p=await player(req.id), seen=await store.lastSeenFor([p.id]);
@@ -132,7 +132,7 @@ function createAdmin(store,E,core){
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
     moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p),lion:lionOf(p)},lionTo:(await core.site()).access.redlion,lionJoin:true,games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
-    achievements:hasAch(p)?Object.assign(await achOf(p),{secrets:secrets()}):undefined,nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
+    achievements:hasAch(p)?Object.assign(await achOf(p),{secrets:secrets(),extras:secrets(true)}):undefined,nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
   },
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the invite code and lasts SETUP_DAYS */
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8), setUp=isSetUp(p), minutes=setUp?60:SETUP_DAYS*24*60;
@@ -252,7 +252,7 @@ function createAdmin(store,E,core){
     for(const p of all)for(const n of await store.nightsFor(p.id,1000)){if(seen.has(n.id))continue;seen.add(n.id);await dropNight(n);done.nights++}}
    if(req.rooms&&store.sessionsFor&&store.deleteSession){const seen=new Set();
     for(const p of all)for(const s of await store.sessionsFor(p.id)){if(seen.has(s.id)||s.status!=='ended')continue;seen.add(s.id);await store.deleteSession(s.id);done.rooms++}}
-   for(const p of cp){await store.updateProfile(p.id,Object.assign({},ZERO,hasAch(p)?{achievements:A.cleared(Date.now())}:{}));done.cleared++}
+   for(const p of cp){await store.updateProfile(p.id,Object.assign({},ZERO,hasAch(p)?{achievements:A.cleared(Date.now(),p.achievements)}:{}));done.cleared++}
    for(const p of rp){await store.deleteProfile(p.id);done.removed++}
    await logIt(admin,'Cleared data',{cleared:cp.map(p=>p.name).join(', ')||null,removed:rp.map(p=>p.name).join(', ')||null,ended:done.ended,nights:done.nights,rooms:done.rooms});
    return done;
@@ -307,7 +307,7 @@ function createAdmin(store,E,core){
     const addT=B.tabletop.filter(t=>!has.tabletop.has(t.id)&&present.has(t.owner));
     out.nights.add=addN.length;out.rooms.add=addS.length;out.tabletop.add=addT.length;
     /* achievements that were cleared, for a player who had some in the backup */
-    const some=p=>!!(p.achievements&&Object.keys(p.achievements.got||{}).length), achP=B.profiles.filter(p=>{const c=curById.get(p.id);return c&&hasAch(c)&&some(p)&&!some(c)});
+    const some=p=>!!A&&A.hasSome(p.achievements), achP=B.profiles.filter(p=>{const c=curById.get(p.id);return c&&hasAch(c)&&some(p)&&!some(c)});
     achP.forEach(p=>{if(!out.players.stats.includes(p.name))out.players.stats.push(p.name)});
     if(!dry){
      for(const p of achP)await store.updateProfile(p.id,{achievements:p.achievements});

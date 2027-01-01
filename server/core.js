@@ -59,11 +59,11 @@ function createCore(store,E,opts={}){
   await store.updateProfile(p.id,{achievements:a});p.achievements=a;return a;
  }
  /* after a finished game or night (or undoing one), for everyone playing. Returns what each seat has earned this night */
- async function award(kind,ref,s,pids,startedAt,shown){
+ async function award(kind,ref,s,pids,startedAt,shown,extras){
   if(!A||!N||!s||!s.night)return [];
   const final=s.screen==='final',t=new Date(now()).toISOString(),rec=N.nightRecord(kind,ref,s,pids,startedAt||t,t);
   return Promise.all(pids.map(async pid=>{if(!pid)return null;
-   try{const p=await store.getProfile(pid);return achOn(p)?A.fromNight(await achUpdate(p,rec,final,shown),ref):null}catch(e){console.error('achievements',e);return null}}));
+   try{const p=await store.getProfile(pid);return achOn(p)?A.fromNight(await achUpdate(p,rec,final,shown),ref,extras):null}catch(e){console.error('achievements',e);return null}}));
  }
  const gamesIn=s=>s&&s.night?s.night.games.length+(s.screen==='final'?.5:0):0;
  const randInt=n=>E.rnd(n);
@@ -145,10 +145,10 @@ function createCore(store,E,opts={}){
  }
  const anyLion=async pids=>{for(const i of pids)if(i&&await lionOK(await store.getProfile(i)))return true;return false};
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
- const pubProfile=async p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
+ const pubProfile=async (p,extras)=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
    tableTop:{games:p.tt_games||0,gamesWon:p.tt_games_won||0,rounds:p.tt_rounds||0,roundsWon:p.tt_rounds_won||0,nights:p.tt_nights||0,nightsWon:p.tt_nights_won||0,creditsNet:Number(p.tt_credits_net||0)}},
-  achievements:achOn(p)&&p.achievements?A.pub(p.achievements,await lionOK(p)):undefined});
+  achievements:achOn(p)&&p.achievements?A.pub(p.achievements,await lionOK(p),extras===true):undefined});
 
  /* a profile's main key (secret_hash, also behind the stats widget's check code) or one of the extra device keys
     an admin device code adds (extra_hashes, newest last, at most MAX_KEYS) */
@@ -341,7 +341,7 @@ function createCore(store,E,opts={}){
   async 'profile.save'(req){
    if(req.kind==='table'){   /* a Table Screen: an identity for the device, not a player, so no profile and no stats */
     const key=newKey(); const p=await store.insertProfile({secret_hash:await sha(key),name:'Table Screen',colour:E.COLOURS[2],avatar:null,kind:'table'});
-    return {pid:p.id,key,profile:await pubProfile(p)};
+    return {pid:p.id,key,profile:await pubProfile(p,req.extras)};
    }
    const name=cleanName(req.name); if(!name)fail('Enter a name.');
    const data={name,colour:cleanColour(req.colour),avatar:cleanAvatar(req.avatar)};
@@ -350,13 +350,13 @@ function createCore(store,E,opts={}){
    const same=store.findProfileByName?await store.findProfileByName(name):null;   /* names are unique, so nobody shows up twice in a game */
    if(same&&(!p||same.id!==p.id))fail('That name is already taken. Try adding an initial, like “Sam R”.',409,'name');
    const taken=e=>{if(e&&e.code==='23505')fail('That name is already taken. Try adding an initial, like “Sam R”.',409,'name');throw e};
-   if(p){await store.updateProfile(p.id,data).catch(taken);return {profile:await pubProfile(Object.assign(p,data))}}
+   if(p){await store.updateProfile(p.id,data).catch(taken);return {profile:await pubProfile(Object.assign(p,data),req.extras)}}
    const key=newKey(); p=await store.insertProfile(Object.assign({secret_hash:await sha(key),kind:'player'},data)).catch(taken);
-   return {pid:p.id,key,profile:await pubProfile(p)};
+   return {pid:p.id,key,profile:await pubProfile(p,req.extras)};
   },
   async 'profile.get'(req,me){
-   if(achOn(me)&&!(me.achievements&&me.achievements.t))try{await achUpdate(me,null)}catch(e){console.error('achievements',e)}   /* the first time, or after a night was deleted */
-   return {profile:await pubProfile(me)};
+   if(achOn(me)&&A.stale(me.achievements))try{await achUpdate(me,null)}catch(e){console.error('achievements',e)}   /* the first time, after a night was deleted, or when a new achievement needs them counted again */
+   return {profile:await pubProfile(me,req.extras)};
   },
   /* this player's own phone has shown them these, so they aren't news any more */
   async 'ach.seen'(req,me){
@@ -370,7 +370,7 @@ function createCore(store,E,opts={}){
    const p=typeof req.pid==='string'?await store.getProfile(req.pid):null;
    const ok=p&&p.kind!=='table'&&typeof req.check==='string'&&req.check===(await sha('stats:'+p.secret_hash)).slice(0,16);
    if(!ok)fail('That player was not found.',404,'gone');
-   const x=await pubProfile(p); return {name:x.name,colour:x.colour,stats:x.stats};
+   const x=await pubProfile(p,req.extras); return {name:x.name,colour:x.colour,stats:x.stats};
   },
   async 'profile.move'(req,me){
    const code=randStr(MOVE_ALPHA,8);
@@ -393,16 +393,16 @@ function createCore(store,E,opts={}){
    if(p.move_box==='add'){   /* an admin device code: this device gets a key of its own, and the player's other devices stay signed in */
     const key=newKey(), extra=(Array.isArray(p.extra_hashes)?p.extra_hashes:[]).concat(await sha(key)).slice(-MAX_KEYS);
     await store.updateProfile(p.id,{extra_hashes:extra,move_hash:null,move_expires:null,move_box:null});
-    return {pid:p.id,key,profile:await pubProfile(p),shared:true};
+    return {pid:p.id,key,profile:await pubProfile(p,req.extras),shared:true};
    }
    const shared=p.move_box?await unseal(p.move_box,code):null;   /* null: an admin move code, which gives this profile a new key */
    if(shared){
     await store.updateProfile(p.id,{move_hash:null,move_expires:null,move_box:null});
     if(!keyOk(p,await sha(shared)))fail('That code is out of date. Get a new one on the other device.',404,'gone');
-    return {pid:p.id,key:shared,profile:await pubProfile(p),shared:true};
+    return {pid:p.id,key:shared,profile:await pubProfile(p,req.extras),shared:true};
    }
    const key=newKey(); await store.updateProfile(p.id,{secret_hash:await sha(key),move_hash:null,move_expires:null,extra_hashes:[]});   /* every other device is signed out */
-   return {pid:p.id,key,profile:await pubProfile(p)};
+   return {pid:p.id,key,profile:await pubProfile(p,req.extras)};
   },
   /* who an announcement is for (to, pids) is never sent to phones. One that isn't for everyone is only sent to a phone
      that proves it is one of those players; anyone else, and pages from before v0.3.1, get none. */
@@ -692,7 +692,7 @@ function createCore(store,E,opts={}){
    if(t.summary.game==='redlion'&&now1.pids.some(p=>p&&p!==t.owner)&&await anyLion([t.owner,...now1.pids])){const from=await ownerName(t);for(const p of now1.pids)if(p&&p!==t.owner)await letIn(p,from)}
    if(fin)await keepNight('tabletop',t.id,fin.s,fin.pids,t.created_at);
    /* ach: this page shows each player's achievements on their own half. An older page can't, so they wait for that player's own phone */
-   const unlocked=gamesIn(now1.s)?await award('tabletop',t.id,now1.s,now1.pids,t.created_at,req.ach===true):[];
+   const unlocked=gamesIn(now1.s)?await award('tabletop',t.id,now1.s,now1.pids,t.created_at,req.ach===true&&(req.extras===true||'older'),req.extras===true):[];
    return Object.assign({ok:true,counted:Object.keys(apply).length,stat_keys:t.stat_keys.length},req.ach===true?{unlocked}:{});
   },
   /* ---------- Nights History: a player sees the nights they played in ---------- */

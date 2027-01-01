@@ -73,7 +73,8 @@ button:disabled{cursor:default;opacity:.38}
 .tools.in button{width:100%;height:auto;flex:1;min-height:36px;border-radius:12px}
 .tools.in svg{width:21px;height:21px}
 .tools button{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,#06222699);color:var(--pc);display:grid;place-items:center;padding:0}
-.tools svg{width:19px;height:19px}
+.tools svg{width:19px;height:19px}.tools .spkb.off{opacity:.6}#app:not(.solo) .hd .tools.in{gap:4px}#app:not(.solo) .hd .tools.in button{min-height:26px;border-radius:9px;position:relative}#app:not(.solo) .hd .tools.in button::after{content:"";position:absolute;inset:-3.5px -14px -3.5px -5px} /* three in a Table Top header, without making it taller than it needs to be */
+.sndbox{display:flex;flex-direction:column;gap:7px;width:100%}.sndbox p{display:flex;gap:7px;align-items:center;margin:0;text-align:left}.sndbox svg{width:18px;height:18px}.sndbox .tabs button{padding:0 4px;font-size:15px;white-space:nowrap}
 .pane:not(.center):not(.page)>:nth-child(-n+2){padding-right:44px}
 .pane>.hd,.pane>.hd+*{padding-right:0!important}
 .bk{padding:0;border:0;background:none;border-radius:10px}
@@ -320,7 +321,7 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 @keyframes spin1{from{transform:rotateY(0)}to{transform:rotateY(1980deg)}}
 .late{animation:late 1.8s both}
 @keyframes late{0%,85%{opacity:0}100%{opacity:1}}
-.ov{position:absolute;inset:0;background:#020c10d9;display:flex;align-items:flex-end;justify-content:center;padding:10px;z-index:5;backdrop-filter:blur(3px)}
+.ov{position:absolute;inset:0;background:#020c10d9;display:flex;align-items:flex-end;justify-content:center;padding:10px;z-index:30;backdrop-filter:blur(3px)}
 .sheet{width:100%;max-width:420px;max-height:100%;overflow-y:auto;background:linear-gradient(#0f3a3e,#0a2a2e);border:1px solid var(--edge);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .tkview{align-items:center;text-align:center}
 .tkview .bigic{width:96px;height:96px;color:var(--teal)}
@@ -732,7 +733,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.34
+   Sabacc Datapad v0.4.35
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -752,7 +753,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    cards) and src/achieveui.js (their screens and the
                    unlock animation). The server decides what is earned.
    ============================================================ */
-const VERSION='0.4.34', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.35', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1054,12 +1055,13 @@ function oppRow(i){const g=st.game,q=g.ps[i];
 const tumbling=seat=>Date.now()<ui[seat].rollUntil;
 /* the dice are already rolled by the rules: for a moment the screen says Rolling and the cubes tumble to that result */
 function tumble(seat){const u=ui[seat],ms=Motion.calm()?0:MOTION.roll*MOTION.slow,till=u.rollUntil=Date.now()+ms;u.rollWait=0;
- if(ms){Motion.queue('roll',{seat});setTimeout(()=>{if(u.rollUntil!==till)return;u.rollUntil=0;Motion.queue('landed',{seat});render()},ms)}else{u.rollUntil=0;Motion.queue('landed',{seat})}
+ if(ms){Motion.queue('roll',{seat});setTimeout(()=>{if(u.rollUntil!==till)return;u.rollUntil=0;Motion.queue('landed',{seat});render()},ms)}else{u.rollUntil=0;Sfx.dice();Motion.queue('landed',{seat})}
  setTimeout(()=>{if(Motion.waiting())render()},0)}
 /* online, the server rolls: say so until its answer arrives, then tumble() */
 const rollWait=seat=>Date.now()<ui[seat].rollWait;
 function awaitRoll(seat){ui[seat].rollWait=Date.now()+4000;setTimeout(()=>{if(ui[seat].rollWait&&!rollWait(seat)){ui[seat].rollWait=0;render()}},4050)}
-function ownDice(pg,ng){const s=net.as!=null?net.as:net.view.me.seat,a=pg&&s>=0&&pg.ps[s],b=ng&&s>=0&&ng.ps[s];if(!a||!b)return;
+function ownDice(pg,ng){if(Sfx.kind()==='screen'&&pg&&ng&&!ng.results&&ng.ps.some((q,i)=>{const o=pg.ps[i];return o&&q.hand&&o.hand&&!o.hand.hidden&&((q.hand.dice&&!o.hand.dice)||(q.hand.dice2&&!o.hand.dice2))}))Sfx.dice();   /* the Table Screen has no Kessel dice to show, but it speaks for the table */
+ const s=net.as!=null?net.as:net.view.me.seat,a=pg&&s>=0&&pg.ps[s],b=ng&&s>=0&&ng.ps[s];if(!a||!b)return;
  const n=q=>[q.hand&&q.hand.dice,q.hand&&q.hand.dice2,q.primeDice].filter(Boolean).length;if(n(b)>n(a))tumble(s)}
 function handIcons(h){return h&&h.sand!=null&&h.blood!=null?`<span class="hi">${icon('v-'+h.sand,'s')}${icon('v-'+h.blood,'b')}</span>`:''}
 /* the rules pay the winner with the result, but the pot is still on the screen until Game Over pays it out */
@@ -1261,7 +1263,7 @@ function toastV(seat){
  return `<button class="toast" data-a="toast-x" style="--tc:${col(e.by)};--ta:${ui[seat].toastAt-Date.now()}ms" aria-label="${name(e.by)} played ${esc(T[e.token].name)}. Tap to close.">${icon(e.token,'ti')}<span class="tw">${name(e.by)} Played</span><b>${esc(T[e.token].name)}</b><span class="tx">${esc(e.text)}</span><span class="tbar"></span></button>`;
 }
 function tools(seat,inside){
- return `<div class="tools ${inside?'in':''}"><button data-a="menu" aria-label="Menu">${icon('menu')}</button><button data-a="undo" aria-label="Undo last action" ${canUndo()?'':'disabled'}>${icon('undo')}</button></div>`;
+ return `<div class="tools ${inside?'in':''}"><button data-a="menu" aria-label="Menu">${icon('menu')}</button>${soundBtn()}<button data-a="undo" aria-label="Undo last action" ${canUndo()?'':'disabled'}>${icon('undo')}</button></div>`;
 }
 function seatHTML(seat){
  if(view==='names')return namesV(seat)+(seat===0?tools(seat):'')+overlays(seat);
@@ -1347,6 +1349,8 @@ function render(){
  Ach.tick();
 }
 
+const SAMPLES=/*SAMPLES*/;
+/*SOUNDS*/
 /*MOTION*/
 /*ACHART*/
 /*ONLINE*/
@@ -1490,6 +1494,8 @@ function handle(el,seat){
  case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);touch(draft.variant);ttNewNight();view='names';break;
  case 'reset':ask(seat,'Clear the Saved Night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];tt.night={gid:null,as:null,from:null,log:[],dirty:false};save();view='title'});break;
  case 'menu':u.menu=!u.menu;break;
+ case 'sound':Sfx.toggle();break;
+ case 'sound-set':Sfx.set(el.dataset.s);break;
  case 'rules':u.menu=false;u.rules=true;u.tab='play';break;
  case 'undo':u.menu=false;undo();return;
  case 'close':u.claim=null;u.menu=false;u.give=false;u.rules=false;u.prev=null;u.target=null;u.prime=null;break;
@@ -1505,14 +1511,14 @@ function handle(el,seat){
  render();
 }
 const app=document.getElementById('app');
-app.addEventListener('click',e=>{unlockSound();const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+app.addEventListener('click',e=>{Sfx.unlock();const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
  const sec=el.closest('[data-seat]'),v0=view,m0=net.msg&&flash.n;handle(el,sec?+sec.dataset.seat:0);
  if(m0&&m0===flash.n&&view!==v0){net.msg=null;render()}});   /* a message belongs to the screen it appeared on */
 app.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.name!=null)draft.names[+el.dataset.name]=el.value;onlineInput(el)});
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)},60));
 let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120)});
-window.__ks={get draft(){return draft},stepShift,stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt},ttTidy,motion:Motion,MOTION,unlock:Unlock,ach:Ach,render};
+window.__ks={get draft(){return draft},stepShift,stepSettings,reduce,evalHand,rankKey,undoesRoll,publicView:SabaccEngine.publicView,dispatch,get state(){return st},get net(){return net},get tt(){return tt},ttTidy,motion:Motion,sfx:Sfx,MOTION,unlock:Unlock,ach:Ach,render};
 Motion.queue('open');
 render();
 startOnline();

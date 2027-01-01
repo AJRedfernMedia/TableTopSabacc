@@ -118,7 +118,7 @@ function shTableV(){
  const g=st.game,v=net.view,host=v.me.host;
  return `<div class="pane scroll tview sh ${cardSet()}">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · ${shWhere()}</span><b>Table View</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">${twoPots()?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${sabBox()}${chipsOn()?`<div class="mc pot"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button>${soundBtn()}</div>`}</header>
  <div class="tcentre">${shCentre(false)}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':shSeat(i,true)).join('')}</div>
  </div>`;

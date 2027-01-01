@@ -194,17 +194,7 @@ function stepSettings(s,k,d){
  if(s.startCredits<s.buyIn)s.startCredits=s.buyIn;
  return s}
 
-/* ---------- sound and vibration for "your turn" ---------- */
-let actx=null;
-function unlockSound(){if(actx||!window.AudioContext&&!window.webkitAudioContext)return;try{actx=new (window.AudioContext||window.webkitAudioContext)();const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){actx=null}}
-function chime(){
- if(net.profile&&net.profile.sound===false)return;
- try{if(navigator.vibrate)navigator.vibrate([90,60,90])}catch(e){}
- if(!actx)return;
- try{if(actx.state==='suspended')actx.resume();const t=actx.currentTime;
-  [[659,0],[880,.16]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
-   g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}
-}
+/* ---------- what each player is told, with a chime (src/sounds.js) ---------- */
 /* the deck check has just handed this player's cards back */
 const CLASH_ALERT=['Check Your Cards','There are more of one card than the deck holds.'];
 const clashNew=(pg,g,s)=>!!g.clash&&g.clash.some(c=>c.seats.includes(s))&&JSON.stringify(g.clash)!==JSON.stringify(pg&&pg.clash);
@@ -220,7 +210,7 @@ function alerts(prev,next){
  else if(g.phase==='preveal'&&!(pg&&pg.phase==='preveal'))t=['Reveal Time','All three turns are done.'];
  else if(clashNew(pg,g,s))t=CLASH_ALERT;
  if(!t)return;
- net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);chime();
+ net.alert={title:t[0],text:t[1]};clearTimeout(alerts.t);alerts.t=setTimeout(()=>{net.alert=null;render()},2600);Sfx.chime();
 }
 function alertV(){const a=net.alert;if(!a)return '';
  return `<button class="yt" data-a="alert-x"><span class="ytw">${esc(a.title)}</span><span class="muted">${esc(a.text)}</span><span class="tap">Tap to Close</span></button>`}
@@ -355,7 +345,7 @@ function nightV(){
  <div class="row"><button class="btn ghost" data-a="nh-list">Back</button></div></div>`;
 }
 function profileV(){
- const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null,sound:true},net.profile||{}));
+ const d=net.pf||(net.pf=Object.assign({name:'',colour:COLOURS[rnd(COLOURS.length)],avatar:null},net.profile||{}));
  const s=net.stats, first=!net.profile;
  const st2=s?`<div class="stats">
   <div><b>${s.games}</b><span>Games</span></div><div><b>${s.gamesWon}</b><span>Games Won</span></div><div><b>${s.games?Math.round(100*s.gamesWon/s.games):0}%</b><span>Win Rate</span></div>
@@ -402,7 +392,7 @@ function profileV(){
  <div class="field"><span>Colour</span><div class="swatches">${COLOURS.map(c=>`<button class="sw ${d.colour===c?'on':''}" style="--oc:${c}" data-a="pf-colour" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
  <div class="field"><span>Badge</span><div class="avnow" style="--oc:${esc(d.colour)}">${avatarIc({name:d.name||'?',avatar:d.avatar},'av')}<small>${d.avatar?`${esc(BADGE_NAME[d.avatar])}. Tap it again to use your initial instead.`:'Your initial. Pick a badge below to use one instead.'}</small></div>
  ${BADGE_GROUPS.map(([g,ids])=>`<div class="avg"><b>${esc(g)}</b><div class="avs">${ids.map(id=>`<button class="avb ${d.avatar===id?'on':''}" data-a="pf-avatar" data-v="${id}" aria-label="${esc(BADGE_NAME[id])}" aria-pressed="${d.avatar===id}">${icon(id)}</button>`).join('')}</div></div>`).join('')}</div>
- <label class="tog"><input type="checkbox" data-pf="sound" ${d.sound!==false?'checked':''}><span>Sound and Buzz When It’s My Turn</span></label>
+ ${soundRow()}
  <div class="row"><button class="btn ghost" data-a="${first?'pf-back':'pf-page'}" data-p="">Back</button><button class="btn primary" data-a="pf-save">${first&&net.next?'Save and Continue':'Save'}</button></div>
  ${first?`<div class="sub"><h3>Already Have a Profile?</h3><p class="muted">On a phone, browser or Home Screen app where you’re signed in, open Profile and tap Get a Device Code. Then scan it or enter it here to be the same player, with the same stats.</p>
   ${useCode}</div>`
@@ -737,7 +727,7 @@ function tableV(){
  const centre=centreOf(g);
  return `<div class="pane scroll tview">
  <header class="tvh"><div class="tvt"><span class="tl">Game ${g.no} · Round ${g.round}${g.phase==='play'?` · Turn ${g.turn}/3`:''}</span><b>${isT?'Table':'Table View'}</b></div>
- <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(potNow())}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`}</header>
+ <div class="tvm"><div class="mc pot"><span class="lb">Pot</span><b>${fmt(potNow())}</b></div>${isT?`<div class="tvc"><span class="lb">Game Code</span>${codeIcons(S.code,'sm')}</div>`:''}</div>${host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button>${soundBtn()}</div>`}</header>
  ${fxChips(g.fx)?`<div class="bar">${fxChips(g.fx)}</div>`:''}
  <div class="tcentre">${centre}</div>
  <div class="seats">${st.players.map((p,i)=>g.ps[i].sitOut?'':seatCard(i,true)).join('')}</div>
@@ -777,7 +767,7 @@ function tableTwoV(){
  const centre=fin?'':centreOf(g,true), sh=!fin&&isShift(st), fx=fin||sh?'':fxChips(g.fx);
  const long=!fin&&(g.phase==='over'||(g.phase==='reveal'&&!!g.results)||g.phase==='result');
  const side=([where,list])=>{
-  const tl=where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button></div>`):'';
+  const tl=where==='bot'?(host?tools(TABLE,true):`<div class="tools in"><button data-a="menu" aria-label="Menu">${icon('menu')}</button>${soundBtn()}</div>`):'';
   const body=fin?finalV(-1):`<div class="tinfo">
    ${sh?shInfo():`<div class="mc ti"><span class="lb">Game</span><b>${g.no}</b></div>
    <div class="mc ti"><span class="lb">Round</span><b>${g.round}</b></div>
@@ -807,6 +797,7 @@ function onlineMenu(seat){
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
  return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
+ ${soundRow()}
  <button class="btn" data-a="rules">${roomGame()==='kessel'?'Game Guide &amp; Shift Cards':'Game Guide'}</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
  ${me.host&&inGame?`<button class="btn" data-a="undo" ${v.canUndo?'':'disabled'}>Undo Last Move</button>`:''}
@@ -912,7 +903,6 @@ document.addEventListener('pointerup',()=>{if(!net.drag)return;const order=net.o
 /* ---------- typing ---------- */
 function onlineInput(el){
  if(el.dataset.pf==='name'&&net.pf)net.pf.name=el.value;
- if(el.dataset.pf==='sound'&&net.pf)net.pf.sound=el.checked;
  if(el.dataset.mv)net.moveIn=el.value.toUpperCase();
  if(el.dataset.cl)net.claimIn=el.value.toUpperCase();
  if(el.dataset.so)net.soIn=el.value;
@@ -940,7 +930,7 @@ function onlineHandle(a,el,seat,u){
  case 'pf-back':net.next=null;view=net.sid?(st?'game':'lobby'):'title';break;
  case 'pf-save':{const d=net.pf,name=(d.name||'').trim();if(!name){flash('Enter your name first.');return false}
   busy(true);api('profile.save',{name,colour:d.colour,avatar:d.avatar}).then(r=>{
-   net.profile=Object.assign({},net.profile||{},{pid:r.pid||net.profile.pid,key:r.key||net.profile.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:d.sound!==false});
+   net.profile=Object.assign({},net.profile||{},{pid:r.pid||net.profile.pid,key:r.key||net.profile.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar});
    saveJSON(PKEY,net.profile);net.stats=r.profile.stats;loadSite();
    const nx=net.next,ed=net.pfPage==='edit';net.next=null;net.pfPage=null;net.pf=null;view=nx||(ed?'profile':'title');if(!nx)flash('Profile saved.');watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
@@ -950,7 +940,7 @@ function onlineHandle(a,el,seat,u){
   if(net.profile&&!el.dataset.ok&&mc.length===8){net.swap=true;break}net.swap=false;
   if(net.move&&mc===net.move.raw){flash('That code is for another device. Enter it there.');return false}}
   busy(true);api('profile.redeem',{code:net.moveIn}).then(r=>{net.move=null;
-   net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar,sound:true};saveJSON(PKEY,net.profile);dropSite();
+   net.profile={pid:r.pid,key:r.key,name:r.profile.name,colour:r.profile.colour,avatar:r.profile.avatar};saveJSON(PKEY,net.profile);dropSite();
    net.pf=null;net.stats=r.profile.stats;net.moveIn='';const nx=net.next;net.next=null;view=nx||'profile';flash(`Welcome back, ${r.profile.name}.`);watchLinks();
    if(nx==='linkc'){view='title';openLink(net.linkCode)}if(nx==='claimc'){view='profile';openClaim(net.claimIn)}
   }).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;

@@ -2,7 +2,7 @@
 
 A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and also **Coruscant Shift**, **Red Lion Shift** and **Corellian Spike**.
 
-**Current version:** v0.4.34. Two ways to play:
+**Current version:** v0.4.35. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.
@@ -52,8 +52,9 @@ A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You p
 - **Host a game** as a player or as the table screen, choose the settings, then share the code, QR code or link. Codes use the card symbols: Sylop, 1 to 6 and Impostor.
 - **Lobby**: the host sets the seat order (drag or arrows), removes players and changes settings before starting.
 - **Privacy**: the server only ever sends a phone its own Shift Cards and hand. Everyone else's stay hidden until played or revealed.
-- **During play**: a "Your turn" alert with an optional sound and buzz, a strip showing every other player, and a Table tab for the whole table.
+- **During play**: a "Your turn" alert with an optional chime (and a buzz on Android), a strip showing every other player, and a Table tab for the whole table.
 - **Someone's phone dies**: the host (a player's phone or the Table Screen, if it is hosting) can give them random tokens, Stand for them (Draw too, if the admin allows it), or enter their hand. Their Shift Cards are never shown. They can rejoin from the start screen at any time.
+- **Sounds**: dice, coins, Shift Cards, Sabacc Shift! and wins. A speaker button beside Menu mutes the device in one tap; each phone chooses Off, My Turn Only or All Sounds, and the Table Screen and Table Top are off until turned on.
 - **Host handover**: the host can hand over, and anyone can take over if the host has been offline for 45 seconds. Only the host can undo.
 - Three or more players use all 16 Shift Cards; targeted tokens ask who to target.
 - **Table screens** need no player profile: a phone or tablet can host or join as the table screen with just the code.

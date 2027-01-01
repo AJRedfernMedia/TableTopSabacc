@@ -54,16 +54,18 @@ function createCore(store,E,opts={}){
     column they are simply off. A failure here never stops the game */
  const A=opts.awards||root.SabaccAwards||(typeof require==='function'?require('./awards.js'):null);
  const achOn=p=>!!(A&&N&&store.nightsFor&&p&&p.kind!=='table'&&p.achievements!==undefined);
- async function achUpdate(p,rec,final,shown){
-  const a=await A.update(p.achievements,p.id,()=>store.nightsFor(p.id,1000),rec,final,shown);
+ /* whose profile made the Datapad: {pid,since}, only ever in the site settings, and never sent to a page */
+ async function creator(){try{return (store.getSettings?(await store.getSettings()).creator:null)||null}catch(e){return null}}
+ async function achUpdate(p,rec,final,shown,cr){
+  const a=await A.update(p.achievements,p.id,()=>store.nightsFor(p.id,1000),rec,final,shown,cr===undefined?await creator():cr);
   await store.updateProfile(p.id,{achievements:a});p.achievements=a;return a;
  }
  /* after a finished game or night (or undoing one), for everyone playing. Returns what each seat has earned this night */
  async function award(kind,ref,s,pids,startedAt,shown,extras){
   if(!A||!N||!s||!s.night)return [];
-  const final=s.screen==='final',t=new Date(now()).toISOString(),rec=N.nightRecord(kind,ref,s,pids,startedAt||t,t);
+  const final=s.screen==='final',t=new Date(now()).toISOString(),cr=await creator(),rec=N.nightRecord(kind,ref,s,pids,startedAt||t,t);
   return Promise.all(pids.map(async pid=>{if(!pid)return null;
-   try{const p=await store.getProfile(pid);return achOn(p)?A.fromNight(await achUpdate(p,rec,final,shown),ref,extras):null}catch(e){console.error('achievements',e);return null}}));
+   try{const p=await store.getProfile(pid);return achOn(p)?A.fromNight(await achUpdate(p,rec,final,shown,cr),ref,extras):null}catch(e){console.error('achievements',e);return null}}));
  }
  const gamesIn=s=>s&&s.night?s.night.games.length+(s.screen==='final'?.5:0):0;
  const randInt=n=>E.rnd(n);
@@ -805,7 +807,7 @@ function createCore(store,E,opts={}){
    return {status:500,body:{error:'Something went wrong on the server.',code:'server'}};
   }
  }
- return {handle,endNight,ALPHA,ONLINE_MS,site,cleanSettings,gameDefaults,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
+ return {handle,endNight,ALPHA,ONLINE_MS,site,creator,cleanSettings,gameDefaults,cleanName,sha,newKey,randStr,MOVE_ALPHA,MOVE_MS};
 }
 
 /* ---------- an in-memory store, for local tests ---------- */

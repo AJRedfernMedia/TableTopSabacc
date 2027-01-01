@@ -521,7 +521,7 @@ function achPlayerAll(d){
   return `<div class="ar ${l?'':'off'}">${acMed(a,l,34)}<span class="an"><b>${a.name} ${acTier(a,l)}</b>${n?acBar(v/n,ACH_COLS[l]):`<small>${a.how}</small>`}</span><span class="av">${!a.levels?l?acDay(x.got[a.id][0]):'Not Yet':n?`${v} of ${n}<small>for ${ACHL.TIERS[l]}</small>`:`${v}<small>Top Level</small>`}</span></div>`};
  const srow=s=>{const o=acShown(s.id),t=`<span class="av">${acDay(x.got[s.id][0])}</span>`;return o?`<div class="ar">${acMed(s,1,34)}<span class="an"><b class="asec">${esc(s.name)}</b><small>${esc(s.how)}</small></span>${t}</div>`:`<button class="ar" data-a="ac-show" data-id="${esc(s.id)}">${acHid(34)}<span class="an"><b class="asec">Secret Achievement</b><small>Tap to Show</small></span>${t}</button>`};
  return `<div class="card stack achall"><div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="ac-all-x">Back</button><h2 style="color:${esc(d.player.colour)};overflow-wrap:anywhere">${esc(d.player.name)}’s Achievements</h2></div>
- ${Object.keys(ACH_HEADS).map(g=>g==='secret'?acFold(g,ACH_HEADS[g],`${found.length} of ${secs.length}${extra.length?' + Extra':''}`,()=>found.map(srow).join('')+(secs.length>found.length?`<p class="muted small" style="margin:8px 0 4px">${found.length?`${secs.length-found.length} not found yet.`:'None found yet.'}</p>`:'')+(extra.length?acXtra+extra.map(srow).join(''):''))
+ ${Object.keys(ACH_HEADS).map(g=>g==='secret'?acFold(g,ACH_HEADS[g],`${found.length} of ${secs.length}${extra.length?extra.length>1?` + ${extra.length} Extras`:' + Extra':''}`,()=>found.map(srow).join('')+(secs.length>found.length?`<p class="muted small" style="margin:8px 0 4px">${found.length?`${secs.length-found.length} not found yet.`:'None found yet.'}</p>`:'')+(extra.length?acXtra+extra.map(srow).join(''):''))
   :acFold(g,ACH_HEADS[g],`${acIn(g).filter(a=>acLv(x,a.id)).length} of ${acIn(g).length}`,()=>acIn(g).map(row).join(''))).join('')}</div>`;
 }
 
@@ -794,7 +794,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.39';   /* tools/build.py writes the app version here */
+const VERSION='0.4.40';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';

@@ -20,8 +20,8 @@ function createAdmin(store,E,core){
  /* for the admin portal, which is view only: every achievement's dates, one a level, and the running totals. A player whose
     totals have not been worked out yet (they have not opened the Datapad since) is counted here, and nothing is saved */
  const SECS=(root.SabaccSecrets||(typeof require==='function'?require('./secrets.js'):[])), secrets=(extra=false)=>(SECS.LIST||SECS).filter(s=>!!s.extra===extra).map(s=>({id:s.id,name:s.name,how:s.how,art:s.art}));
- async function achOf(p){
-  let a=p.achievements;if(A.stale(a)&&store.nightsFor)a=await A.update(a||null,p.id,()=>store.nightsFor(p.id,1000),null);
+ async function achOf(p,cr){
+  let a=p.achievements;if(A.stale(a)&&store.nightsFor)a=await A.update(a||null,p.id,()=>store.nightsFor(p.id,1000),null,false,false,cr===undefined?await core.creator():cr);
   return {got:Object.fromEntries(Object.entries((a&&a.got)||{}).filter(([,l])=>l.length).map(([id,l])=>[id,l.map(e=>e.a)])),val:(a&&a.val)||{}};
  }
  /* Red Lion Shift (v0.4.37): what is saved about a player's access. null: never had it; undefined: the database can't hold it yet */
@@ -122,8 +122,8 @@ function createAdmin(store,E,core){
    return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),lion:lionOf(p)})),lionJoin:true};
   },
   async achievements(){   /* every player's, for the Achievements page */
-   const ps=(await store.listProfiles({limit:5000})).filter(p=>p.kind!=='table'), on=!!A&&(!ps.length||ps.some(hasAch)), players=[];
-   if(on)for(let i=0;i<ps.length;i+=10)players.push(...await Promise.all(ps.slice(i,i+10).map(async p=>Object.assign({id:p.id,name:p.name,colour:p.colour},await achOf(p)))));
+   const ps=(await store.listProfiles({limit:5000})).filter(p=>p.kind!=='table'), on=!!A&&(!ps.length||ps.some(hasAch)), players=[], cr=on?await core.creator():null;
+   if(on)for(let i=0;i<ps.length;i+=10)players.push(...await Promise.all(ps.slice(i,i+10).map(async p=>Object.assign({id:p.id,name:p.name,colour:p.colour},await achOf(p,cr)))));
    return {on,players,secrets:on?secrets():[],extras:on?secrets(true):[]};
   },
   async player(req){
@@ -201,6 +201,7 @@ function createAdmin(store,E,core){
    await store.reassignHost(a.id,b.id);
    const ann=(await core.site()).announcement;   /* an announcement chosen for the old profile follows to the new one */
    if(ann.pids.includes(a.id))await store.setSetting('announcement',Object.assign({},ann,{pids:[...new Set(ann.pids.map(x=>x===a.id?b.id:x))]}));
+   const cr=await core.creator();if(cr&&cr.pid===a.id)await store.setSetting('creator',Object.assign({},cr,{pid:b.id}));
    await store.deleteProfile(a.id);
    await logIt(admin,'Merged two players',{from:a.name,into:b.name,moved:s});
    return {ok:true};

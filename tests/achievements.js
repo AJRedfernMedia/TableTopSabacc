@@ -20,12 +20,25 @@ const after=(...ns)=>{const t=A.empty();ns.forEach(n=>A.fold(t,n,0,!n.live));ret
 const is=(id,want,...ns)=>{tested.add(id);const v=A.value(after(...ns),id);ok(`${id}: ${want}`,v===want,v)};
 const S='Sabacc (3’s)',X='1/2, off by 1',many=(n,f)=>Array.from({length:n},(_,i)=>f(i)),K=(...g)=>night('kessel',g);
 
-ok('37 achievements, 87 levels, 9 secrets, and 1 extra outside them',A.ALL.length===38&&P.LIST.reduce((n,a)=>n+(a.levels?a.levels.length:0),0)===87&&SECRETS.filter(s=>!s.extra).length===P.SECRETS&&SECRETS.filter(s=>s.extra).length===1);
+ok('37 achievements, 87 levels, 9 secrets, and 6 extras outside them',A.ALL.length===43&&P.LIST.reduce((n,a)=>n+(a.levels?a.levels.length:0),0)===87&&SECRETS.filter(s=>!s.extra).length===P.SECRETS&&SECRETS.filter(s=>s.extra).length===6);
 ok('the page list holds no secrets',!P.LIST.some(a=>SECRETS.some(s=>s.id===a.id||s.name===a.name)));
 is('regular',2,K(kes(true,[[S,true]])),K(kes(false,[[X,false]])));
 is('regular',0,K());is('regular',0,Object.assign(K(kes(true,[[S,true]])),{live:true}));
 is('foundling',2,K(kes(false,[[X,false]])),night('spike',[one(false,{})]));is('foundling',0,K(kes(true,[[S,true]],{sat:[true,false]})));is('foundling',1,Object.assign(K(kes(false,[[X,false]])),{live:true}));
 ok('foundling: any date counts until 1.0 is out, then only games finished before it',A.early('2030-01-01T00:00:00Z')&&A.early('2027-05-31T23:00:00Z','2027-06-01T12:00:00Z')&&!A.early('2027-06-01T12:00:00Z','2027-06-01T12:00:00Z'));
+/* the extras that go by a date or by who made the Datapad */
+{const V='2027-06-30T12:00:00Z';ok('the-way: the month after 1.0, and not before 1.0 is out',!A.firstMonth('2027-07-01T00:00:00Z')&&!A.firstMonth('2027-06-30T11:59:00Z',V)&&A.firstMonth(V,V)&&A.firstMonth('2027-07-30T11:59:00Z',V)&&!A.firstMonth('2027-07-30T12:00:00Z',V));
+ ok('a year or a month later lands on a real day',A.later('2028-02-29T10:00:00Z',{y:1})===Date.parse('2029-02-28T10:00:00Z')&&A.later('2027-01-31T10:00:00Z',{m:1})===Date.parse('2027-02-28T10:00:00Z')&&A.later('2027-12-15T10:00:00Z',{m:1})===Date.parse('2028-01-15T10:00:00Z'));tested.add('the-way')}
+{const g=()=>[kes(false,[[X,false]])],at=(d,o)=>night('kessel',g(),Object.assign({at:d},o));
+ is('life-day',1,at('2027-11-17T22:00:00Z'),at('2027-11-16T23:30:00Z'),at('2027-11-18T00:10:00Z'));is('life-day',0,Object.assign(at('2027-11-17T22:00:00Z'),{live:true}));
+ is('long-ago',0,at('2027-02-01T22:00:00Z'),at('2028-02-01T21:59:00Z'));is('long-ago',1,at('2027-02-01T22:00:00Z'),at('2028-02-01T22:00:00Z'));is('long-ago',0,night('kessel',[],{at:'2026-01-01T22:00:00Z'}),at('2027-02-01T22:00:00Z'))}
+{const cr={pid:BOB,since:'2027-02-01T00:00:00Z'},by=(seat,c,...ns)=>{const t=A.empty();ns.forEach(n=>A.fold(t,Object.assign({started_at:n.ended_at},n),seat,true,c));return t},W=()=>K(kes(true,[[S,true]])),L_=()=>K(kes(false,[[X,false]])),both=K(Object.assign(kes(true,[[S,true]]),{winners:[0,1]})),out=K(kes(true,[[S,true]],{sat:[false,true]}));
+ tested.add('master');tested.add('its-working');
+ ok('master: five wins over the creator, not four',A.value(by(0,cr,...many(5,W)),'master')===1&&A.value(by(0,cr,...many(4,W),L_()),'master')===0);
+ ok('master: a shared win, or one the creator sat out, does not count',A.value(by(0,cr,...many(4,W),both,out),'master')===0);
+ ok('master: never the creator, and nobody without one set',A.value(by(1,cr,...many(9,L_)),'master')===0&&A.value(by(0,null,...many(9,W)),'master')===0);
+ const late=W(),soon=Object.assign(W(),{ended_at:'2027-01-15T22:00:00Z'});
+ ok('its-working: the creator only, from a night begun after it was switched on, win or lose',A.value(by(1,cr,late),'its-working')===1&&A.value(by(0,cr,late),'its-working')===0&&A.value(by(1,cr,soon),'its-working')===0&&A.value(by(1,null,late),'its-working')===0)}
 is('winning-hand',3,K(kes(true,[[S,true]]),kes(false,[[X,false]]),kes(true,[[S,true]])),night('shift',[one(true,{})]));
 is('winning-hand',0,K(kes(true,[[S,true]],{sat:[true,false]})));
 is('winning-streak',3,K(kes(true,[[S,true]]),kes(true,[[S,true]])),night('spike',[one(true,{})]),K(kes(false,[[X,false]]),kes(true,[[S,true]])));
@@ -149,8 +162,8 @@ ok('every achievement has a check',A.ALL.every(a=>tested.has(a.id)),A.ALL.filter
   go({type:'START',variant:'spike',players:[{name:'AJ',pid:aj.pid},p1?{name:'Bob',pid:bob.pid}:{name:'Guest'}],settings:Object.assign({game:'spike'},R.DEFAULTS,{betting:false})});
   go({type:'FLIP'});go({type:'COIN_OK'});go({type:'DEALT'});
   while(s.game.phase==='draw'){const i=R.actor(s.game);go({type:'MOVE',seat:i,m:i?'stand':'junk'})}   /* AJ junks, so Player 2 wins */
-  go({type:'NEXT'});const res=await V(await call('tt.result',Object.assign({gid:o.gid,actions:log},ach1?{ach:true}:{}),aj));
-  if(end){go({type:'END_NIGHT'})}const fin=end?await V(await call('tt.result',Object.assign({gid:o.gid,actions:log},ach1?{ach:true}:{}),aj)):null;return {gid:o.gid,res,fin,log}};
+  go({type:'NEXT'});const res=await V(await call('tt.result',Object.assign({gid:o.gid,actions:log},ach1?{ach:true,...(ach1==='extras'?{extras:true}:{})}:{}),aj));
+  if(end){go({type:'END_NIGHT'})}const fin=end?await V(await call('tt.result',Object.assign({gid:o.gid,actions:log},ach1?{ach:true,...(ach1==='extras'?{extras:true}:{})}:{}),aj)):null;return {gid:o.gid,res,fin,log}};
  const before=(await ach(bob)).val['winning-hand'],T1=await tt(true,true);
  ok('Table Top sends each seat its own',T1.res.unlocked.length===2&&!T1.res.unlocked[0].some(x=>x.id==='winning-hand')&&(await ach(bob)).val['winning-hand']===before+1,T1.res);
  ok('the finished night too',T1.fin.unlocked[0].length+T1.fin.unlocked[1].length>=1&&!(await ach(bob)).news.some(n=>T1.fin.unlocked[1].some(u=>u.id===n.id&&u.lv===n.lv)),T1.fin.unlocked);
@@ -168,9 +181,18 @@ ok('every achievement has a check',A.ALL.every(a=>tested.has(a.id)),A.ALL.filter
  const f1=await ach(fay);ok('an older page is not told, and its totals are right',!('extras' in f1)&&!f1.news.length&&!f1.secrets.some(s=>s.id===X_)&&f1.total===9&&!JSON.stringify(f1).toLowerCase().includes(X_),f1);
  const f2=await page(fay);ok('a game already played counts, with its own date, and it is the only news',f2.extras.length===1&&f2.extras[0].at.startsWith('2026-12-21')&&f2.news.map(n=>n.id).join()===X_&&f2.total===9&&!f2.secrets.some(s=>s.id===X_),f2);
  const v0=JSON.stringify(await raw(fay));await page(fay);ok('and it is only counted again once',JSON.stringify(await raw(fay))===v0);
- const list=(await adm('achievements',{})),one1=(await adm('player',{id:fay.pid})).achievements;ok('admin: sent apart from the secrets',list.secrets.length===9&&list.extras.length===1&&one1.secrets.length===9&&one1.extras[0].id===X_&&one1.got[X_].length===1);
+ const list=(await adm('achievements',{})),one1=(await adm('player',{id:fay.pid})).achievements;ok('admin: sent apart from the secrets',list.secrets.length===9&&list.extras.length===6&&one1.secrets.length===9&&one1.extras.some(s=>s.id===X_)&&one1.got[X_].length===1);
  await adm('cleanup',{clear:[fay.pid]});const f3=await page(fay);ok('Clear Data keeps the extra and nothing else',f3.extras.length===1&&!Object.keys(f3.got).length&&!f3.news.length,f3);
+ /* the creator, set in the site settings only */
+ const since=new Date().toISOString();await store.setSetting('creator',{pid:aj.pid,since});
+ ok('the creator is never sent to a page',!JSON.stringify(await V(await call('site.get',{},null))).includes(aj.pid)&&!JSON.stringify(await adm('settings',{})).includes('creator'));
+ await page(aj);ok('not earned by games from before',!(await page(aj)).extras.some(s=>s.id==='its-working'));
+ const t4=await tt(true,'extras');ok('earned at the creator’s next finished game, and told at once',t4.res.unlocked[0].some(x=>x.id==='its-working'&&x.secret.extra)&&!t4.res.unlocked[1].some(x=>x.id==='its-working')&&(await page(aj)).extras.some(s=>s.id==='its-working'),t4.res.unlocked);
+ ok('the admin sees it too, without the rule’s profile id',(await adm('player',{id:aj.pid})).achievements.got['its-working'].length===1);
+ for(let k=0;k<3;k++)await tt(true,true);ok('four wins over the creator: not yet',!(await page(bob)).extras.some(s=>s.id==='master'),(await raw(bob)).t.c);
+ await tt(true,true);ok('the fifth gives it',(await page(bob)).extras.some(s=>s.id==='master')&&!(await page(aj)).extras.some(s=>s.id==='master'),(await raw(bob)).t.c);
  const t3=await tt(false,true),ot=t3.res.unlocked[0];ok('Table Top: an older page that shows achievements is not sent it',!JSON.stringify(t3.res).toLowerCase().includes(X_),ot);
+ const aj2=await mk('AJ Two');await adm('player.merge',{from:aj.pid,to:aj2.pid});ok('merging the creator’s profile carries it over',(await store.getSettings()).creator.pid===aj2.pid);await store.setSetting('creator',null);
  /* the live database before migration 009: no column, so nothing is sent and games carry on */
  const s2=memoryStore(),ins=s2.insertProfile,up=s2.updateProfile,strip=p=>{if(p)delete p.achievements;return p},get=s2.getProfile;let wrote=false;
  s2.insertProfile=async d=>strip(await ins(d));s2.getProfile=async i=>strip(await get(i));s2.updateProfile=async(i,d)=>{if('achievements' in d)wrote=true;return up(i,d)};

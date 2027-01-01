@@ -114,7 +114,10 @@ th{font-size:12.5px;color:var(--mute);font-weight:600}
 /* settings cards: closed rows that say what is in them, and a Save button that stays at the bottom of the screen */
 .sfold{margin:0}.sfold>summary{min-height:44px}.sft{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.sfh{display:flex;align-items:center;gap:8px}.sfs{font-size:13.5px;line-height:1.4;color:var(--mute)}.sfb{margin-top:12px}.pill.new{background:var(--sand);color:#151208;border-color:transparent}.pill.new[hidden]{display:none}
 .savebar{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#04141a00,#04141a 30%)}
-.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{flex:none;position:relative;top:-1.5px}@media(max-width:360px){.set4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input,.annd .tog input{margin:0}.lhow{margin-left:auto;text-align:right}.tog+.gsub,.annpick+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
+.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{flex:none;position:relative;top:-1.5px}@media(max-width:360px){.set4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input,.annd .tog input{margin:0}.lhow{margin-left:auto;text-align:right}
+.ihead{display:flex;align-items:center;gap:8px}.ihead label{font:700 14px var(--disp);color:var(--ink);letter-spacing:.02em;white-space:nowrap}.ihead{flex-wrap:wrap}.ihead select{flex:1 1 210px;min-width:0;min-height:44px}.ib{position:relative;flex:none;display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:1.5px solid var(--teal);border-radius:50%;background:none;color:var(--teal);font:700 13px/1 var(--disp);cursor:pointer;vertical-align:middle}.ib::after{content:"";position:absolute;inset:-12px}.ib[aria-expanded=true]{background:var(--teal);color:#04141a}.gsub h3 .ib{margin:-3px 0 0 4px}
+.ibox{margin:8px 0;padding:10px 12px;border:1px solid var(--edge);border-left:3px solid var(--teal);border-radius:10px;background:#ffffff0a;font-size:14px;line-height:1.4}.ibox[hidden]{display:none}.ibox div+div{margin-top:7px}.ibox dt{font-weight:700;color:var(--ink)}.ibox dd{margin:0;color:var(--mute)}.gsub+.ibox{margin:0}
+.tog+.gsub,.annpick+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 /* achievements (v0.4.34): src/achadmin.js */
 .achs h4:not(:first-child){margin:14px 0 6px}.arow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}.at,.at button{display:flex;flex-direction:column;align-items:center;gap:2px}.at button{all:unset;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.at b{font:700 12.5px/1.15 var(--disp);margin-top:4px}.at small,.av small{color:var(--mute);font-size:12px}.asec{color:#b39bff!important}
@@ -279,13 +282,13 @@ async function call(op,body={}){
 async function load(tab){
  let ok=false;S.tab=tab||S.tab;S.busy=true;render();
  try{
-  if(S.tab==='overview'){S.data.overview=await call('overview');S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
+  if(S.tab==='overview'){S.data.overview=await call('overview');S.data.settings=await call('settings');await loadAnn()}
   if(S.tab==='players'){S.data.players=(await call('players',{q:S.q})).players;if(S.sel&&S.sel.kind==='player'){const x=S.sel;x.data=await call('player',{id:x.id});if(x.code&&!x.data.player.code)x.code=null;   /* used, cancelled or run out since */
     if(x.night)x.night=(await call('night',{id:x.night.id})).night}}
   if(S.tab==='games'){if(S.which==='nights'){S.data.nights=(await call('nights')).nights;if(S.gnight)S.gnight=(await call('night',{id:S.gnight.id})).night}else S.data.games=(await call('games',{which:S.which})).games}
   if(S.tab==='ach')S.data.ach=await call('achievements');
-  if(S.tab==='gameset'){S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
-  if(S.tab==='settings'){S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
+  if(S.tab==='gameset'){S.data.settings=await call('settings');await loadAnn()}
+  if(S.tab==='settings'){S.data.settings=await call('settings');await loadAnn()}
   if(S.tab==='log')S.data.log=(await call('log')).entries;
   if(S.tab==='data'){S.data.all=(await call('players',{q:''})).players;
    for(const id of Object.keys(S.clean))if(!S.data.all.some(p=>p.id===id))delete S.clean[id];
@@ -681,18 +684,26 @@ function siteV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading�
   <label class="tog"><input type="checkbox" name="onlineOn" ${on?'checked':''}><span>Allow Online Games<small>For every game. Off stops new games and joins, but not Table Top or games under way.</small></span></label>
   <label class="offmsg" ${on?'hidden':''}>Message Players See<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label>`)}
  <div class="savebar"><button class="btn primary save" type="submit">Save Site Settings</button></div></form>`}
+async function loadAnn(){const r=await call('players',{q:''});S.data.annPlayers=r.players;S.data.lionJoin=!!r.lionJoin}
+/* a small "i" beside a setting, and the notes it opens. Opened in place, so nothing unsaved is lost */
+const infoB=(k,what)=>`<button type="button" class="ib" data-a="info" data-k="${k}" aria-expanded="${S.info===k}" aria-controls="info-${k}" aria-label="About ${what}"><span aria-hidden="true">i</span></button>`;
+const infoT=(k,rows)=>`<dl class="ibox" id="info-${k}" ${S.info===k?'':'hidden'}>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+const LION_TO=[['on','On','They can see, host and join it.'],['join','Unlocks When They Join','Hidden until they join a game by code or QR. New players start here.'],['off','Off','Stays hidden. They can still play a game they join by code, but it isn’t added.']];
 /* who can see Red Lion Shift (v0.4.37). Only drawn when the server can keep it. A tick says who has it now; only changed ticks are saved */
 const LION_BY={join:x=>x.from?`Joined ${x.from}’s game`:'Joined by code',played:()=>'Played before'};
-const lionHow=x=>x?x.on?(LION_BY[x.by]||(()=>''))(x):'Turned off':'';
+const lionHow=x=>x?x.on?(LION_BY[x.by]||(()=>''))(x):S.data.lionJoin?'Off':'Turned off':S.data.lionJoin?'Unlocks when they join':'';
 const lionCan=s=>!!(s.access&&(S.data.annPlayers||[]).every(p=>p.lion!==undefined));
 function lionWho(s,sub,both){if(!lionCan(s))return '';const list=S.data.annPlayers||[],sel=s.access.redlion==='selected',on=p=>!!(p.lion&&p.lion.on);
- return `${sub('Who Can See It',both)}
+ const i=S.data.lionJoin;
+ return `${i?sub(`Who Can See It ${infoB('lionwho','who can see Red Lion Shift')}`,both)+infoT('lionwho',[['Ticked','On. They can see, host and join it.'],['Not Ticked','Unlocks when they join a game by code or QR.'],['Off','Stays hidden, even after they join a game. Set this on the player’s own page. Saving here doesn’t change it.'],['Already Played','Anyone who has finished a night of it is added when you switch from Everyone to Selected Players, unless they are Off.']]):sub('Who Can See It',both)}
   <label class="tog"><input type="radio" name="lionTo" value="all" ${sel?'':'checked'}><span>Everyone<small>Anyone who opens the Datapad.</small></span></label>
   <label class="tog"><input type="radio" name="lionTo" value="selected" ${sel?'checked':''}><span>Selected Players<small>Plus anyone who joins one of their games by code or QR.</small></span></label>
-  <fieldset class="annpick lionpick" ${sel?'':'hidden'}><legend>Players with Access <span class="lioncount">(${list.filter(on).length} of ${list.length})</span></legend><div>${list.map(p=>`<label class="tog"><input type="checkbox" name="lionPid" value="${esc(p.id)}" ${on(p)?'checked':''}><b style="color:${esc(p.colour)}">${esc(p.name)}</b><span class="small muted lhow">${esc(lionHow(p.lion))}</span></label>`).join('')||'<p class="small muted" style="margin:0">No players yet.</p>'}</div>
-  <p class="small muted" style="margin:0">Anyone who has already played it is added when you switch to Selected Players.</p></fieldset>`}
+  <fieldset class="annpick lionpick" ${sel?'':'hidden'}><legend>Players with Access <span class="lioncount">(${list.filter(on).length} of ${list.length})</span></legend><div>${list.map(p=>`<label class="tog"><input type="checkbox" name="lionPid" value="${esc(p.id)}" ${on(p)?'checked':''}><b style="color:${esc(p.colour)}">${esc(p.name)}</b><span class="small muted lhow" data-how="${esc(lionHow(p.lion))}">${esc(lionHow(p.lion))}</span></label>`).join('')||'<p class="small muted" style="margin:0">No players yet.</p>'}</div>
+  ${i?'':'<p class="small muted" style="margin:0">Anyone who has already played it is added when you switch to Selected Players.</p>'}</fieldset>`}
 /* the same switch on a player's own page; it saves straight away */
 function lionPlayer(d){const x=d.player.lion;if(x===undefined||!d.lionTo)return '';const all=d.lionTo==='all',since=x?`${x.on?'On':'Off'} since ${new Date(x.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.`:'';
+ if(d.lionJoin&&!all){const now=x?x.on?'on':'off':'join';return `<h3>Game Access</h3><div class="dbox"><div class="ihead"><label for="lionState">Red Lion Shift</label>${infoB('lion','Red Lion Shift access')}<select id="lionState" name="lionState">${LION_TO.map(([k,a])=>`<option value="${k}" ${k===now?'selected':''}>${a}</option>`).join('')}</select></div>${infoT('lion',LION_TO.map(([,a,b])=>[a,b]))}
+  ${x?`<p class="small muted" style="margin:8px 0 0">${esc(since+(x.on&&x.by!=='admin'?` ${lionHow(x)}.`:''))}</p>`:''}</div>`}
  return `<h3>Game Access</h3><div class="dbox"><label class="tog"><input type="checkbox" data-lion ${all||x&&x.on?'checked':''} ${all?'disabled':''}><span>Red Lion Shift<small>${all?'On for everyone. To choose players, open Game Settings.':esc(x?`${since}${x.on&&x.by!=='admin'?` ${lionHow(x)}.`:x.on?'':' Joining a game by code won’t turn it back on.'}`:'Off. Joining a game of it by code turns it on.')}</small></span></label></div>`}
 function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,p=s.play||{};
  const num=(k,l,min,max,step)=>`<label>${l}<input type="number" inputmode="numeric" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
@@ -781,7 +792,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.37';   /* tools/build.py writes the app version here */
+const VERSION='0.4.38';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -816,9 +827,14 @@ app.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;i
 /* Show To: the player list opens only for Selected players, and counts the ticks */
 app.addEventListener('change',e=>{const el=e.target,f=el.form;if(!f||!['annTo','annPid'].includes(el.name))return;
  const box=f.querySelector('.annpick');box.hidden=f.elements.annTo.value!=='selected';box.querySelector('.anncount').textContent=`(${box.querySelectorAll('input:checked').length} selected)`});
-/* Red Lion Shift: the list opens for Selected Players; the switch on a player's page saves at once */
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a=info]');if(!b)return;const k=b.dataset.k,o=S.info!==k;S.info=o?k:null;
+ app.querySelectorAll('[data-a=info]').forEach(x=>{const on=S.info===x.dataset.k;x.setAttribute('aria-expanded',on);const p=document.getElementById('info-'+x.dataset.k);if(p)p.hidden=!on})});
+/* Red Lion Shift: the list opens for Selected Players; the choice on a player's page saves at once */
 app.addEventListener('change',async e=>{const el=e.target;
- if(el.name==='lionTo'||el.name==='lionPid'){const b=el.form.querySelector('.lionpick'),l=[...b.querySelectorAll('input')];b.hidden=el.form.elements.lionTo.value!=='selected';b.querySelector('.lioncount').textContent=`(${l.filter(x=>x.checked).length} of ${l.length})`}
+ if(el.name==='lionTo'||el.name==='lionPid'){const b=el.form.querySelector('.lionpick'),l=[...b.querySelectorAll('input')];b.hidden=el.form.elements.lionTo.value!=='selected';b.querySelector('.lioncount').textContent=`(${l.filter(x=>x.checked).length} of ${l.length})`;
+  if(el.name==='lionPid'&&S.data.lionJoin){const h=el.closest('label').querySelector('.lhow');h.textContent=changed(el)?el.checked?'':'Unlocks when they join':h.dataset.how}}
+ if(el.name==='lionState'&&S.sel){const nm=S.sel.data.player.name,to=el.value;el.disabled=true;
+  try{await call('player.access',{id:S.sel.id,state:to});flash(to==='on'?`${nm} now has Red Lion Shift.`:to==='join'?`${nm} unlocks Red Lion Shift when they join.`:`Red Lion Shift is off for ${nm}.`)}catch(x){}load('players')}
  if(el.dataset.lion!==undefined&&S.sel){const nm=S.sel.data.player.name,on=el.checked;el.disabled=true;try{await call('player.access',{id:S.sel.id,on});flash(on?`${nm} now has Red Lion Shift.`:`${nm} no longer has Red Lion Shift.`)}catch(x){}load('players')}});
 /* the message only matters while online play is off */
 app.addEventListener('change',e=>{if(e.target.name==='onlineOn')e.target.form.querySelector('.offmsg').hidden=e.target.checked});
@@ -844,7 +860,7 @@ app.addEventListener('submit',async e=>{
    const gd={};for(const [k,v] of fd.entries()){const [g,f]=k.split('.');if(f)(gd[g]=gd[g]||{})[f]=f==='betting'?v==='true':['rules','colours'].includes(f)?v:Number(v)}
    const lion=fd.has('lionTo')?{access:{redlion:fd.get('lionTo'),set:Object.fromEntries([...e.target.querySelectorAll('[name=lionPid]')].filter(changed).map(x=>[x.value,x.checked]))}}:{};
    S.data.settings=await call('settings.save',{...lion,announcement:c.announcement,online:c.online,...(Object.keys(gd).length?{gameDefaults:gd}:{}),
-    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1',...(fd.has('lionRaise')?{lionRaise:fd.get('lionRaise')==='1'}:{}),...(fd.has('spikeRaise')?{spikeRaise:fd.get('spikeRaise')==='1'}:{})}});if(lion.access)S.data.annPlayers=(await call('players',{q:''})).players;flash('Game settings saved.');render()}
+    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1',...(fd.has('lionRaise')?{lionRaise:fd.get('lionRaise')==='1'}:{}),...(fd.has('spikeRaise')?{spikeRaise:fd.get('spikeRaise')==='1'}:{})}});if(lion.access)await loadAnn();flash('Game settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;
 });

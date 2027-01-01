@@ -1,6 +1,6 @@
 """Checks folding, close reveals and the carbonite for a player who is out, on Table Top and online (three phones and a Table Screen on the local dev server).
 Screenshots go to tests/shots/motion-m-*.png.
-Run: python3 tests/motion_more.py [top|spike|shift|kessel]   (no name runs all four at once; ends with ERRORS [])"""
+Run: python3 tests/motion_more.py [top|spike|shift|kessel|last]   (no name runs all five at once; ends with ERRORS [])"""
 import asyncio, pathlib, subprocess, sys
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent; SHOTS = ROOT / "tests" / "shots"; SHOTS.mkdir(exist_ok=True); errs = []
@@ -140,12 +140,52 @@ async def online(b, game):
     finally:
         for pg in P: await pg.context.close()   # or they call a server that has gone
         srv.kill()
+async def last(b):
+    """Carbonite is only for a game that carries on: never when the knock-out ends the game, so never with two players"""
+    freeze = """([r,who,out])=>{const k=__ks,g0=k.state.game,g=structuredClone(g0);let s=Object.assign(structuredClone(k.state),{game:g});
+      g.results=null;g.order=s.players.map((p,i)=>i).filter(i=>i!==out);g.dealer=g.lead=g.order[0];g.over=false;g.round=1;g.ps.forEach((q,i)=>{q.out=i===out;q.fold=false;q.chips=i===who||i===out?0:5;q.ready=true;q.tokens=q.tokens||[]});
+      const go=a=>{const n=(r==='shift'?ShiftEngine:k).reduce(s,a);if(n===s)throw Error('refused '+JSON.stringify(a)+g.phase);s=n},put=()=>{const was=structuredClone(k.state);Object.assign(k.state,structuredClone(s));k.motion.change(was,k.state);k.render()};
+      if(r==='kessel'){g.phase='reveal';const H=[[3,3],[1,6],[2,3]];g.ps[who].chips=1;g.ps.forEach(q=>{q.inv=0;q.hand={sand:null,blood:null,locked:false}});for(const i of g.order){['sand','blood'].forEach((f,x)=>go({type:'HAND',seat:i,fam:f,card:(i===who?H[1]:i?H[2]:H[0])[x]}));go({type:'LOCK',seat:i})}}
+      else{g.phase='bet2';g.target={v:5,suit:'c'};g.chipsIn=5;g.bet=0;g.raised=null;g.deals=3;g.ps.forEach(q=>{q.keep=q.keep??3;q.acted=false;q.put=0;q.cards=q.cards||[]});for(let n=0;n<3&&s.game.phase==='bet2';n++){const a=ShiftEngine.actor(s.game);if(a!==g.order[0])go({type:'FOLD',seat:a});else go({type:'STAY',seat:a,n:0})}}
+      if(!s.game.results)throw Error('no result '+s.game.phase);put();window.__go=()=>{go({type:'NEXT'});put();return [s.game.phase,document.querySelectorAll('.ice').length]};return s.game.ps[who].out}"""
+    async def room(game, n, port):
+        srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(port)], stdout=subprocess.PIPE); srv.stdout.readline(); P = []
+        try:
+            for i in range(n + 1):
+                pg = await (await b.new_context(viewport={"width": 395, "height": 755} if i < n else {"width": 1024, "height": 768})).new_page(); watch(pg, f"last {game} {n} {i}"); await pg.goto(f"http://localhost:{port}/?api=/api"); P.append(pg)
+                if i < n: await pg.click("[data-a=go-profile]"); await pg.fill("input[data-pf=name]", ["Ann", "Bob", "Cat"][i]); await pg.click(f"[data-a=pf-colour] >> nth={i}"); await pg.click("[data-a=pf-save]"); await pg.wait_for_timeout(150)
+            A, T = P[0], P[n]; await A.click("[data-a=go-host]"); await A.click(f"[data-a=game][data-g={game}]"); await A.click("[data-a=game-ok]"); await A.click("[data-a=host-go]"); await A.wait_for_selector(".lobby")
+            for pg in P[1:]:
+                await pg.click("[data-a=go-join]")
+                for ch in (await A.evaluate("__ks.net.view"))["session"]["code"]: await pg.click(f"[data-a=key][data-k='{ch}']")
+                if pg is T: await pg.click("[data-a=jrole][data-r=table]")
+                await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
+            await A.wait_for_timeout(1200); await A.click("[data-a=start]")
+            for pg in P: await pg.wait_for_function("__ks.state&&__ks.state.game")
+            await A.wait_for_timeout(2500)
+            for pg in P: await pg.route("**/api**", lambda r: None)   # from here each screen is shown its own copy of the same moves
+            async def knock(what, out, ends):
+                got = []
+                for pg in P:
+                    o = await pg.evaluate(freeze, [game, 1, out]); await pg.wait_for_timeout(300); await quiet(pg, "the result"); await pg.evaluate("document.querySelector('.splash')?.click();window.__c=0;window.__o||(window.__o=new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.firstChild&&n.firstChild.matches&&n.firstChild.matches('.frost'))__c++})))).observe(document,{childList:true,subtree:true})")
+                    ph, ice = await pg.evaluate("__go()"); await pg.wait_for_timeout(400); got.append((o, ph == "over", ice > 0, await pg.evaluate("__c") > 0))
+                    if ends: await pg.screenshot(path=str(SHOTS / f"motion-m-last-{game}-{n}-{'table' if pg is T else P.index(pg)}.png"))
+                    await quiet(pg, "the next screen")
+                want = [(True, True, False, False)] * len(P) if ends else [(True, False, pg in (T, P[1]), pg in (T, P[1])) for pg in P]   # the other phones only dim their small box
+                check(got == want, f"{game}, {n} players, {what}: " + ("straight to the winner, no carbonite on any screen" if ends else "carbonite at their seat and on their phone") + ("" if got == want else f" {got}"))
+            if n == 2: await knock("one is knocked out", None, True)
+            else: await knock("the first is knocked out", None, False); await knock("the last rival is knocked out", 2, True)
+        finally:
+            for pg in P: await pg.context.close()
+            srv.kill()
+    await asyncio.gather(*[room(g, n, 8973 + k) for k, (g, n) in enumerate((g, n) for g in ("kessel", "shift") for n in (2, 3))])
+
 def combos(n, want):
     """n different cards from -10 to 10 that add up to want"""
     import itertools
     return (c for c in itertools.combinations([v for v in range(-10, 11) if v], n) if sum(c) == want)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); jobs = {"top": lambda: top(b), "spike": lambda: online(b, "spike"), "shift": lambda: online(b, "shift"), "kessel": lambda: online(b, "kessel")}; await asyncio.gather(*[jobs[k]() for k in (sys.argv[1:] or jobs)]); await b.close()
+        b = await p.chromium.launch(); jobs = {"top": lambda: top(b), "spike": lambda: online(b, "spike"), "shift": lambda: online(b, "shift"), "kessel": lambda: online(b, "kessel"), "last": lambda: last(b)}; await asyncio.gather(*[jobs[k]() for k in (sys.argv[1:] or jobs)]); await b.close()
     print("ERRORS", errs); raise SystemExit(bool(errs))
 asyncio.run(main())

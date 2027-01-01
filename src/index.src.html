@@ -667,6 +667,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .bigdice{display:flex;gap:16px;justify-content:center}
 .tline{display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;color:var(--mute)}.tline .dd,.gic .dd{width:34px;border-radius:8px;font-size:15px;box-shadow:none}.tline.l{justify-content:flex-start;gap:6px;margin-top:3px}
 .say{text-align:center;font:700 19px/1.2 var(--disp)}.flash{color:var(--sand);font-size:24px}.sh .muted b{color:var(--ink)}
+.addbox{border:1px solid var(--teal);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}.addbox span{color:var(--mute);font-size:13.5px}
 .setrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;background:#0005;border:1px solid var(--edge);text-align:left}.setrow>span{flex:1;display:flex;flex-direction:column;gap:3px}.setrow b{font:700 16px/1.2 var(--disp);color:var(--ink)}.setrow small{font-size:13px;line-height:1.4;color:var(--mute)}.setrow i{font:700 24px/1 var(--disp);color:var(--pc);transform:rotate(90deg);transition:transform .15s}.setrow.open i{transform:rotate(-90deg)}.setin{display:flex;flex-direction:column;gap:8px}.setin h3{margin:2px 0 0;font-size:18px}.lobby .setrow{padding:6px 14px}.lobby .setrow small{line-height:1.3}.rl{margin:0;text-align:center}
 .nb{padding:9px 12px;border-radius:12px;background:#0005;border:1px solid var(--edge);font-size:14px;color:var(--mute);text-align:center}.nb b{color:var(--ink)}
 .keep{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;width:100%}.keep button{min-height:46px;border-radius:10px;border:1px solid var(--edge);background:#06262b;font:800 20px var(--disp)}.keep .on{background:var(--pc);color:#151208;border-color:transparent}
@@ -738,7 +739,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.36
+   Sabacc Datapad v0.4.37
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -758,7 +759,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    cards) and src/achieveui.js (their screens and the
                    unlock animation). The server decides what is earned.
    ============================================================ */
-const VERSION='0.4.36', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.37', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -916,7 +917,7 @@ const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
 const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
 function guideV(tab,n){
  const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(st.variant||'kessel'):draft.variant;
- const pick=view==='guide'?gameTiles(GAMES.map(g=>g.id),gm,'gg'):'';
+ const pick=view==='guide'?gameTiles(GAMES.map(g=>g.id).filter(canSee),gm,'gg'):'';
  if(gm!=='kessel'){const tabs=gm==='spike'&&!(view==='game'&&isBasic())?[SHIFT_TABS[0],['hands','Winning Hands'],SHIFT_TABS[1]]:SHIFT_TABS,t=tabs.some(x=>x[0]===tab)?tab:'play';
   return pick+`<div class="tabs gtabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+({redlion:lionGuide,spike:spikeGuide}[gm]||shiftGuide)(t)}
  tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'play';
@@ -1496,7 +1497,7 @@ function handle(el,seat){
  case 'next':dispatch({type:'NEXT'});return;
  case 'newgame':dispatch({type:'NEW_GAME'});return;
  case 'endnight':ask(seat,'End the Night?','The player with the most Galactic Credits wins. A game in progress is cancelled and its buy-ins are returned.','End Night',()=>{view='game';dispatch({type:'END_NIGHT'})});break;
- case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);touch(draft.variant);ttNewNight();view='names';break;
+ case 'newnight':if(!canSee(st.variant)){draft.variant='kessel';draft.host=false;ttFresh();view='choose';break}draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);touch(draft.variant);ttNewNight();view='names';break;
  case 'reset':ask(seat,'Clear the Saved Night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];tt.night={gid:null,as:null,from:null,log:[],dirty:false};save();view='title'});break;
  case 'menu':u.menu=!u.menu;break;
  case 'sound':Sfx.toggle();break;

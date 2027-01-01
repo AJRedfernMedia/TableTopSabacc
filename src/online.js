@@ -7,7 +7,7 @@ const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('s
 const API=DEV||SUPA.url+'/functions/v1/game';
 const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
 const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
-const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, DEF_KEY='sabacc-new-games'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, DEF_KEY='sabacc-new-games'+SLOT, LION_KEY='sabacc-red-lion'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -38,7 +38,7 @@ function busy(on){net.busy=on;document.getElementById('app').classList.toggle('b
 function useView(v){
  if(net.view&&net.view.session.id===v.session.id&&v.session.version<net.view.session.version)return;   /* an older answer arrived late */
  const prev=mode==='online'?st:null,was=net.view;
- net.view=v; net.sid=v.session.id; mode='online';
+ net.view=v; net.sid=v.session.id; mode='online'; if(v.added){net.added=net.sid;loadSite()}   /* joining this game let the player into Red Lion Shift */
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
  if(v.state){st=v.state;net.pend.forEach(a=>{try{st=rulesOf(st)(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
@@ -111,6 +111,10 @@ function siteBanner(){const s=net.site;if(!s)return '';
 const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 /* site settings and the announcement. The profile goes with the request, because some announcements are only for some players. */
 let siteNo=0;
+/* Red Lion Shift can be kept to chosen players (v0.4.37). The server says whether this phone's player has it; the last answer
+   is kept for when there's no signal. A server from before this, or a page with no server, shows every game. */
+const lionOn=()=>{if(!ONLINE_OK)return true;if(net.site)return !net.site.access||!!net.site.access.redlion;try{return localStorage.getItem(LION_KEY)==='1'}catch(e){return false}};
+const canSee=id=>id!=='redlion'||lionOn();
 /* what new games start with comes from the admin portal, and is kept on the phone for Table Top without a signal.
    A game whose settings have been changed on this phone keeps those, until the admin portal's own values for it change.
    Even then they stay put while a game is being set up, and the new values are used the next time. */
@@ -128,6 +132,8 @@ function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;siteAt=Date.now();
  return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;const same=JSON.stringify(x)===JSON.stringify(net.site);net.site=x;
   if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}
+  try{localStorage.setItem(LION_KEY,lionOn()?'1':'')}catch(e){}
+  if(!canSee(draft.variant)&&SETUP.includes(view)){draft.variant='kessel';view='choose'}   /* taken away while setting a game up */
   ttSync();const d={kessel:x.defaults,...x.gameDefaults};try{localStorage.setItem(DEF_KEY,JSON.stringify(d))}catch(e){}useDefaults(d);if(!same)siteRender()}).catch(()=>{if(n===siteNo)siteAt=0});   /* try again as soon as anything asks */
 }
 /* don't redraw under someone who is typing a name: wait until they have finished */
@@ -144,7 +150,7 @@ function siteOnView(){if(view===siteView)return;const first=siteView===null;site
 addEventListener('pageshow',e=>{if(e.persisted)freshSite()});addEventListener('online',freshSite);
 setInterval(()=>{if(SETUP.includes(view))freshSite()},60000);
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
-function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
+function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null},net.site.access?{access:{redlion:false}}:{});try{localStorage.removeItem(LION_KEY)}catch(e){}loadSite()}
 function startOnline(){
  if(!ONLINE_OK)return;
  loadSite();
@@ -460,6 +466,7 @@ function lobbyV(){
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
  ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',s.game==='spike'?spikeLead(s):betLead(s),true)}
+ ${net.added===S.id?'<div class="addbox"><b>Red Lion Shift Added</b><span>It’s now in Choose Your Game, so you can host it too.</span></div>':''}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -955,7 +962,7 @@ function onlineHandle(a,el,seat,u){
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;draft.open=false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,deck:true,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,deck:true,...(as==='table'&&net.profile?{owner:{pid:net.profile.pid,key:net.profile.key}}:{}),settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;

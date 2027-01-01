@@ -16,7 +16,7 @@ const LIST=[
 ['old-rivals','Old Rivals','all','Finish nights with the same player.',[5,10,20,35,50],n=>`${n} nights together`],
 ['full-table','Full Table','all','Win games with six players.',[1,3,5,10,20],n=>n===1?'Win 1 game':`Win ${n} games`],
 ['double-up','Double Up','all','Finish a night with a multiple of your Starting Credits.',[2,3,4],n=>`${n} times your start`],
-['all-rounder','All-Rounder','all','Win a game of all four types of Sabacc.'],
+['all-rounder','All-Rounder','all','Win a game of Kessel Sabacc, Coruscant Shift and Corellian Spike.'],
 ['on-a-roll','On a Roll','kessel','Reveal Sabaccs in a row, carrying on from one game to the next.',[2,4,6,8,10],n=>`${n} Sabaccs in a row`],
 ['card-collector','Card Collector','kessel','Play different Shift Cards.',[4,8,12,16],n=>n===16?'Play all 16':`Play ${n} cards`],
 ['prime-time','Prime Time','kessel','Win rounds with Prime Sabacc.',[1,3,5,10,25],n=>n===1?'Win 1 round':`Win ${n} rounds`],
@@ -41,7 +41,7 @@ const LIST=[
 /* the stacks whose number is a best so far, rather than a running count */
 const BEST=['winning-streak','double-up','on-a-roll','lions-share','old-rivals'];
 const TIERS=['Bronze','Silver','Gold','Platinum','Diamond'];
-const api={LIST,BEST,TIERS,SECRETS:8,BY:Object.fromEntries(LIST.map(a=>[a.id,a]))};
+const api={LIST,BEST,TIERS,SECRETS:9,BY:Object.fromEntries(LIST.map(a=>[a.id,a]))};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccAchievements=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

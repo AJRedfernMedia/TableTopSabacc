@@ -132,12 +132,23 @@ function createCore(store,E,opts={}){
   if(a.i===0||a.i===1)b.i=a.i;
   return b;
  }
- async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),gameDefaults:gameDefaults(s.gameDefaults),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise),spikeRaise:!!(s.play&&s.play.spikeRaise)},games:Object.keys(OTHER).filter(g=>RULES[g])}}
+ async function site(){const s=store.getSettings?await store.getSettings():{};return {announcement:Object.assign({},SITE_DEFAULTS.announcement,s.announcement),online:Object.assign({},SITE_DEFAULTS.online,s.online),defaults:cleanSettings(Object.assign({},SITE_DEFAULTS.defaults,s.defaults)),gameDefaults:gameDefaults(s.gameDefaults),play:{proxyDraw:!!(s.play&&s.play.proxyDraw),shiftRaise:!!(s.play&&s.play.shiftRaise),lionRaise:!!(s.play&&s.play.lionRaise),spikeRaise:!!(s.play&&s.play.spikeRaise)},games:Object.keys(OTHER).filter(g=>RULES[g]),access:{redlion:s.access&&s.access.redlion==='selected'?'selected':'all'}}}
+ /* who may see and start Red Lion Shift (v0.4.37): everyone, or only the players let in. A profile's access.redlion is
+    {on, at, by, from}. Once an admin has turned it off it stays off: joining by code still plays that game, and no more.
+    Anyone who joins a game of it, from a player who has it, is let in too. */
+ const lionOn=p=>!!(p&&p.access&&p.access.redlion&&p.access.redlion.on);
+ const lionOK=async p=>lionOn(p)||(await site()).access.redlion==='all';
+ async function letIn(pid,from){
+  try{const p=await store.getProfile(pid);if(!p||p.kind==='table'||p.access===undefined||(p.access&&p.access.redlion))return false;
+   await store.updateProfile(pid,{access:Object.assign({},p.access,{redlion:{on:true,at:new Date(now()).toISOString(),by:'join',from:from||null}})});
+   return (await site()).access.redlion==='selected'}catch(e){console.error('access',e);return false}
+ }
+ const anyLion=async pids=>{for(const i of pids)if(i&&await lionOK(await store.getProfile(i)))return true;return false};
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
- const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
+ const pubProfile=async p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
    tableTop:{games:p.tt_games||0,gamesWon:p.tt_games_won||0,rounds:p.tt_rounds||0,roundsWon:p.tt_rounds_won||0,nights:p.tt_nights||0,nightsWon:p.tt_nights_won||0,creditsNet:Number(p.tt_credits_net||0)}},
-  achievements:achOn(p)&&p.achievements?A.pub(p.achievements):undefined});
+  achievements:achOn(p)&&p.achievements?A.pub(p.achievements,await lionOK(p)):undefined});
 
  /* a profile's main key (secret_hash, also behind the stats widget's check code) or one of the extra device keys
     an admin device code adds (extra_hashes, newest last, at most MAX_KEYS) */
@@ -160,6 +171,7 @@ function createCore(store,E,opts={}){
  }
  const member=(row,pid)=>row.members.find(m=>m.pid===pid);
  const isHost=(row,pid)=>row.host===pid;
+ const hostName=row=>{const h=row.members.find(m=>m.pid===row.host);return h?h.name:null};
  const seatOf=(row,pid)=>row.state?row.state.players.findIndex(p=>p.pid===pid):-1;
 
  /* save with a version check, so two phones acting at once can't overwrite each other */
@@ -329,7 +341,7 @@ function createCore(store,E,opts={}){
   async 'profile.save'(req){
    if(req.kind==='table'){   /* a Table Screen: an identity for the device, not a player, so no profile and no stats */
     const key=newKey(); const p=await store.insertProfile({secret_hash:await sha(key),name:'Table Screen',colour:E.COLOURS[2],avatar:null,kind:'table'});
-    return {pid:p.id,key,profile:pubProfile(p)};
+    return {pid:p.id,key,profile:await pubProfile(p)};
    }
    const name=cleanName(req.name); if(!name)fail('Enter a name.');
    const data={name,colour:cleanColour(req.colour),avatar:cleanAvatar(req.avatar)};
@@ -338,13 +350,13 @@ function createCore(store,E,opts={}){
    const same=store.findProfileByName?await store.findProfileByName(name):null;   /* names are unique, so nobody shows up twice in a game */
    if(same&&(!p||same.id!==p.id))fail('That name is already taken. Try adding an initial, like “Sam R”.',409,'name');
    const taken=e=>{if(e&&e.code==='23505')fail('That name is already taken. Try adding an initial, like “Sam R”.',409,'name');throw e};
-   if(p){await store.updateProfile(p.id,data).catch(taken);return {profile:pubProfile(Object.assign(p,data))}}
+   if(p){await store.updateProfile(p.id,data).catch(taken);return {profile:await pubProfile(Object.assign(p,data))}}
    const key=newKey(); p=await store.insertProfile(Object.assign({secret_hash:await sha(key),kind:'player'},data)).catch(taken);
-   return {pid:p.id,key,profile:pubProfile(p)};
+   return {pid:p.id,key,profile:await pubProfile(p)};
   },
   async 'profile.get'(req,me){
    if(achOn(me)&&!(me.achievements&&me.achievements.t))try{await achUpdate(me,null)}catch(e){console.error('achievements',e)}   /* the first time, or after a night was deleted */
-   return {profile:pubProfile(me)};
+   return {profile:await pubProfile(me)};
   },
   /* this player's own phone has shown them these, so they aren't news any more */
   async 'ach.seen'(req,me){
@@ -358,7 +370,7 @@ function createCore(store,E,opts={}){
    const p=typeof req.pid==='string'?await store.getProfile(req.pid):null;
    const ok=p&&p.kind!=='table'&&typeof req.check==='string'&&req.check===(await sha('stats:'+p.secret_hash)).slice(0,16);
    if(!ok)fail('That player was not found.',404,'gone');
-   const x=pubProfile(p); return {name:x.name,colour:x.colour,stats:x.stats};
+   const x=await pubProfile(p); return {name:x.name,colour:x.colour,stats:x.stats};
   },
   async 'profile.move'(req,me){
    const code=randStr(MOVE_ALPHA,8);
@@ -381,23 +393,24 @@ function createCore(store,E,opts={}){
    if(p.move_box==='add'){   /* an admin device code: this device gets a key of its own, and the player's other devices stay signed in */
     const key=newKey(), extra=(Array.isArray(p.extra_hashes)?p.extra_hashes:[]).concat(await sha(key)).slice(-MAX_KEYS);
     await store.updateProfile(p.id,{extra_hashes:extra,move_hash:null,move_expires:null,move_box:null});
-    return {pid:p.id,key,profile:pubProfile(p),shared:true};
+    return {pid:p.id,key,profile:await pubProfile(p),shared:true};
    }
    const shared=p.move_box?await unseal(p.move_box,code):null;   /* null: an admin move code, which gives this profile a new key */
    if(shared){
     await store.updateProfile(p.id,{move_hash:null,move_expires:null,move_box:null});
     if(!keyOk(p,await sha(shared)))fail('That code is out of date. Get a new one on the other device.',404,'gone');
-    return {pid:p.id,key:shared,profile:pubProfile(p),shared:true};
+    return {pid:p.id,key:shared,profile:await pubProfile(p),shared:true};
    }
    const key=newKey(); await store.updateProfile(p.id,{secret_hash:await sha(key),move_hash:null,move_expires:null,extra_hashes:[]});   /* every other device is signed out */
-   return {pid:p.id,key,profile:pubProfile(p)};
+   return {pid:p.id,key,profile:await pubProfile(p)};
   },
   /* who an announcement is for (to, pids) is never sent to phones. One that isn't for everyone is only sent to a phone
      that proves it is one of those players; anyone else, and pages from before v0.3.1, get none. */
   async 'site.get'(req){
-   const s=await site(), {to,pids,...ann}=s.announcement;
+   const s=await site(), {to,pids,...ann}=s.announcement, lion=s.access.redlion==='all';
+   let me=null; if(((ann.on&&to!=='all')||!lion)&&req.pid&&req.key)try{me=await auth(req)}catch(e){}
+   s.access={redlion:lion||lionOn(me)};   /* a phone is only told about itself */
    if(to==='all')return Object.assign(s,{announcement:ann});
-   let me=null; if(ann.on&&req.pid&&req.key)try{me=await auth(req)}catch(e){}
    const mine=me&&me.kind!=='table'&&(to==='players'||(Array.isArray(pids)&&pids.includes(me.id)));
    return Object.assign(s,{announcement:mine?ann:{on:false,text:''}});
   },
@@ -405,6 +418,10 @@ function createCore(store,E,opts={}){
   async 'ping'(){if(store.setSetting)await store.setSetting('keepalive',{at:new Date(now()).toISOString()});return {ok:true}},
   async 'session.create'(req,me){
    await mustBeOpen();
+   if(cleanAny(req.settings).game==='redlion'){   /* a Table Screen has no profile, so it says whose device it is */
+    let who=me;if(me.kind==='table'&&req.owner&&typeof req.owner==='object')try{who=await auth(req.owner)}catch(e){}
+    if(!await lionOK(who))fail('Red Lion Shift is by invitation. Join a friend’s game first, then you can host it too.',403,'invite');
+   }
    if(store.expireOld)await store.expireOld(STALE_MS);
    /* deck: the deck check (v0.4.31), only in rooms made by a page that can explain it, so older pages see no change */
    const row={code:await newCode(),status:'lobby',host:me.id,settings:Object.assign(cleanAny(Object.assign({},req.settings,{raise:(await site()).play[raiseKey(req.settings&&req.settings.game)]})),req.deck===true?{deck:true}:{}),members:[memberFor(me,roleFor(me,req.role))],state:null,history:[],stat_keys:[],version:1};
@@ -433,7 +450,8 @@ function createCore(store,E,opts={}){
     next.members.push(nm);
    });
    await store.touch(row.id,me.id);
-   return view(row,me);
+   const added=gameOf(row)==='redlion'&&role==='player'&&row.host!==me.id&&await letIn(me.id,hostName(row));
+   return Object.assign(await view(row,me),added?{added:'redlion'}:{});
   },
   async 'session.view'(req,me){const row=await loadSession(req.sid,me);await store.touch(row.id,me.id);return view(row,me)},
   async 'session.leave'(req,me){
@@ -460,7 +478,8 @@ function createCore(store,E,opts={}){
     if(next.host===me.id)next.host=other.id;
    });
    await store.touch(row.id,other.id);
-   return view(row,other);
+   const added=gameOf(row)==='redlion'&&role==='player'&&row.host!==other.id&&await letIn(other.id,hostName(row));
+   return Object.assign(await view(row,other),added?{added:'redlion'}:{});
   },
   async 'lobby.order'(req,me){
    const row=await mutate(req.sid,me,next=>{
@@ -665,11 +684,12 @@ function createCore(store,E,opts={}){
      for(const key in sum){const i=+key.slice(5), pid=pids[i]||next.claimed[i];
       if(pid)addTo(apply[pid]=apply[pid]||{},sum[key]);else next.unclaimed[i]=addTo(next.unclaimed[i]||{},sum[key])}
     }catch(e){if(e instanceof GameError)throw e;fail('This game record could not be checked.',422,'replay')}
-    next.summary={players:s.players.map(p=>({name:p.name,credits:p.credits})),start:s.settings.startCredits,games:s.night.games.length,final:s.screen==='final'};
+    next.summary={players:s.players.map(p=>({name:p.name,credits:p.credits})),start:s.settings.startCredits,games:s.night.games.length,final:s.screen==='final',game:k||'kessel'};
     now1={s,pids:pids.map((p,i)=>p||next.claimed[i]||null)};
     fin=s.screen==='final'?now1:null;
    });
    for(const pid in apply)await store.addStats(pid,withTT(apply[pid]));
+   if(t.summary.game==='redlion'&&now1.pids.some(p=>p&&p!==t.owner)&&await anyLion([t.owner,...now1.pids])){const from=await ownerName(t);for(const p of now1.pids)if(p&&p!==t.owner)await letIn(p,from)}
    if(fin)await keepNight('tabletop',t.id,fin.s,fin.pids,t.created_at);
    /* ach: this page shows each player's achievements on their own half. An older page can't, so they wait for that player's own phone */
    const unlocked=gamesIn(now1.s)?await award('tabletop',t.id,now1.s,now1.pids,t.created_at,req.ach===true):[];
@@ -679,9 +699,11 @@ function createCore(store,E,opts={}){
   async 'nights.list'(req,me){
    mustPlay(me);
    const all=store.nightsFor?await store.nightsFor(me.id,400):[], rows=all.filter(n=>canShow(me,gameOf(n)));
+   /* without access, Red Lion Shift is only mentioned to someone who has played it */
+   const lion=await lionOK(me)||rows.some(n=>gameOf(n)==='redlion'), show=g=>canShow(me,g)&&(g!=='redlion'||lion);
    return {nights:rows.slice(0,100).map(n=>N.summary(n,me.id)),insights:N.insights(rows,me.id),
-    all:N.allInsights(rows,me.id,['kessel',...Object.keys(OTHER).filter(g=>canShow(me,g))]),   /* every game together */
-    others:Object.fromEntries(Object.keys(OTHER).filter(g=>canShow(me,g)).map(g=>[g,N.shiftInsights(rows,g,me.id)]))};
+    all:N.allInsights(rows,me.id,['kessel',...Object.keys(OTHER).filter(show)]),   /* every game together */
+    others:Object.fromEntries(Object.keys(OTHER).filter(show).map(g=>[g,N.shiftInsights(rows,g,me.id)]))};
   },
   async 'nights.get'(req,me){
    mustPlay(me);
@@ -714,6 +736,7 @@ function createCore(store,E,opts={}){
    });
    await store.deleteClaims(t0.id,c.seat);
    if(Object.keys(add).length)await store.addStats(me.id,withTT(add));
+   if(t0.summary&&t0.summary.game==='redlion'&&await anyLion([t0.owner,...(t0.start_pids||[])]))await letIn(me.id,await ownerName(t0));
    if(store.nightByRef)try{const n=await store.nightByRef(t0.id);
     if(n&&n.players[c.seat]){n.players[c.seat].pid=me.id;n.pids=n.players.map(p=>p.pid).filter(Boolean);await store.saveNight(n);
      const p=A&&await store.getProfile(me.id);if(achOn(p)){p.achievements=A.recount(p.achievements);await achUpdate(p,null)}}}catch(e){}   /* a claimed night earns achievements too */
@@ -792,7 +815,7 @@ function memoryStore(){
  return {
   subs,
   async getProfile(i){return profiles.has(i)?c(profiles.get(i)):null},
-  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null,extra_hashes:[],achievements:null},d);profiles.set(p.id,p);return c(p)},
+  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null,extra_hashes:[],achievements:null,access:null},d);profiles.set(p.id,p);return c(p)},
   async updateProfile(i,d){Object.assign(profiles.get(i),d)},
   async findProfileByMove(h){for(const p of profiles.values())if(p.move_hash===h)return c(p);return null},
   async findProfileByName(n){const l=String(n).toLowerCase();for(const p of profiles.values())if(p.kind!=='table'&&p.name.toLowerCase()===l)return c(p);return null},

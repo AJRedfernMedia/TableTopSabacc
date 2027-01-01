@@ -63,7 +63,7 @@ async def main():
                 y = await A.evaluate(f"document.querySelector('.fh[data-g={g}]').getBoundingClientRect().top"); await A.click(f".fh[data-g={g}]"); await A.wait_for_timeout(60); await fits(A, g); await shot(A, f"05-{g}")
                 r = await A.evaluate(f"(()=>{{const b=document.querySelector('.fh[data-g={g}]').getBoundingClientRect(),p=document.querySelector('.achpage').getBoundingClientRect();return [document.querySelectorAll('.agrid').length,b.top>=p.top-1&&b.bottom<=p.bottom+1]}})()")
                 check(r == [1, True], f"opening {g} closes the last, and stays on screen", r)
-            sec = await A.evaluate("[...document.querySelectorAll('.agrid .ach b')].map(e=>e.textContent)"); ach = await A.evaluate("__ks.net.ach"); check(len(sec) == 8 and sec.count("Secret") == 8 - len(ach["secrets"]) and "Order 66" in sec, "found secrets have names, the rest don’t", sec)
+            sec = await A.evaluate("[...document.querySelectorAll('.agrid .ach b')].map(e=>e.textContent)"); ach = await A.evaluate("__ks.net.ach"); check(len(sec) == 9 and sec.count("Secret") == 9 - len(ach["secrets"]) and "Order 66" in sec, "found secrets have names, the rest don’t", sec)
             html = await (await A.context.request.get(f"http://localhost:{PORT}/index.html")).text()
             check("Order 66" not in html and "Less Than 12 Parsecs" not in html and "May the Fourth" not in html, "the page itself never names a secret")
             for idx, (g, i) in enumerate([("secret", "order-66"), ("secret", "?"), ("kessel", "on-a-roll"), ("all", "regular"), ("kessel", "cheap-shot"), ("shift", "suits-you")]):

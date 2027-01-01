@@ -1,18 +1,18 @@
 /* ---------- SOUNDS (v0.4.35) ----------
    Every sound the Datapad makes, and who hears it. Each device keeps its own choice: off, turn (only the "Your Turn" chime) or all.
-   A player's phone starts on turn; the Table Screen and the one phone of a Table Top game have no turn of their own, so they are
-   off or all, and start off. Sounds start from the same events as the animations (src/motion.js), so an undo or a reload plays nothing.
+   Everything starts off, so a pub stays quiet until somebody asks for sound. The Table Screen and the one phone of a Table Top game
+   have no turn of their own, so they are off or all. Sounds start from the same events as the animations (src/motion.js), so an undo or a reload plays nothing.
    Dice and coins are recordings (src/sounds/, Kenney, kenney.nl, CC0); the rest is made here. Muting cuts off what is playing. */
 const SND_KEY='sabacc-sound'+(new URLSearchParams(location.search).get('slot')||'');
 const Sfx=(()=>{
- const START={phone:'turn',screen:'off',duo:'off'},NAMES={off:'Off',turn:'My Turn Only',all:'All Sounds'};
+ const NAMES={off:'Off',turn:'My Turn Only',all:'All Sounds'};
  let saved={};try{saved=JSON.parse(localStorage.getItem(SND_KEY))||{}}catch(e){}
  const kind=()=>mode!=='online'&&view!=='profile'?'duo':net.view&&net.view.me.role==='table'&&view!=='profile'?'screen':'phone';
  const opts=()=>kind()==='phone'?['off','turn','all']:['off','all'];
- /* the old tick box in Edit Profile, for anyone who had turned the chime off */
- const level=()=>{const k=kind(),v=saved[k];return opts().includes(v)?v:k==='phone'&&net.profile&&net.profile.sound===false?'off':START[k]};
+ const level=()=>{const v=saved[kind()];return opts().includes(v)?v:'off'};
  function set(v){const k=kind();if(!opts().includes(v))return;if(v==='off'&&level()!=='off')saved[k+'On']=level();saved[k]=v;
   try{localStorage.setItem(SND_KEY,JSON.stringify(saved))}catch(e){}if(v!=='all')hush();else load()}
+ /* back to the last choice; the first time, a phone only gets its own chime */
  const toggle=()=>set(level()!=='off'?'off':opts().includes(saved[kind()+'On'])?saved[kind()+'On']:kind()==='phone'?'turn':'all');
 
  /* ---- the sound system: phones only let it start from a tap ---- */

@@ -796,7 +796,7 @@ function onlineMenu(seat){
   ${v.members.filter(m=>m.pid!==me.pid).map(m=>`<button class="btn" style="color:${m.colour}" data-a="give" data-pid="${m.pid}">${esc(m.name)}${m.online?'':' (Offline)'}</button>`).join('')||'<p class="muted">Nobody else is here yet.</p>'}
   <button class="btn primary" data-a="close">Back</button></div></div>`;
  const inGame=!!st, ended=v.session.status==='ended';
- return `<div class="ov"><div class="sheet menu"><h3>Menu</h3><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
+ return `<div class="ov"><div class="sheet menu"><div class="mhd"><h3>Menu</h3><span class="ver">Sabacc Datapad v${VERSION}</span></div><p class="muted">Game ${codeIcons(v.session.code,'ci')} ${esc(v.session.code)}</p>
  ${soundRow()}
  <button class="btn" data-a="rules">${roomGame()==='kessel'?'Game Guide &amp; Shift Cards':'Game Guide'}</button>
  ${inGame&&me.role==='player'?`<button class="btn" data-a="view-tab" data-t="${net.tab==='table'?'me':'table'}">${net.tab==='table'?'Back to My Seat':'Show the Whole Table'}</button>`:''}
@@ -805,7 +805,7 @@ function onlineMenu(seat){
  ${me.host?'<button class="btn" data-a="give-open">Hand Over Host</button>':!v.session.hostOnline?'<button class="btn" data-a="claim">Host Is Offline: Take Over as Host</button>':''}
  <button class="btn ghost" data-a="leave">${inGame&&me.role==='player'&&!ended?'Leave for Now':'Leave Game'}</button>
  ${me.role==='table'&&inGame?`<p class="muted small" style="margin:4px 0 0">Table Shape</p><div class="tabs"><button class="${tshape==='rect'?'on':''}" data-a="tshape" data-s="rect">Rectangle</button><button class="${tshape==='round'?'on':''}" data-a="tshape" data-s="round">Round</button></div>`:''}
- <button class="btn primary" data-a="close">Close</button><p class="ver">Sabacc Datapad v${VERSION}</p></div></div>`;
+ <button class="btn primary mclose" data-a="close">Close</button></div></div>`;
 }
 function soloHTML(){
  const page={title:titleV,choose:chooseV,shiftset:shiftSetV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV,stats:statsV,achieve:achieveV}[view];

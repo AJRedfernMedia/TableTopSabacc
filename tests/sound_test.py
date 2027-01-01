@@ -70,7 +70,7 @@ async def main():
             A = await page(); B = await page(); T = await page(1024, 768)
             for i, q in enumerate((A, B)):
                 await q.click("[data-a=go-profile]"); await q.fill("input[data-pf=name]", ["Ann", "Bob"][i]); await q.click(f"[data-a=pf-colour] >> nth={i}")
-                check(await q.locator(".sndbox [data-s=turn].on").count() == 1 and await q.locator(".sndbox button").count() == 3, "a phone starts on My Turn Only, chosen in Edit Profile"); i or await shot(q, "profile"); await q.click("[data-a=pf-save]")
+                check(await q.locator(".sndbox [data-s=off].on").count() == 1 and await q.locator(".sndbox button").count() == 3, "a phone starts on Off, and Edit Profile offers all three"); i or await shot(q, "profile"); await q.click("[data-a=pf-save]")
             await A.click("[data-a=go-host]"); await A.click("[data-a=game][data-g=spike]"); await A.click("[data-a=game-ok]"); await A.click("[data-a=host-go]"); await A.wait_for_selector(".lobby"); code = (await A.evaluate("__ks.net.view"))["session"]["code"]
             for q in (B, T):
                 await q.click("[data-a=go-join]")
@@ -78,8 +78,10 @@ async def main():
                 if q is T: await q.click("[data-a=jrole][data-r=table]")
                 await q.click("[data-a=join-go]"); await q.wait_for_selector(".lobby")
             await A.wait_for_timeout(1200); await A.click("[data-a=start]"); await T.wait_for_function("__ks.state"); await A.wait_for_timeout(400)
-            check([await level(q) for q in (A, B, T)] == ["turn", "turn", "off"], "online: phones on My Turn Only, the Table Screen off")
+            check([await level(q) for q in (A, B, T)] == ["off"] * 3, "online: every device starts off")
+            await B.click(".spkb"); check(await level(B) == "turn", "a phone’s first tap turns on its own chime only")
             await A.click("[data-a=menu]"); await shot(A, "menu"); top = await A.evaluate("(()=>{const s=document.querySelector('.sheet').getBoundingClientRect(),e=document.elementFromPoint(s.x+s.width/2,s.y+12);return !!e.closest('.sheet')&&s.y>=0})()"); check(top, "the Menu, with its sound row, sits above everything")
+            await A.set_viewport_size({"width": 375, "height": 560}); await A.wait_for_timeout(200); r = await A.evaluate("(()=>{const c=document.querySelector('.mclose').getBoundingClientRect();return c.top>0&&c.bottom<=innerHeight&&!!document.elementFromPoint(c.x+50,c.y+c.height/2).closest('.mclose')})()"); check(r, "Close stays on the screen on a small phone"); await shot(A, "menu-small"); await A.set_viewport_size({"width": 395, "height": 755}); await A.wait_for_timeout(200)
             await A.click("[data-a=sound-set][data-s=all]"); await A.click(".sheet [data-a=close]"); await T.click("[data-a=menu]"); check(await T.locator(".sndbox >> nth=0 >> button").all_inner_texts() == ["Off", "On"], "the Table Screen offers Off and On"); await shot(T, "table-menu"); await T.click("[data-a=sound-set][data-s=all] >> nth=0"); await T.click("[data-a=close] >> nth=0"); await shot(T, "table")
             check([await level(q) for q in (A, B, T)] == ["all", "turn", "all"], "each device has its own setting")
             phones = (A, B); act = lambda q, a: q.evaluate("a=>{__ks.dispatch(a)}", a); wait = lambda: A.wait_for_timeout(500)
@@ -103,8 +105,16 @@ async def main():
             await A.reload(); await A.wait_for_timeout(900); check(await log(A) == [], "reloading mid-game plays nothing")
 
             # ---- someone who had already turned the chime off
-            await B.evaluate("(()=>{const k='kessel-sabacc-profile',p=JSON.parse(localStorage.getItem(k));p.sound=false;localStorage.setItem(k,JSON.stringify(p));localStorage.removeItem('sabacc-sound')})()"); await B.reload(); await B.wait_for_timeout(500); check(await level(B) == "off", "anyone who had turned the chime off stays off")
-            await B.click(".spkb"); check(await level(B) == "turn", "until they turn it on")
+            # ---- a phone that had today's chime, and has never used the new controls, is muted too, but is still told it's their turn
+            await A.evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(e=>e.click())"); await B.evaluate("(()=>{const k='kessel-sabacc-profile',p=JSON.parse(localStorage.getItem(k));p.sound=true;localStorage.setItem(k,JSON.stringify(p));localStorage.removeItem('sabacc-sound')})()"); await B.reload(); await B.wait_for_function("__ks.state"); check(await level(B) == "off", "a phone with the old chime on starts off"); await B.mouse.click(5, 700)
+            async def same():
+                for _ in range(60):
+                    if len({await q.evaluate("__ks.net.view.session.version") for q in (A, B)}) == 1: return
+                    await A.wait_for_timeout(50)
+            for t in ("NEW_GAME", "DEALT"): await wait(); await same(); await act(phones[(await G(A))["dealer"]] if t == "DEALT" else A, {"type": t})
+            await wait(); await same(); g = await G(A)
+            if g["order"][g["pos"]] != 1: await B.evaluate("document.querySelectorAll('[data-a=alert-x]').forEach(e=>e.click())"); await act(A, {"type": "MOVE", "seat": 0, "m": "stand"})
+            await B.wait_for_function("document.querySelector('.yt')?.textContent.includes('Your Turn')"); check(await log(B) == [], "muted: Your Turn still fills the screen, without a sound"); await shot(B, "muted-turn")
             await b.close()
     finally: srv.terminate()
     print("ERRORS", errs)

@@ -17,6 +17,13 @@ function createAdmin(store,E,core){
  const N=root.SabaccNights||(typeof require==='function'?require('./nights.js'):null);   /* the Nights History */
  const A=root.SabaccAwards||(typeof require==='function'?require('./awards.js'):null);   /* achievements (v0.4.33) */
  const hasAch=p=>!!(A&&p&&p.achievements!==undefined);   /* only once the database has the column */
+ /* for the admin portal, which is view only: every achievement's dates, one a level, and the running totals. A player whose
+    totals have not been worked out yet (they have not opened the Datapad since) is counted here, and nothing is saved */
+ const SECS=(root.SabaccSecrets||(typeof require==='function'?require('./secrets.js'):[])), secrets=()=>(SECS.LIST||SECS).map(s=>({id:s.id,name:s.name,how:s.how,art:s.art}));
+ async function achOf(p){
+  let a=p.achievements;if(!(a&&a.t)&&store.nightsFor)a=await A.update(a||null,p.id,()=>store.nightsFor(p.id,1000),null);
+  return {got:Object.fromEntries(Object.entries((a&&a.got)||{}).filter(([,l])=>l.length).map(([id,l])=>[id,l.map(e=>e.a)])),val:(a&&a.val)||{}};
+ }
  class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
  const fail=(m,s)=>{throw new AdminError(m,s)};
  const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
@@ -109,13 +116,18 @@ function createAdmin(store,E,core){
    const ps=await store.listProfiles({q:str(req.q,40),limit:200}), seen=await store.lastSeenFor(ps.map(p=>p.id));
    return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p)}))};
   },
+  async achievements(){   /* every player's, for the Achievements page */
+   const ps=(await store.listProfiles({limit:5000})).filter(p=>p.kind!=='table'), on=!!A&&(!ps.length||ps.some(hasAch)), players=[];
+   if(on)for(let i=0;i<ps.length;i+=10)players.push(...await Promise.all(ps.slice(i,i+10).map(async p=>Object.assign({id:p.id,name:p.name,colour:p.colour},await achOf(p)))));
+   return {on,players,secrets:on?secrets():[]};
+  },
   async player(req){
    const p=await player(req.id), seen=await store.lastSeenFor([p.id]);
    const ss=await store.listSessions({member:p.id,limit:20});
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
     moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p)},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
-    nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
+    achievements:hasAch(p)?Object.assign(await achOf(p),{secrets:secrets()}):undefined,nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
   },
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the invite code and lasts SETUP_DAYS */
    const p=await player(req.id), code=core.randStr(core.MOVE_ALPHA,8), setUp=isSetUp(p), minutes=setUp?60:SETUP_DAYS*24*60;

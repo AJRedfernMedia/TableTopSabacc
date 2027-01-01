@@ -20,10 +20,12 @@ const after=(...ns)=>{const t=A.empty();ns.forEach(n=>A.fold(t,n,0,!n.live));ret
 const is=(id,want,...ns)=>{tested.add(id);const v=A.value(after(...ns),id);ok(`${id}: ${want}`,v===want,v)};
 const S='Sabacc (3’s)',X='1/2, off by 1',many=(n,f)=>Array.from({length:n},(_,i)=>f(i)),K=(...g)=>night('kessel',g);
 
-ok('37 achievements, 87 levels, 9 secrets',A.ALL.length===37&&P.LIST.reduce((n,a)=>n+(a.levels?a.levels.length:0),0)===87&&SECRETS.length===P.SECRETS);
+ok('37 achievements, 87 levels, 9 secrets, and 1 extra outside them',A.ALL.length===38&&P.LIST.reduce((n,a)=>n+(a.levels?a.levels.length:0),0)===87&&SECRETS.filter(s=>!s.extra).length===P.SECRETS&&SECRETS.filter(s=>s.extra).length===1);
 ok('the page list holds no secrets',!P.LIST.some(a=>SECRETS.some(s=>s.id===a.id||s.name===a.name)));
 is('regular',2,K(kes(true,[[S,true]])),K(kes(false,[[X,false]])));
 is('regular',0,K());is('regular',0,Object.assign(K(kes(true,[[S,true]])),{live:true}));
+is('foundling',2,K(kes(false,[[X,false]])),night('spike',[one(false,{})]));is('foundling',0,K(kes(true,[[S,true]],{sat:[true,false]})));is('foundling',1,Object.assign(K(kes(false,[[X,false]])),{live:true}));
+ok('foundling: any date counts until 1.0 is out, then only games finished before it',A.early('2030-01-01T00:00:00Z')&&A.early('2027-05-31T23:00:00Z','2027-06-01T12:00:00Z')&&!A.early('2027-06-01T12:00:00Z','2027-06-01T12:00:00Z'));
 is('winning-hand',3,K(kes(true,[[S,true]]),kes(false,[[X,false]]),kes(true,[[S,true]])),night('shift',[one(true,{})]));
 is('winning-hand',0,K(kes(true,[[S,true]],{sat:[true,false]})));
 is('winning-streak',3,K(kes(true,[[S,true]]),kes(true,[[S,true]])),night('spike',[one(true,{})]),K(kes(false,[[X,false]]),kes(true,[[S,true]])));
@@ -156,6 +158,19 @@ ok('every achievement has a check',A.ALL.every(a=>tested.has(a.id)),A.ALL.filter
  const T2=await tt(false,false);ok('an older page is sent nothing new',!('unlocked' in T2.res));
  const eve=await mk('Eve'),cl=await V(await call('tt.claim',{gid:T2.gid,seat:1},aj));ok('a guest has nothing yet',!Object.keys((await ach(eve)).got).length);
  await V(await call('claim.confirm',{code:cl.code},eve));a=await ach(eve);ok('claiming the night earns its achievements',a.got.regular&&a.got['winning-hand']&&a.news.length>=2,a.got);
+ /* Foundling, the extra: for everyone who has finished a game, outside the totals, and not sent to an older page */
+ const X_='foundling',page=async(p,c=core)=>(await V(await call('profile.get',{extras:true},p,c))).profile.achievements;
+ await V(await call('profile.save',{name:'Fay',colour:'#4f9dff'}));const fay=await mk('Fay2'),f0=await page(fay);
+ ok('a new player sees no sign of the extra',f0.extras.length===0&&f0.total===9&&!JSON.stringify(f0).toLowerCase().includes(X_),f0);
+ const g0=old(21,[kes(false,[[X,false]])]);g0.players[0].pid=fay.pid;g0.players[1].pid=null;g0.pids=[fay.pid];await store.saveNight(g0);
+ /* saved totals from before this version (v 1): counted again once, and nothing already shown is news again */
+ const o1=await A.update(null,fay.pid,()=>store.nightsFor(fay.pid,9),null);o1.v=1;delete o1.got[X_];delete o1.t.c[X_];o1.news=[];await store.updateProfile(fay.pid,{achievements:o1});
+ const f1=await ach(fay);ok('an older page is not told, and its totals are right',!('extras' in f1)&&!f1.news.length&&!f1.secrets.some(s=>s.id===X_)&&f1.total===9&&!JSON.stringify(f1).toLowerCase().includes(X_),f1);
+ const f2=await page(fay);ok('a game already played counts, with its own date, and it is the only news',f2.extras.length===1&&f2.extras[0].at.startsWith('2026-12-21')&&f2.news.map(n=>n.id).join()===X_&&f2.total===9&&!f2.secrets.some(s=>s.id===X_),f2);
+ const v0=JSON.stringify(await raw(fay));await page(fay);ok('and it is only counted again once',JSON.stringify(await raw(fay))===v0);
+ const list=(await adm('achievements',{})),one1=(await adm('player',{id:fay.pid})).achievements;ok('admin: sent apart from the secrets',list.secrets.length===9&&list.extras.length===1&&one1.secrets.length===9&&one1.extras[0].id===X_&&one1.got[X_].length===1);
+ await adm('cleanup',{clear:[fay.pid]});const f3=await page(fay);ok('Clear Data keeps the extra and nothing else',f3.extras.length===1&&!Object.keys(f3.got).length&&!f3.news.length,f3);
+ const t3=await tt(false,true),ot=t3.res.unlocked[0];ok('Table Top: an older page that shows achievements is not sent it',!JSON.stringify(t3.res).toLowerCase().includes(X_),ot);
  /* the live database before migration 009: no column, so nothing is sent and games carry on */
  const s2=memoryStore(),ins=s2.insertProfile,up=s2.updateProfile,strip=p=>{if(p)delete p.achievements;return p},get=s2.getProfile;let wrote=false;
  s2.insertProfile=async d=>strip(await ins(d));s2.getProfile=async i=>strip(await get(i));s2.updateProfile=async(i,d)=>{if('achievements' in d)wrote=true;return up(i,d)};

@@ -21,6 +21,13 @@ const SEC=Object.fromEntries(SECRETS.map(s=>[s.id,s])), ALL=P.LIST.concat(SECRET
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LIVE_MIN=6;   /* Flawless and Less Than 12 Parsecs need at least this many starting chips, so a tiny game can't give them away */
 
+/* Foundling is for games finished before Version 1.0. When 1.0 is released, set this to the moment it went live, such as
+   '2027-06-01T12:00:00Z': nobody can earn it after that, and everyone who has it keeps it. null: 1.0 isn't out yet */
+const V1=null;
+const early=(t,end=V1)=>!end||Date.parse(t)<Date.parse(end);
+/* goes up when a new achievement needs everyone's saved nights counted again */
+const COUNT=2, stale=a=>!(a&&a.t&&a.v>=COUNT);
+
 /* ---------- the running totals ---------- */
 const empty=()=>({c:{},b:{},run:0,roll:0,games:[],cards:[],hands:[],riv:{},refs:[]});
 const ukDay=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'numeric',month:'numeric'}).format(new Date(t));
@@ -33,7 +40,7 @@ function fold(t,n,i,final){
   const seen=j=>hist.some(r=>(r.rows||[]).some(x=>x.i===j)), sat=j=>g.sat&&g.sat.length?!!g.sat[j]:!seen(j);
   if(g.credits&&g.credits[i]<(st.startCredits||0)/2)low=true;
   if(sat(i))return;
-  played++;
+  played++;if(early(n.ended_at))add('foundling');
   const won=(g.winners||[]).includes(i), last=mine[mine.length-1], lastDeal=hist[hist.length-1]||{};
   if(won){add('wins');t.run++;best('streak',t.run);once(t.games,g0);if(n.players.filter((p,j)=>!sat(j)).length===6)add('six')}else t.run=0;
   if(g0==='kessel'){
@@ -103,13 +110,14 @@ function give(got,t,n,i,fresh){
 const seatOf=(n,pid)=>n.players.findIndex(p=>p.pid===pid);
 /* old: what is saved now (or null). nights(): that player's finished nights, only asked for when they are needed.
    rec: the night being played or just finished (final), or null to only bring the totals up to date.
-   shown: rec's achievements are shown on a shared phone, so they aren't news for the player's own.
+   shown: rec's achievements are shown on a shared phone, so they aren't news for the player's own. 'older': by a page that
+   can't show an extra one, so that is still news.
    An undone game is worked out again, so whatever it gave goes too. Anything from another night is never taken away. */
 async function update(old,pid,nights,rec,final,shown){
- const a=Object.assign({v:1,got:{},t:null,val:{},since:null,news:[],upTo:null},old?clone(old):{}), ref=rec&&rec.ref, back=[], fresh=[], before=a.got;
+ const a=Object.assign({v:COUNT,got:{},t:null,val:{},since:null,news:[],upTo:null},old?clone(old):{}), ref=rec&&rec.ref, back=[], fresh=[], before=a.got;
  if(ref)a.got=Object.fromEntries(Object.entries(before).map(([id,l])=>[id,l.filter(e=>e.r!==ref)]).filter(([,l])=>l.length));
- if(!a.t||(ref&&a.t.refs.includes(ref))){
-  a.t=empty();
+ if(stale(a)||(ref&&a.t.refs.includes(ref))){
+  a.t=empty();a.v=COUNT;
   (await nights()).filter(n=>n.ref!==ref&&!(a.since&&Date.parse(n.ended_at)<=Date.parse(a.since))).sort((x,y)=>Date.parse(x.ended_at)-Date.parse(y.ended_at))
    .forEach(n=>{const i=seatOf(n,pid);if(i<0)return;fold(a.t,n,i,true);a.t.refs.push(n.ref);give(a.got,a.t,n,i,back)});
  }
@@ -124,33 +132,40 @@ async function update(old,pid,nights,rec,final,shown){
  /* something this night had already given keeps its first date and isn't news again */
  const was=(id,lv)=>{const e=(before[id]||[])[lv-1];return e&&e.r===ref?e:null};
  const isNew=fresh.filter(f=>{const e=was(f.id,f.lv);if(e){a.got[f.id][f.lv-1]=e;return false}return true});
- a.news=(a.news||[]).concat(back,shown?[]:isNew).filter(f=>(a.got[f.id]||[]).length>=f.lv).slice(-120);
+ a.news=(a.news||[]).concat(back,isNew.filter(f=>!shown||(shown==='older'&&isExtra(f.id)))).filter(f=>(a.got[f.id]||[]).length>=f.lv).slice(-120);
  return a;
 }
 
-/* ---------- what a phone is sent ---------- */
-const secret=(a,id)=>{const s=SEC[id],e=a.got[id][0];return {id,name:s.name,how:s.how,art:s.art,at:e.a,k:e.k,w:e.w}};
+/* ---------- what a phone is sent ----------
+   extras: this page can show an extra one. An older page isn't sent it at all, so its totals stay right and the player still
+   sees it unlock once their Datapad is up to date */
+const isExtra=id=>!!(SEC[id]&&SEC[id].extra);
+const secret=(a,id)=>{const s=SEC[id],e=a.got[id][0];return {id,name:s.name,how:s.how,art:s.art,at:e.a,k:e.k,w:e.w,...(s.extra?{extra:true,note:s.note}:{})}};
 /* lion: whether this player has Red Lion Shift. Without it, a secret that needs it isn't counted in their total */
-function pub(a,lion=true){
+function pub(a,lion=true,extras=true){
  if(!a)return null;const got={},who={};
  P.LIST.forEach(x=>{const l=a.got[x.id];if(!l||!l.length)return;got[x.id]=l.map(e=>e.a);if(!x.levels)who[x.id]={k:l[0].k,w:l[0].w}});
- return {got,who,val:a.val||{},secrets:SECRETS.filter(s=>(a.got[s.id]||[]).length).map(s=>secret(a,s.id)),total:SECRETS.filter(s=>lion||!s.lion||(a.got[s.id]||[]).length).length,news:(a.news||[]).filter(f=>f&&f.id),upTo:a.upTo||null};
+ return {got,who,val:a.val||{},secrets:SECRETS.filter(s=>!s.extra&&(a.got[s.id]||[]).length).map(s=>secret(a,s.id)),total:SECRETS.filter(s=>!s.extra&&(lion||!s.lion||(a.got[s.id]||[]).length)).length,
+  ...(extras?{extras:SECRETS.filter(s=>s.extra&&(a.got[s.id]||[]).length).map(s=>secret(a,s.id))}:{}),news:(a.news||[]).filter(f=>f&&f.id&&(extras||!isExtra(f.id))),upTo:a.upTo||null};
 }
 /* everything one night has given so far, for the shared phone at Table Top */
-function fromNight(a,ref){
- const out=[];ALL.forEach(x=>(a.got[x.id]||[]).forEach((e,l)=>{if(e.r===ref)out.push(Object.assign({id:x.id,lv:l+1},SEC[x.id]?{secret:secret(a,x.id)}:{}))}));return out;
+function fromNight(a,ref,extras=true){
+ const out=[];ALL.filter(x=>extras||!x.extra).forEach(x=>(a.got[x.id]||[]).forEach((e,l)=>{if(e.r===ref)out.push(Object.assign({id:x.id,lv:l+1},SEC[x.id]?{secret:secret(a,x.id)}:{}))}));return out;
 }
-/* stats cleared by the admin: nothing earned, and the nights before now no longer count */
-const cleared=now=>({v:1,got:{},t:null,val:{},since:new Date(now).toISOString(),news:[],upTo:null});
+/* stats cleared by the admin: nothing earned, and the nights before now no longer count. An extra one stays, as it may be too
+   late to earn it again */
+const extrasOf=a=>clone(Object.fromEntries(Object.entries((a&&a.got)||{}).filter(([id,l])=>isExtra(id)&&l.length)));
+const hasSome=a=>Object.entries((a&&a.got)||{}).some(([id,l])=>!isExtra(id)&&l.length);
+const cleared=(now,old)=>({v:COUNT,got:extrasOf(old),t:null,val:{},since:new Date(now).toISOString(),news:[],upTo:null});
 /* a deleted night keeps what was earned, and the totals are worked out again the next time */
 const recount=a=>a?Object.assign({},a,{t:null}):a;
 /* two profiles made into one: each level keeps its earlier date */
 function merge(into,from){
- const a=Object.assign(into?clone(into):{v:1,got:{},val:{},since:null,news:[],upTo:null},{t:null});
+ const a=Object.assign(into?clone(into):{v:COUNT,got:{},val:{},since:null,news:[],upTo:null},{t:null});
  Object.entries((from&&from.got)||{}).forEach(([id,l])=>{const m=a.got[id]||[];l.forEach((e,i)=>{if(!m[i]||Date.parse(e.a)<Date.parse(m[i].a))m[i]=clone(e)});a.got[id]=m});
  return a;
 }
-const api={update,pub,fromNight,cleared,recount,merge,fold,empty,value,ALL};
+const api={stale,early,hasSome,update,pub,fromNight,cleared,recount,merge,fold,empty,value,ALL};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccAwards=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

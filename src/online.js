@@ -27,6 +27,7 @@ async function api(op,body={},as){
  catch(e){const x=new Error('Can’t reach the game server. Check your internet connection.');x.code='offline';throw x}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const x=new Error(j.error||'The game server had a problem. Try again.');x.code=j.code;x.status=r.status;throw x}
+ if(j.profile&&j.profile.kind!=='table')net.ach=j.profile.achievements||(op==='profile.get'?null:undefined);   /* null: this server has no achievements */
  return j;
 }
 function flash(text){net.msg=text;flash.n=(flash.n||0)+1;clearTimeout(flash.t);flash.t=setTimeout(()=>{net.msg=null;render()},3800);render()}
@@ -378,6 +379,7 @@ function profileV(){
    ${item('data-a="st-open"',icon('v-sylop','pmi'),'More Stats',siteGames().length?'Every game: Wins, streaks and rivals':'Hands, streaks, Shift Cards and rivals')}
    ${item('data-a="nh-open"',icon('back','pmi'),'Nights History','Every night you’ve finished')}
   </div></div>
+  ${achPanel(item)}
   <div class="sub"><h3>Manage Profile</h3>
   <div class="pfmenu">
    ${item('data-a="pf-page" data-p="claim"',icon('scan','pmi'),'Claim a Table Top Game','Add a night you played on someone else’s phone')}
@@ -544,7 +546,9 @@ async function ttSend(){
  const n=tt.night;
  await ttIdentity(n);
  if(!n.gid){const r=await api('tt.open',n.from?{from:n.from}:{},n.as);n.gid=r.gid;n.from=null;saveTT()}
- await api('tt.result',{gid:n.gid,actions:ttTidy(n.log)},n.as);
+ const games=st&&st.night?st.night.games.length:0,fin=st&&st.screen==='final'?1:0;
+ const r=await api('tt.result',{gid:n.gid,actions:ttTidy(n.log),ach:true},n.as);
+ if(tt.night===n)Ach.sent(r,games,fin);
  n.dirty=false;saveTT();
 }
 async function ttSync(){
@@ -813,7 +817,7 @@ function onlineMenu(seat){
  <button class="btn primary" data-a="close">Close</button><p class="ver">Sabacc Datapad v${VERSION}</p></div></div>`;
 }
 function soloHTML(){
- const page={title:titleV,choose:chooseV,shiftset:shiftSetV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV,stats:statsV}[view];
+ const page={title:titleV,choose:chooseV,shiftset:shiftSetV,guide:guidePageV,profile:profileV,host:hostV,join:joinV,offline:offlineV,linkc:linkcV,claimc:claimcV,nights:nightsV,night:nightV,stats:statsV,achieve:achieveV}[view];
  const pc=net.profile?net.profile.colour:'var(--sand)';
  if(page)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${page()}${overlays(0)}</section>`;
  if(view==='lobby'&&net.view)return `<section class="half solo" data-seat="0" style="--pc:${pc}">${lobbyV()}${overlays(0)}</section>`;
@@ -837,7 +841,7 @@ function afterRender(app){
   if(window.qrcode)draw();else loadScript('vendor/qrcode.js').then(draw).catch(()=>{});
  }
  if(view==='title')checkLinks.t||checkLinks();
- if(view==='profile'&&net.profile&&!net.stats&&!profileV.loading){profileV.loading=true;
+ if(view==='profile'&&net.profile&&(!net.stats||net.ach===undefined)&&!profileV.loading){profileV.loading=true;
   api('profile.get').then(r=>{net.stats=r.profile.stats;   /* the admin may have renamed this player */
    syncProfile(r.profile);render()}).catch(e=>{if(e&&e.code==='auth'){signedOut();render()}}).finally(()=>{profileV.loading=false})}
  /* once per visit, bring the saved name, colour and badge from the server (changed on another copy of the app, or by the admin) */
@@ -991,6 +995,7 @@ function onlineHandle(a,el,seat,u){
  case 'as-done':net.as=null;break;
  case 'tshape':tshape=el.dataset.s==='round'?'round':'rect';try{localStorage.setItem(SHAPE_KEY,tshape)}catch(e){}u.menu=false;break;
  case 'tt-guest':tt.guest0=!tt.guest0;saveTT();break;
+ case 'ac-open':case 'ac-back':case 'ac-fold':case 'ac-one':case 'ac-x':achHandle(a,el);return false;
  case 'nh-open':openNights();return false;
  case 'st-open':openStats();return false;
  case 'st-tab':net.stTab=el.dataset.t;break;

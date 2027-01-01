@@ -68,7 +68,7 @@ function dealBtn(cls){
 function shSeat(i,big){
  const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),on=shLive(i),me=net.view.me.seat===i,bet=chipsOn();
  const r=g.results&&g.results.rows.find(x=>x.i===i);
- return `<div class="seatc ${on?'on':''} ${q.out||q.fold?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
+ return `<div class="seatc ${on?'on':''} ${iced(i)?'iced':q.out||q.fold?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
  <div class="scs">${g.dealer===i&&g.phase!=='coin'?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(shStatus(i))}${off?' · Offline':''}</div>
  <div class="scr">${bet?`<span class="omc"><i></i><span data-chips="${i}">${q.chips}</span></span>`:oneDeal(st)?'':`<span class="scp">Won <em>${q.won}</em></span>`}<span class="sctk"><span class="scp">Cards <em>${q.fold||g.phase==='coin'||g.phase==='deal'?0:shCards(q)}</em></span></span></div>
@@ -106,7 +106,7 @@ function shCentre(two){
   case 'draw':if(lion){const a=E.actor(g);return aim+big(`${name(a)} to Choose`,col(a))+sub(spk&&!isBasic()?'Gain, swap, stand or junk.':'Add, swap or stay.')}
   case 'tie':return aim+big('Still a Tie!')+sub(`${g.tied.map(name).join(' and ')} each draw a card. ${spk?'The closest to 0 wins, and plus beats minus.':'The highest card wins.'}`)+(host?highRow(-1):'');
   case 'reveal':return aim+big(g.clash?'Check the Cards':'The Reveal')+(g.clash?clashV():'')+sub(readyLine());
-  case 'result':return `${spk?'':aim}<div class="r3">${shRows(g)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
+  case 'result':return `${spk?'':aim}<div class="r3">${shRows(g,two)}</div><button class="btn primary" data-a="next">${g.over?'See Game Result':'Next Deal'}</button>`;
   case 'over':{const w=g.winners,share=Math.floor(g.pot/w.length)+(g.took||0);
    return big(`${w.map(name).join(' and ')} ${w.length>1?'Share':'Wins'} ${g.took?'Both Pots':twoPots()?'the Game Pot':'the Pot'}`,col(w[0]))+sub(`${fmt(share)} credits${w.length>1?' each':''}.${twoPots()&&!g.took?` The Sabacc Pot of ${fmt(sabNow())} carries over.`:''}`)+standings()+
     (host?`<div class="row"><button class="btn" data-a="endnight">End Night</button><button class="btn primary" data-a="newgame" ${st.players.filter((p,i)=>canSit(i)).length>=2?'':'disabled'}>New Game</button></div>`:'')+(two||oneDeal(st)?'':shiftHistoryV(g))}
@@ -131,7 +131,7 @@ function shInfo(){
 function shTableSeat(i){
  const g=st.game,q=g.ps[i],p=st.players[i],off=isAbsent(i),bet=chipsOn(),lion=oneDeal(st);
  const n=q.fold||q.out||['coin','deal'].includes(g.phase)?0:shCards(q);
- return `<div class="seatc tcard ${shLive(i)?'on':''} ${q.out||q.fold?'out':''}" data-p="${i}" style="--oc:${p.colour}">
+ return `<div class="seatc tcard ${shLive(i)?'on':''} ${iced(i)?'iced':q.out||q.fold?'out':''}" data-p="${i}" style="--oc:${p.colour}">${iced(i)?iceV(i):''}
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(memberOf(i)||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealTag(i)}<span class="scs">${esc(shStatus(i))}${off?' · Offline':''}</span></div></div>

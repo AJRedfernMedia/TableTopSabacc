@@ -169,6 +169,15 @@ button:disabled{cursor:default;opacity:.38}
 .coin1{width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6 0 18%,transparent 20%),var(--sand);box-shadow:inset 0 0 0 3px #0005,0 2px 5px #0008}
 .ring{border-radius:22px;border:3px solid var(--teal);box-sizing:border-box}.shard{width:9px;height:9px;margin:-4.5px;border-radius:2px}.bit{width:9px;height:13px;border-radius:2.5px}
 .comet{width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,var(--oc) 30%,transparent 70%)}
+.gg{transform:translate(-50%,-50%);white-space:nowrap;text-align:center;font-family:var(--disp);font-weight:800;line-height:1.15;color:#e8b964}.fcard{display:grid;place-items:center;color:var(--teal)}.fcard svg{width:100%;height:100%}.mc.pl.gone{opacity:.5}
+.ice{position:absolute;inset:0;z-index:3;border-radius:inherit;display:flex;align-items:center;justify-content:center;gap:1em;text-align:center;overflow:hidden}
+.ice,.seatc.iced{background:repeating-linear-gradient(0deg,#0000 0 9px,#00000026 9px 10px),linear-gradient(90deg,#20272b 0 4%,#6a767c 4% 4.6%,#3d484d 4.6% 30%,#525e64 50%,#3d484d 70% 95.4%,#6a767c 95.4% 96%,#20272b 96%)}
+.ice{box-shadow:inset 0 0 0 2px #6a767c,inset 0 0 1.6em #0009}.ice::before,.ice::after{content:'';position:absolute;top:12%;bottom:12%;width:3px;background:repeating-linear-gradient(0deg,#e8b964 0 3px,#0000 3px 14px);opacity:.75}.ice::before{left:1.3%}.ice::after{right:1.3%}
+.ice b{font-family:var(--disp);font-weight:800;line-height:1.1;color:#c3ced3;text-shadow:0 -1px 0 #11181b}.ice span{color:#dbe4e7}.ice .av{width:2.6em;height:2.6em;color:#8b989e;filter:drop-shadow(0 -2px 0 #11181b) drop-shadow(0 2px 0 #c9d6dc88)}.ice .av.ini{background:#8b989e;color:#3d484d;font-size:1.3em;width:2em;height:2em}
+.ice .kt{display:flex;flex-direction:column;gap:.2em;min-width:0}.tcard{position:relative}.tcard .ice b{font-size:1.5em}.tcard .ice .kt{text-align:left}.tcard.iced{opacity:1}
+.ice.pg{flex-direction:column;gap:8px;padding:0 30px;border-radius:18px}.ice.pg b{font-size:32px}.ice.pg .av{width:110px;height:110px}.ice.pg .av.ini{font-size:52px}.ice.pg .kt{gap:6px}.ice.pg .btn{margin-top:14px}.grow.icy{position:relative;min-height:300px}
+.seatc.iced:not(.tcard){opacity:1;border-color:#6a767c}.seatc.iced:not(.tcard)>*{filter:grayscale(1)}
+.frost{background:linear-gradient(0deg,#0000,#dff6ff 60%,#fff);filter:blur(2px)}.puff{border-radius:50%;background:radial-gradient(circle,#e9f7fbaa,#e9f7fb00 70%)}
 .cback,.tback{display:grid;place-items:center;box-sizing:border-box;background:#0f363a;border:1.5px solid var(--teal);border-radius:6px;color:var(--teal)}.cback svg{width:70%;height:70%}.tback{border-radius:22px;background:#06262b;border:2px solid var(--tc)}.tback svg{width:55%;height:55%}
 .cubew{width:0;height:0}.shw,.cube,.fc .sh{position:absolute}.shw{background:radial-gradient(closest-side,#000c 35%,#0000)}.cube,.cubew .cube{transform-style:preserve-3d;-webkit-transform-style:preserve-3d}.fc>span{display:contents}.fc .sh{background:#04141a}.fc svg{width:var(--sv);height:var(--sv);fill:var(--sf)}
 span[data-chips],span[data-cr],.cs [data-chips]{display:inline-block}.lw{white-space:nowrap}.lt{display:inline-block}
@@ -707,7 +716,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.31
+   Sabacc Datapad v0.4.32
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -724,7 +733,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    src/shiftui.js (Choose Your Game and its screens).
                    A saved night with no variant is Kessel Sabacc.
    ============================================================ */
-const VERSION='0.4.31', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.32', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -796,7 +805,7 @@ function afterChange(prev,next){
  if(prev&&ng){
   const seen=pg&&pg.no===ng.no?pg.events.length:0;
   if(ng.events.length>seen)showToast(ng.events[ng.events.length-1]);
-  if(ng.results&&!(pg&&pg.results&&pg.no===ng.no&&pg.round===ng.round)){ui.forEach(u=>u.splash=true);clearTimeout(splashTimer);splashTimer=setTimeout(()=>{ui.forEach(u=>u.splash=false);render()},2000)}
+  if(ng.results&&!(pg&&pg.results&&pg.no===ng.no&&pg.round===ng.round)){ui.forEach(u=>u.splash=true);clearTimeout(splashTimer);splashTimer=setTimeout(()=>{ui.forEach(u=>u.splash=false);render()},2000+Motion.hold(next))}
   if(ng.coin!=null&&!(pg&&pg.no===ng.no&&pg.coin!=null)){flipAt=Date.now();setTimeout(render,1750)}
  }
  closeStale();
@@ -829,7 +838,7 @@ const others=seat=>st.players.map((p,i)=>i).filter(i=>i!==seat&&!(st.game&&st.ga
 const sideM=html=>layout==='duo'?html:'';
 const obJoin=(top,m)=>top+(m?'<span class="obd"></span>'+m:'');
 function header(seat){const p=st.players[seat];return `<header class="who"><span class="nm">${esc(p.name)}</span><span class="cr">${fmt(p.credits)} <small>Credits</small></span></header>`}
-function pips(n){return n<=0?'<b>0</b>':n>12?`<b>${n}</b>`:'<i></i>'.repeat(n)}
+function pips(n){return n<=0?'':n>12?`<b>${n}</b>`:'<i></i>'.repeat(n)}
 function fxIcons(fx){
  const c=[];
  if(fx.cook)c.push(['cook','cook-the-books','','Cook the Books']);
@@ -1057,7 +1066,11 @@ function playHeader(seat){
  <div class="ob">${obJoin(obTop('Now Playing',mine?'You':name(act),col(act),`Next: <b style="color:${nx==null?'var(--ink)':col(nx)}">${nx==null?'Reveal':nx===seat?'You':name(nx)}</b>`),opp)}</div>
  ${tools(seat,true)}</header>`;
 }
+/* a player who has run out of chips is frozen in carbonite until the game ends: their seat on the Table Screen, and their own phone */
+const iced=i=>{const g=st.game,q=g&&g.ps[i];return !!q&&!!q.out&&!q.sitOut&&!g.results&&g.phase!=='over'};
+const iceV=(i,own,foot)=>`<div class="ice ${own?'pg':''}">${avatarIc((mode==='online'&&memberOf(i))||st.players[i],'av')}<div class="kt"><b>${own?`Good Game, ${name(i)}`:name(i)}</b><span>${own?'You’re out of chips. You can watch the rest of the game here.':'Out of Chips'}</span></div>${foot||''}</div>`;
 function playV(seat){
+ if(iced(seat))return `<div class="pane">${playHeader(seat)}<div class="grow icy">${iceV(seat,true)}</div></div>`;
  const g=st.game,me=g.ps[seat],act=activeOf(g),mine=act===seat,emb=g.fx.embargo===seat,free=g.fx.free===seat;
  let warn='';
  if(mine&&emb)warn='Embargo: you must Stand this turn.';
@@ -1090,8 +1103,9 @@ function revealV(seat){
  const h=me.hand,fx=g.fx;
  const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].hand&&g.ps[i].hand.locked?'Locked In':g.ps[i].hand&&g.ps[i].hand.cards?'Rolling':g.clash?'Checking':'Choosing')).join(''));
  const fxi=fxIcons(fx);
- const top=fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked In':h.fix?'Check It':'Choosing',h.locked?'var(--good)':'var(--ink)');
+ const top=iced(seat)?obTop('Your Hand','Out'):fxi?`<span class="nw"><em>Active</em><span class="fxi">${fxi}</span></span>`:obTop('Your Hand',h.locked?'Locked In':h.fix?'Check It':'Choosing',h.locked?'var(--good)':'var(--ink)');
  const head=stageHeader(seat,`Game ${g.no} · Round ${g.round}`,'Reveal',obJoin(top,side));
+ if(iced(seat))return `<div class="pane">${head}<div class="grow icy">${iceV(seat,true)}</div></div>`;
  if(!h)return `<div class="pane">${head}<div class="grow ctr"><p class="muted">You sat this round out.</p></div></div>`;
  if(h.locked){const wait=g.order.filter(i=>!(g.ps[i].hand&&g.ps[i].hand.locked));
   return `<div class="pane">${head}<div class="grow ctr"><p class="hand">${handIcons(h)}${esc(hl(evalHand(h,fx).label))}</p><p class="muted">Hand locked in. Waiting for ${wait.map(name).join(', ')}${g.clash?' to check their cards':''}.</p></div>${h.cards||(g.clash&&!h.fix)?'':'<button class="btn ghost" data-a="unlock">Edit My Hand</button>'}</div>`}
@@ -1203,6 +1217,7 @@ function overlays(seat){
 }
 function dealV(seat){
  const g=st.game,d=g.dealer,me=d===seat,first=g.lead===seat;
+ if(iced(seat)&&!helperFor(d))return '';
  const txt=me?'Deal a Sand and a Blood card to each player, then turn over the top card of each deck.'
   :`${name(d)} is dealing this round.${first?' You play first.':` ${name(g.lead)} plays first.`}`;
  return `<div class="dealov"><div class="dealcard" style="--tc:${col(d)}">${icon('back','dk')}<span class="tw">Round ${g.round}</span><b>${me?'Dealer':esc(st.players[d].name)+' Deals'}</b><span class="tx">${txt}</span>${me||helperFor(d)?`<button class="btn primary" data-a="dealt">${me?'Dealt':'Dealt for '+esc(st.players[d].name)}</button>`:''}</div></div>`;
@@ -1211,9 +1226,9 @@ function prevealV(seat){
  const g=st.game;
  const side=sideM(others(seat).filter(i=>!g.ps[i].out).map(i=>oppMini(i,g.ps[i].last==='stand'?'Stood':g.ps[i].last==='draw'?'Drew':'Waiting')).join(''));
  return `<div class="pane">${stageHeader(seat,`Game ${g.no} · Round ${g.round}`,'Turns Done',obJoin(obTop('Round '+g.round,'Done','var(--good)'),side),chipLine(g.ps[seat],seat))}
- <div class="grow ctr"><p class="muted">All three turns are done. Time to show your cards.</p>
+ ${iced(seat)?`<div class="grow icy">${iceV(seat,true,'<button class="btn primary revbtn" data-a="reveal">Reveal</button>')}</div></div>`:`<div class="grow ctr"><p class="muted">All three turns are done. Time to show your cards.</p>
  <button class="btn primary revbtn" data-a="reveal">Reveal</button>
- <p class="muted">${g.order.length>2?'Anyone can tap. Everyone then enters their cards.':'Either player can tap. You both then enter your cards.'}</p></div></div>`;
+ <p class="muted">${g.order.length>2?'Anyone can tap. Everyone then enters their cards.':'Either player can tap. You both then enter your cards.'}</p></div></div>`}`;
 }
 function fxPopV(seat){
  const k=ui[seat].fxpop; if(!k)return ''; const d=fxDetail(k); if(!d)return '';

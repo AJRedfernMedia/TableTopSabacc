@@ -691,9 +691,9 @@ function seatCard(i,big){
  const canAct=big&&canProxy()&&off&&proxyNeeded(i);
  /* on the Table Screen, Dealt sits in the dealer's own seat so only they tap it */
  const dealt=big&&net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
- return `<div class="seatc ${on?'on':''} ${q.out?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
- <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b>${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dtag">Dealer</span>':''}<span class="dot ${off?'off':''}"></span></div>
- <div class="scs">${esc(statusOf(i))}${off?' · Offline':''}</div>
+ return `<div class="seatc ${on?'on':''} ${iced(i)?'iced':q.out?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
+ <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
+ <div class="scs">${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(statusOf(i))}${off?' · Offline':''}</div>
  <div class="scr"><span class="omc"><i></i><span data-chips="${i}">${q.chips}</span></span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
  ${big?`<div class="scx"><span><span data-cr="${i}">${fmt(p.credits)}</span> cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(hl(r.e.label))}</span>`:''}</div>${r?'':impLine(q)}`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}
@@ -748,7 +748,7 @@ function tableSeat(i){
  const toks=q.tokens.length?q.tokens.map(t=>t.used?icon(t.id,'mu'):icon('back','mb')).join(''):'<span class="none">No Shift Cards</span>';
  const dealt=net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  const canAct=canProxy()&&off&&proxyNeeded(i);
- return `<div class="seatc tcard ${on?'on':''} ${q.out?'out':''}" data-p="${i}" style="--oc:${p.colour}">
+ return `<div class="seatc tcard ${on?'on':''} ${iced(i)?'iced':q.out?'out':''}" data-p="${i}" style="--oc:${p.colour}">${iced(i)?iceV(i):''}
  <div class="tct">
   <div class="tcs tnm"><div class="tcn">${avatarIc(m||p,'av sm')}<b>${name(i)}</b><span class="dot ${off?'off':''}" title="${off?'Offline':'Online'}"></span></div>
    <div class="tcm">${dealer?'<span class="dtag">Dealer</span>':''}<span class="scs">${esc(statusOf(i))}${off?' · Offline':''}</span></div></div>
@@ -788,7 +788,7 @@ function tableTwoV(){
  return sides.map(side).join('<div class="tmidl" aria-hidden="true"></div>');
 }
 function resRows(g){
- return g.results.rows.map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="h">${handIcons(g.ps[r.i].hand)}${esc(hl(r.e.label))}</span><span class="d">${r.win?(r.back?`Takes back ${plural(r.back,'chip')}.`:'Wins the round.'):`Loses ${plural(r.lost+r.pen,'chip')}.`} ${r.out?'Out of chips.':`${plural(r.chips,'chip')} left.`}</span></div>`).join('');
+ return g.results.rows.map(r=>`<div class="${r.win?'win':''}" data-r="${r.i}" style="--oc:${col(r.i)}"><span class="n">${name(r.i)}${r.win?'<span class="badge">Winner</span>':''}</span><span class="h">${handIcons(g.ps[r.i].hand)}${esc(hl(r.e.label))}</span><span class="d">${r.win?(r.back?`Takes back ${plural(r.back,'chip')}.`:'Wins the round.'):`Loses ${plural(r.lost+r.pen,'chip')}.`} ${r.out?'Out of chips.':`${plural(r.chips,'chip')} left.`}</span></div>`).join('');
 }
 function proxyPickV(seat){
  const g=st.game,p=g.ps[seat];

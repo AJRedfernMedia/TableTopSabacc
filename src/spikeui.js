@@ -20,7 +20,7 @@ const aimBox=()=>obTop('Aim For','0','',st.settings.betting?'Wins Both Pots':isB
 function spikeHead(seat,side){
  const g=st.game,q=g.ps[seat],ph=g.phase;
  const big=['draw','bet','spike'].includes(ph)?`<span class="nwr of3">Round ${g.draw}<small>/${KE.ROUNDS}</small></span>`:ph==='deal'?'Deal':'Reveal';
- return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut||q.fold?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'Card':'Cards'}</span>`);
+ return stageHeader(seat,`Game ${g.no}`,big,side,cardsLine(q,seat));
 }
 const spikeMoved=m=>isBasic()?{gain:'You added a card.',trade:'You swapped a card.',stand:'You stayed.'}[m]:{gain:'You drew a card.',trade:'You discarded a card, then drew one.',swap:'You swapped a card.',stand:'You stood.'}[m];
 /* small card pictures for the moves, shared by every game: filled cards are kept or taken, dashed cards go.

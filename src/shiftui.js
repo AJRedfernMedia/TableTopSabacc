@@ -115,6 +115,7 @@ function shiftV(seat){
  if(ph==='over')return overV(seat);
  const wait=SE.live(g).filter(i=>!g.ps[i].ready), pane=(side,mid,foot,cls)=>`<div class="pane sh ${cardSet()}">${shHead(seat,side)}<div class="grow ${cls==null?'ctr':cls}">${mid}</div>${foot||''}</div>`;
  const dealer=obTop('Dealer',seat===g.dealer?'You':name(g.dealer),col(g.dealer),ph==='deal'?'Dealing':'Rolls the Dice');
+ if(iced(seat))return pane(g.target?targetBox():dealer,iceV(seat,true),'','icy');
  if(q.out)return pane(g.target?targetBox():dealer,`<p class="muted">You’re out of chips, so you sit out the rest of this game.</p>`);
  if(ph==='deal')return pane(dealer,'<p class="muted">Your cards are being dealt.</p>')+shiftDealV(seat);
  if(ph==='roll')return pane(dealer,seat===g.dealer?'<p class="say">Roll for the Target</p><p class="muted">The gold die is the number to aim for. The silver die is the shape that breaks a tie.</p>':`<p class="say">${name(g.dealer)} Rolls Next</p><p class="muted">Look at your five cards, but keep them hidden.</p>`,
@@ -208,7 +209,8 @@ const howText=(R,r,t)=>{
  if(R.how==='fold')return `Everyone else folded. ${took}`;
  const off=r.off?`Off by ${r.off}.`:'On target.',su=r.suits!=null?` ${r.suits} ${suitWord(t.suit,r.suits)}.`:'';
  return `${off}${su}${r.win?`${R.how==='draw'?' Highest card.':''} ${took}`:''}`};
-const shRows=g=>g.results.rows.slice().sort((a,b)=>b.win-a.win).map(r=>`<div class="${r.win?'win':''}" style="--oc:${col(r.i)}"><span class="n"><span class="nn">${name(r.i)}</span>${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
+/* the winner comes first, except on the Table Screen, where the order would give the result away before the cards turn over */
+const shRows=(g,seats)=>(seats?g.results.rows:g.results.rows.slice().sort((a,b)=>b.win-a.win)).map(r=>`<div class="${r.win?'win':''}" data-r="${r.i}" style="--oc:${col(r.i)}"><span class="n"><span class="nn">${name(r.i)}</span>${r.win?'<span class="badge">Winner</span>':''}</span><span class="hr">${r.cards.map(c=>shCard(c)).join('')}</span><span class="v">${r.total==null?'':sgn(r.total)}</span><span class="d">${howText(g.results,r,g.target)}</span></div>`).join('');
 function shiftResultV(seat){
  const g=st.game,R=g.results,me=R.rows.find(r=>r.i===seat);
  return `<div class="pane sh ${cardSet()}">${shHead(seat,me?obTop(oneDeal(st)?'This Game':'This Deal',me.win?'You Won':me.fold?(isSpike(st)?'Junked':'You Folded'):'You Lost',me.win?'var(--good)':'var(--blood)',isSpike(st)?(g.took?'Both Pots Won':st.settings.betting?'Game Pot Only':''):`Target ${sgn(g.target.v)}`):obTop(oneDeal(st)?'This Game':'This Deal','Sat Out'))}
@@ -226,7 +228,7 @@ function shiftHistoryV(g){
 }
 function shiftMid(){
  const g=st.game,on=chipsOn(),lion=oneDeal(st),sp=isSpike(st)&&st.settings.betting,lb=on?'Chips':lion?'Cards':'Won',v=i=>on?g.ps[i].chips:lion?(g.ps[i].fold?0:g.ps[i].keep):g.ps[i].won;
- const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(potNow())} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b>${v(i)}</b></span></div>`).join('')}</div>`;
+ const row=c=>`<div class="pots ${c} ${on||sp?'':'off'}"><div class="mc pot" aria-label="${sp?'Game ':''}Pot ${fmt(potNow())} credits"><span class="lb">${sp?'Game ':''}Pot</span><b>${fmt(potNow())}</b></div>${on?`<div class="mc pot sp"><span class="lb">Chips In</span><b>${g.chipsIn}</b></div>`:sp?`<div class="mc pot sp"><span class="lb">Sabacc Pot</span><b>${fmt(sabNow())}</b></div>`:''}${st.players.map((p,i)=>`<div class="mc pl ${g.ps[i].fold?'gone':''}" data-p="${i}" style="--oc:${col(i)}"><b>${name(i)}</b><span class="bt">${lb}<b ${lion&&!on?`data-cards="${i}"`:''}>${v(i)}</b></span></div>`).join('')}</div>`;
  return `<div class="mid" aria-label="Pot and ${on?'chips':lion?'cards':'deals won'}">${row('flip')}<span class="split"></span>${row('')}</div>`;
 }
 

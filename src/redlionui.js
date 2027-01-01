@@ -19,10 +19,12 @@ function lionBody(s,p){
 const lionSummary=()=>`<p class="nb"><b>Red Lion Shift</b><br>${lionBuyIn()}${statNote()}</p>`;
 
 const spikeDie=n=>`<span class="die spd">${icon('v-'+n,'vi')}</span>`;
+/* how many cards a player holds: none once they have folded */
+const cardsLine=(q,seat)=>{const n=q.fold?0:q.keep;return q.sitOut?'':`<span class="cs"><b data-cards="${seat}">${n}</b> ${n===1?'Card':'Cards'}</span>`};
 function lionHead(seat,side){
  const g=st.game,q=g.ps[seat],ph=g.phase;
  const big=ph==='draw'||ph==='spike'||ph==='bet'?`<span class="nwr">Draw ${g.draw}<small>/${LE.DRAWS}</small></span>`:ph==='deal'?'Deal':ph==='roll'||ph==='aim'?'Target':'Reveal';
- return stageHeader(seat,`Game ${g.no}`,big,side,q.sitOut||q.fold?'':`<span class="cs"><b>${q.keep}</b> ${q.keep===1?'Card':'Cards'}</span>`);
+ return stageHeader(seat,`Game ${g.no}`,big,side,cardsLine(q,seat));
 }
 const lionMoved={add:'You added a card.',swap:'You swapped a card.',stay:'You stayed.'};
 function lionV(seat){

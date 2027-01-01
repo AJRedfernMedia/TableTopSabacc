@@ -171,7 +171,8 @@ function play(stage,items,o){
    Called after every redraw. At Game Over and at the end of a night it asks the server what this player has just earned
    (or, at Table Top, uses what came back when the game was sent), then plays it once the pot has been paid out. */
 const Ach=(()=>{
- const WAIT={over:1400,final:2000};let key='',pf='',shown=0;
+ const WAIT={over:1400,final:2000},calm=async()=>{for(let i=0;i<40&&(Motion.running||Motion.waiting());i++)await new Promise(r=>setTimeout(r,120))};   /* lets a close reveal, a knock-out or the pot finish first */
+ let key='',pf='',shown=0;
  const over=()=>view==='game'&&st&&(st.screen==='final'||(st.game&&st.game.phase==='over'));
  const games=()=>st.night.games.length, fin=()=>st.screen==='final'?1:0;
  const mark=()=>{const l=(net.ach&&net.ach.news||[]).map(n=>n.id+'.'+n.lv);if(!l.length)return;net.ach.news=[];api('ach.seen',{seen:l},'player').catch(()=>{})};
@@ -183,14 +184,14 @@ const Ach=(()=>{
    if(key!==k||net.ach===null)return;
    if(net.ach&&net.ach.upTo===want)break;
    await new Promise(r=>setTimeout(r,900))}
-  const left=shown+WAIT[fin()?'final':'over']-performance.now();if(left>0)await new Promise(r=>setTimeout(r,left));
+  const left=shown+WAIT[fin()?'final':'over']-performance.now();if(left>0)await new Promise(r=>setTimeout(r,left));await calm();
   if(key!==k||!over()||Unlock.open)return;
   if(document.hidden){key='';return}   /* looked at again when the phone is back */
   const l=news();if(l.length)Unlock.show(l,{from:'game',done:mark})}
  function table(k){
   const n=tt.night,a=n.ach;if(!a||a.n!==games()||a.fin!==fin())return;
   n.shown=n.shown||[];
-  setTimeout(()=>{if(key!==k||!over()||document.hidden){if(document.hidden)key='';return}
+  setTimeout(async()=>{await calm();if(key!==k||!over()||document.hidden){if(document.hidden)key='';return}
    [0,1].forEach(seat=>{const l=(a.seats[seat]||[]).filter(x=>!n.shown.includes(`${seat}:${x.id}.${x.lv}`));if(!l.length)return;
     l.forEach(x=>n.shown.push(`${seat}:${x.id}.${x.lv}`));Unlock.show(l,{seat,from:'game'})});saveTT()},Math.max(0,shown+WAIT[fin()?'final':'over']-performance.now()))}
  function tick(){

@@ -108,8 +108,11 @@ async def main():
                 g = (await st(ph[2]))["game"]
                 if game == "kessel" and any("sand" in (q["hand"] or {}) for q in g["ps"][:2]) or game == "shift" and any(q["cards"] for q in g["ps"][:2]): ERR.append(f"online {game}: a hand was shown")
                 await act(1, *([{"type": "HAND", "fam": "sand", "card": 4}] if game == "kessel" else [{"type": "UNCARD", "i": 0}, {"type": "CARD", "v": 10, "s": "s"}]), {"type": "LOCK"}); await act(0, {"type": "LOCK"}); await sync()
-                g = (await st(ph[2]))["game"]
-                if not g["results"] or g.get("clash"): ERR.append(f"online {game}: not scored after the correction")
+                for _ in range(8):   # each phone asks the server now and then, a little later on a busy computer
+                    g = (await st(ph[2]))["game"]
+                    if g["results"]: break
+                    await asyncio.sleep(.6)
+                if not g["results"] or g.get("clash"): ERR.append(f"online {game}: not scored after the correction"); print(g["phase"], g.get("clash"), g.get("target"), g.get("dice"), g["order"], [(q.get("cards"), q.get("locked"), q.get("ready")) for q in g["ps"]])
                 print("online", game, "ok, pop-up:", seen)
                 for pg in ph + [table]: await pg.context.close()
             await b.close()

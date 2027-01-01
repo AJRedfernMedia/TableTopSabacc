@@ -83,7 +83,7 @@ async def main():
             # hands that leave the winner decided by `how`
             if how == "close": ho = [f"{v}{y}" if v else 0, 0, "3" + y, "-3" + z] if v else ["2" + y, "-2" + y, "3" + y, "-3" + z]; hd = ["9" + x, "8" + x, "7" + x]
             elif how == "suits": ho = [f"{v}{x}" if v else "2" + x, 0 if v else "-2" + x]; hd = [f"{v-1}{y}", "1" + y] if v > -10 else ["-9" + y, "-1" + y]
-            elif how == "cards": ho = [{0: "3", 5: "2", -5: "-2", 10: "5", -10: "-5"}[v] + y, {0: "-1", 5: "2", -5: "-2", 10: "3", -10: "-3"}[v] + z, {0: "-2", 5: "1", -5: "-1", 10: "2", -10: "-2"}[v] + z]; hd = [{0: "3", 5: "3", -5: "-3", 10: "6", -10: "-6"}[v] + z, {0: "-3", 5: "2", -5: "-2", 10: "4", -10: "-4"}[v] + z]
+            elif how == "cards": ho = [{0: "3", 5: "2", -5: "-2", 10: "5", -10: "-5"}[v] + y, {0: "-1", 5: "4", -5: "-4", 10: "3", -10: "-3"}[v] + z, {0: "-2", 5: "-1", -5: "1", 10: "2", -10: "-2"}[v] + z]; hd = [{0: "3", 5: "3", -5: "-3", 10: "6", -10: "-6"}[v] + z, {0: "-3", 5: "2", -5: "-2", 10: "4", -10: "-4"}[v] + z]
             elif how == "high": ho = [{0: "9", 5: "9", -5: "-9", 10: "9", -10: "-9"}[v] + y, {0: "-9", 5: "-4", -5: "4", 10: "1", -10: "-1"}[v] + z]; hd = [{0: "3", 5: "3", -5: "-3", 10: "6", -10: "-6"}[v] + z, {0: "-3", 5: "2", -5: "-2", 10: "4", -10: "-4"}[v] + z]
             else: ho = ["9" + y, "-9" + y, "8" + z, "-8" + z, "1" + y]; hd = ["9" + z, "-9" + z, "8" + y, "-8" + y, "1" + z]
             if k == 0:
@@ -94,7 +94,12 @@ async def main():
             if k in (0, 4): await shot(f"14-reveal-{k}")
             await tap(o, "lock"); await tap(d, "lock")
             if how == "draw": await shot("15-tie"); await tap(0, "sh-high", f'[data-i="{o}"]')
-            R = (await st())["game"]["results"]; check(next(r["i"] for r in R["rows"] if r["win"]) == o and R["how"] == how, f"game {k+1}: won by {R['how']}")
+            for _ in range(30):   # a busy computer can take a moment to score it
+                g = (await st())["game"]
+                if g["results"]: break
+                await pg.wait_for_timeout(100)
+            if not g["results"]: print("NOT SCORED", k, how, v, ho, hd, {x: g.get(x) for x in ("phase", "clash", "target", "ps")})
+            R = g["results"]; check(next(r["i"] for r in R["rows"] if r["win"]) == o and R["how"] == how, f"game {k+1}: won by {R['how']}")
             if k == 0: await shot("16-splash")
             await splash(); await shot(f"17-result-{k}")
             if k == 0: await pg.reload(); await pg.wait_for_timeout(400); await pg.click("[data-a=resume]"); check((await st())["game"]["phase"] == "result", "saved and resumed after a reload")

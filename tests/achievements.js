@@ -116,7 +116,8 @@ ok('every achievement has a check',A.ALL.every(a=>tested.has(a.id)),A.ALL.filter
  await V(await call('game.undo',{sid},aj));ok('undoing End Night takes back the night only',!(await ach(aj)).got.regular&&(await ach(aj)).val['winning-hand']===2,await ach(aj));
  await act(aj,{type:'END_NIGHT'});a=await ach(aj);ok('ended again: counted once',a.val.regular===1&&a.val['winning-hand']===2&&(await raw(aj)).t.refs.length===1,a.val);
  /* secrets: nothing about one is sent until it is earned */
- ok('no hint of a secret',!SECRETS.some(s=>JSON.stringify(a).includes(s.name)||JSON.stringify(a).includes('"'+s.id+'"')));
+ const won=new Set((a.secrets||[]).map(s=>s.id));   /* the dice are real, so now and then one is earned here */
+ ok('no hint of a secret that has not been earned',!SECRETS.some(s=>!won.has(s.id)&&(JSON.stringify(a).includes(s.name)||JSON.stringify(a).includes('"'+s.id+'"'))),[...won]);
  /* back-filled from the Nights History, oldest first */
  const dee=await mk('Dee'),old=(k,g)=>{const n=K(...g);n.ended_at=`2026-12-${k}T22:00:00Z`;n.ref='old'+k;n.players[0].pid=dee.pid;n.players[1].pid=cat.pid;n.pids=[dee.pid,cat.pid];return n};
  await store.saveNight(old(20,[kes(true,[['Pure Sabacc',false],['Pure Sabacc',true]])]));await store.saveNight(old(10,[kes(true,[[S,true],[S,true]])]));

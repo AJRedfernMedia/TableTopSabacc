@@ -99,7 +99,7 @@ async def main():
                     else:
                         for i in g["order"]: await act(i, {"type": "STAY", "n": 1})
                 if game == "kessel": hands = [[("sand", "sylop"), ("blood", 3)], [("sand", "sylop"), ("blood", 4)], [("sand", 2), ("blood", 2)]]
-                else: hands = [[(5, "t"), (1, "c"), (2, "c"), (3, "c"), (4, "c")], [(5, "t"), (6, "s"), (7, "s"), (8, "s"), (9, "s")], [(-1, "c"), (-2, "c"), (-3, "c"), (-4, "c"), (-5, "c")]]
+                else: hands = [[(5, "t"), (1, "c"), (2, "c"), (3, "c"), (4, "c")], [(5, "t"), (6, "s"), (7, "s"), (8, "s"), (9, "s")], [(-1, "c"), (-2, "c"), (-3, "c"), (-4, "c"), (-6, "c")]]   # no two totals are ever the same distance from a target, so it can't end in a draw
                 for i in range(3): await act(i, *[({"type": "HAND", "fam": f, "card": c} if game == "kessel" else {"type": "CARD", "v": f, "s": c}) for f, c in hands[i]], {"type": "LOCK"})
                 await sync()
                 seen = await ph[1].evaluate("[...document.querySelectorAll('.ytw')].map(e=>e.textContent)"); await asyncio.sleep(2.6)

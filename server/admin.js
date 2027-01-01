@@ -15,6 +15,8 @@ const UNSET='unset:';
 
 function createAdmin(store,E,core){
  const N=root.SabaccNights||(typeof require==='function'?require('./nights.js'):null);   /* the Nights History */
+ const A=root.SabaccAwards||(typeof require==='function'?require('./awards.js'):null);   /* achievements (v0.4.33) */
+ const hasAch=p=>!!(A&&p&&p.achievements!==undefined);   /* only once the database has the column */
  class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
  const fail=(m,s)=>{throw new AdminError(m,s)};
  const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
@@ -68,6 +70,8 @@ function createAdmin(store,E,core){
     for(const k in take[pid])patch[k]=k.endsWith('credits_net')?Number(p[k]||0)-take[pid][k]:Math.max(0,Number(p[k]||0)-take[pid][k]);
     await store.updateProfile(pid,patch)}
    await store.deleteNight(n.id);
+   /* what anyone earned that night stays; their totals are counted again without it */
+   for(const pid of n.pids||[]){const p=await store.getProfile(pid);if(hasAch(p)&&p.achievements)await store.updateProfile(pid,{achievements:A.recount(p.achievements)})}
    /* the room or Table Top record it came from goes too, so nothing is left behind */
    if(n.kind==='online'&&store.deleteSession){const s=await store.getSession(n.ref);if(s&&s.status==='ended')await store.deleteSession(n.ref)}
    if(n.kind==='tabletop'&&store.deleteTabletop)await store.deleteTabletop(n.ref);
@@ -168,6 +172,7 @@ function createAdmin(store,E,core){
    const s=stats(a);
    await store.addStats(b.id,{games:s.games,games_won:s.gamesWon,rounds:s.rounds,rounds_won:s.roundsWon,nights:s.nights,nights_won:s.nightsWon,credits_net:s.creditsNet,
     tt_games:s.ttGames,tt_games_won:s.ttGamesWon,tt_rounds:s.ttRounds,tt_rounds_won:s.ttRoundsWon,tt_nights:s.ttNights,tt_nights_won:s.ttNightsWon,tt_credits_net:s.ttCreditsNet});
+   if(hasAch(b)&&a.achievements)await store.updateProfile(b.id,{achievements:A.merge(b.achievements,a.achievements)});
    await store.reassignHost(a.id,b.id);
    const ann=(await core.site()).announcement;   /* an announcement chosen for the old profile follows to the new one */
    if(ann.pids.includes(a.id))await store.setSetting('announcement',Object.assign({},ann,{pids:[...new Set(ann.pids.map(x=>x===a.id?b.id:x))]}));
@@ -222,7 +227,7 @@ function createAdmin(store,E,core){
     for(const p of all)for(const n of await store.nightsFor(p.id,1000)){if(seen.has(n.id))continue;seen.add(n.id);await dropNight(n);done.nights++}}
    if(req.rooms&&store.sessionsFor&&store.deleteSession){const seen=new Set();
     for(const p of all)for(const s of await store.sessionsFor(p.id)){if(seen.has(s.id)||s.status!=='ended')continue;seen.add(s.id);await store.deleteSession(s.id);done.rooms++}}
-   for(const p of cp){await store.updateProfile(p.id,ZERO);done.cleared++}
+   for(const p of cp){await store.updateProfile(p.id,Object.assign({},ZERO,hasAch(p)?{achievements:A.cleared(Date.now())}:{}));done.cleared++}
    for(const p of rp){await store.deleteProfile(p.id);done.removed++}
    await logIt(admin,'Cleared data',{cleared:cp.map(p=>p.name).join(', ')||null,removed:rp.map(p=>p.name).join(', ')||null,ended:done.ended,nights:done.nights,rooms:done.rooms});
    return done;
@@ -276,14 +281,19 @@ function createAdmin(store,E,core){
     const addS=B.sessions.filter(s=>!has.sessions.has(s.id)).map(s=>Object.assign(ended(s),{host:s.host&&present.has(s.host)?s.host:null}));
     const addT=B.tabletop.filter(t=>!has.tabletop.has(t.id)&&present.has(t.owner));
     out.nights.add=addN.length;out.rooms.add=addS.length;out.tabletop.add=addT.length;
+    /* achievements that were cleared, for a player who had some in the backup */
+    const some=p=>!!(p.achievements&&Object.keys(p.achievements.got||{}).length), achP=B.profiles.filter(p=>{const c=curById.get(p.id);return c&&hasAch(c)&&some(p)&&!some(c)});
+    achP.forEach(p=>{if(!out.players.stats.includes(p.name))out.players.stats.push(p.name)});
     if(!dry){
+     for(const p of achP)await store.updateProfile(p.id,{achievements:p.achievements});
      for(const p of addP)try{await store.upsertRows('profiles',[p])}catch(e){out.skipped.push(`${p.name}: ${e&&e.message||'could not be added'}`)}
      for(const p of statsP){const patch={};STATS.forEach(k=>patch[k]=p[k]||0);await store.updateProfile(p.id,patch)}
      if(addS.length)await store.upsertRows('sessions',addS);
      if(addT.length)await store.upsertRows('tabletop',addT);
      /* a night brought back also adds its stats back to players whose stats weren't restored from the file */
      for(const n of addN){await store.upsertRows('nights',[n]);const give=nightStats(n);
-      for(const pid in give)if(has.profiles.has(pid)&&!fresh.has(pid))await store.addStats(pid,give[pid])}
+      for(const pid in give)if(has.profiles.has(pid)&&!fresh.has(pid))await store.addStats(pid,give[pid]);
+      for(const pid of n.pids||[]){const p=curById.get(pid);if(p&&hasAch(p)&&p.achievements&&!fresh.has(pid)&&!achP.some(x=>x.id===pid))await store.updateProfile(pid,{achievements:A.recount(p.achievements)})}}
     }
    }else{
     const keep=t=>new Set(B[t].map(r=>r.id));
@@ -299,7 +309,8 @@ function createAdmin(store,E,core){
     if(!dry){
      await store.deleteRows('sessions',rmS);await store.deleteRows('nights',rmN);await store.deleteRows('tabletop',rmT);
      await store.deleteRows('profiles',rmP.map(p=>p.id));
-     await store.upsertRows('profiles',B.profiles);
+     const col=cur.profiles.some(hasAch);   /* a backup from before achievements: they are worked out again from the nights it holds */
+     await store.upsertRows('profiles',B.profiles.map(p=>{const q=Object.assign({},p);if(col)q.achievements=p.achievements||null;else delete q.achievements;return q}));
      await store.upsertRows('sessions',B.sessions.map(ended));
      await store.upsertRows('tabletop',B.tabletop.filter(t=>kp.has(t.owner)));
      if(store.dumpTable){const cc=(await store.dumpTable('tabletop_claims')).map(c=>c.hash);await store.deleteRows('tabletop_claims',cc,'hash')}

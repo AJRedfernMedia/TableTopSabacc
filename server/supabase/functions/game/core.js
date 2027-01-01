@@ -50,6 +50,22 @@ function createCore(store,E,opts={}){
   if(!N||!store.saveNight||!s||s.screen!=='final')return;
   try{await store.saveNight(N.nightRecord(kind,ref,s,pids,startedAt||new Date(now()).toISOString(),new Date(now()).toISOString()))}catch(e){console.error('night',e)}
  }
+ /* achievements (v0.4.33), worked out by server/awards.js and saved in profiles.achievements. Until the database has that
+    column they are simply off. A failure here never stops the game */
+ const A=opts.awards||root.SabaccAwards||(typeof require==='function'?require('./awards.js'):null);
+ const achOn=p=>!!(A&&N&&store.nightsFor&&p&&p.kind!=='table'&&p.achievements!==undefined);
+ async function achUpdate(p,rec,final,shown){
+  const a=await A.update(p.achievements,p.id,()=>store.nightsFor(p.id,1000),rec,final,shown);
+  await store.updateProfile(p.id,{achievements:a});p.achievements=a;return a;
+ }
+ /* after a finished game or night (or undoing one), for everyone playing. Returns what each seat has earned this night */
+ async function award(kind,ref,s,pids,startedAt,shown){
+  if(!A||!N||!s||!s.night)return [];
+  const final=s.screen==='final',t=new Date(now()).toISOString(),rec=N.nightRecord(kind,ref,s,pids,startedAt||t,t);
+  return Promise.all(pids.map(async pid=>{if(!pid)return null;
+   try{const p=await store.getProfile(pid);return achOn(p)?A.fromNight(await achUpdate(p,rec,final,shown),ref):null}catch(e){console.error('achievements',e);return null}}));
+ }
+ const gamesIn=s=>s&&s.night?s.night.games.length+(s.screen==='final'?.5:0):0;
  const randInt=n=>E.rnd(n);
  const randStr=(alpha,n)=>Array.from({length:n},()=>alpha[randInt(alpha.length)]).join('');
  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -120,7 +136,8 @@ function createCore(store,E,opts={}){
  async function mustBeOpen(){const x=await site();if(x.online.on===false)fail(x.online.message||SITE_DEFAULTS.online.message,503,'maintenance')}
  const pubProfile=p=>({pid:p.id,kind:p.kind||'player',name:p.name,colour:p.colour,avatar:p.avatar,
   stats:{games:p.games,gamesWon:p.games_won,rounds:p.rounds,roundsWon:p.rounds_won,nights:p.nights,nightsWon:p.nights_won,creditsNet:Number(p.credits_net),
-   tableTop:{games:p.tt_games||0,gamesWon:p.tt_games_won||0,rounds:p.tt_rounds||0,roundsWon:p.tt_rounds_won||0,nights:p.tt_nights||0,nightsWon:p.tt_nights_won||0,creditsNet:Number(p.tt_credits_net||0)}}});
+   tableTop:{games:p.tt_games||0,gamesWon:p.tt_games_won||0,rounds:p.tt_rounds||0,roundsWon:p.tt_rounds_won||0,nights:p.tt_nights||0,nightsWon:p.tt_nights_won||0,creditsNet:Number(p.tt_credits_net||0)}},
+  achievements:achOn(p)&&p.achievements?A.pub(p.achievements):undefined});
 
  /* a profile's main key (secret_hash, also behind the stats widget's check code) or one of the extra device keys
     an admin device code adds (extra_hashes, newest last, at most MAX_KEYS) */
@@ -325,7 +342,16 @@ function createCore(store,E,opts={}){
    const key=newKey(); p=await store.insertProfile(Object.assign({secret_hash:await sha(key),kind:'player'},data)).catch(taken);
    return {pid:p.id,key,profile:pubProfile(p)};
   },
-  async 'profile.get'(req,me){return {profile:pubProfile(me)}},
+  async 'profile.get'(req,me){
+   if(achOn(me)&&!(me.achievements&&me.achievements.t))try{await achUpdate(me,null)}catch(e){console.error('achievements',e)}   /* the first time, or after a night was deleted */
+   return {profile:pubProfile(me)};
+  },
+  /* this player's own phone has shown them these, so they aren't news any more */
+  async 'ach.seen'(req,me){
+   const seen=new Set((Array.isArray(req.seen)?req.seen:[]).slice(0,200).map(String)),a=me.achievements;
+   if(achOn(me)&&a&&seen.size)await store.updateProfile(me.id,{achievements:Object.assign({},a,{news:(a.news||[]).filter(f=>!seen.has(f.id+'.'+f.lv))})});
+   return {ok:true};
+  },
   /* read-only stats for a Home Screen widget: profile id plus a check code made from the profile's secret
      (first 16 hex of sha('stats:'+secret_hash)), so other players who know the id can't read them; no secrets returned */
   async 'stats.get'(req){
@@ -478,9 +504,10 @@ function createCore(store,E,opts={}){
   },
   async 'game.act'(req,me){
    const a0=req.action||{}, type=String(a0.type||'');
-   let deltas=null;
+   let deltas=null, was=0;
    const row=await mutate(req.sid,me,async(next,row)=>{
     const st=row.state; if(!st)fail('The game hasn’t started yet.',409);
+    was=gamesIn(st);
     const other=gameOf(row);
     if(other){await actOther(other,a0,next,row,me);deltas={};return}
     if(!SEATED.has(type)&&!TABLE_WIDE.has(type)&&!HOST_ONLY.has(type))fail('Unknown move.');
@@ -510,17 +537,21 @@ function createCore(store,E,opts={}){
    });
    if(deltas)for(const pid in deltas)await store.addStats(pid,deltas[pid]);
    if(deltas&&row.state&&row.state.screen==='final')await keepNight('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
+   if(row.state&&gamesIn(row.state)!==was)await award('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
    return view(row,me);
   },
   async 'game.undo'(req,me){
+   let was=0;
    const row=await mutate(req.sid,me,(next,row)=>{
     if(!isHost(row,me.id))fail('Only the host can undo.',403);
+    was=gamesIn(row.state);
     if(!row.history.length)fail('Nothing to undo.');
     const R=gameOf(row)?RULES[gameOf(row)]:E;
     if(R.undoesRoll&&R.undoesRoll(row.history[row.history.length-1],row.state))fail('A dice roll can’t be undone, so it can’t be rolled again.');
     next.state=row.history[row.history.length-1];next.history=row.history.slice(0,-1);
     next.status=next.state&&next.state.screen==='final'?'ended':'playing';
    });
+   if(row.state&&gamesIn(row.state)!==was)await award('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
    return view(row,me);
   },
   async 'host.claim'(req,me){
@@ -604,7 +635,7 @@ function createCore(store,E,opts={}){
   async 'tt.result'(req,me){
    const acts=req.actions;
    if(!Array.isArray(acts)||!acts.length||acts.length>TT_MAX)fail('This game record could not be checked.',422,'replay');
-   let apply={}, fin=null;
+   let apply={}, fin=null, now1=null;   /* now1: the night as it stands, for the achievements */
    const t=await ttMutate(req.gid,me,next=>{
     apply={};
     const a0=acts[0];
@@ -635,11 +666,14 @@ function createCore(store,E,opts={}){
       if(pid)addTo(apply[pid]=apply[pid]||{},sum[key]);else next.unclaimed[i]=addTo(next.unclaimed[i]||{},sum[key])}
     }catch(e){if(e instanceof GameError)throw e;fail('This game record could not be checked.',422,'replay')}
     next.summary={players:s.players.map(p=>({name:p.name,credits:p.credits})),start:s.settings.startCredits,games:s.night.games.length,final:s.screen==='final'};
-    fin=s.screen==='final'?{s,pids:pids.map((p,i)=>p||next.claimed[i]||null)}:null;
+    now1={s,pids:pids.map((p,i)=>p||next.claimed[i]||null)};
+    fin=s.screen==='final'?now1:null;
    });
    for(const pid in apply)await store.addStats(pid,withTT(apply[pid]));
    if(fin)await keepNight('tabletop',t.id,fin.s,fin.pids,t.created_at);
-   return {ok:true,counted:Object.keys(apply).length,stat_keys:t.stat_keys.length};
+   /* ach: this page shows each player's achievements on their own half. An older page can't, so they wait for that player's own phone */
+   const unlocked=gamesIn(now1.s)?await award('tabletop',t.id,now1.s,now1.pids,t.created_at,req.ach===true):[];
+   return Object.assign({ok:true,counted:Object.keys(apply).length,stat_keys:t.stat_keys.length},req.ach===true?{unlocked}:{});
   },
   /* ---------- Nights History: a player sees the nights they played in ---------- */
   async 'nights.list'(req,me){
@@ -681,7 +715,8 @@ function createCore(store,E,opts={}){
    await store.deleteClaims(t0.id,c.seat);
    if(Object.keys(add).length)await store.addStats(me.id,withTT(add));
    if(store.nightByRef)try{const n=await store.nightByRef(t0.id);
-    if(n&&n.players[c.seat]){n.players[c.seat].pid=me.id;n.pids=n.players.map(p=>p.pid).filter(Boolean);await store.saveNight(n)}}catch(e){}
+    if(n&&n.players[c.seat]){n.players[c.seat].pid=me.id;n.pids=n.players.map(p=>p.pid).filter(Boolean);await store.saveNight(n);
+     const p=A&&await store.getProfile(me.id);if(achOn(p)){p.achievements=A.recount(p.achievements);await achUpdate(p,null)}}}catch(e){}   /* a claimed night earns achievements too */
    return {ok:true,added:add};
   }
  };
@@ -710,6 +745,7 @@ function createCore(store,E,opts={}){
   });
   for(const pid in deltas)await store.addStats(pid,deltas[pid]);
   await keepNight('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
+  await award('online',row.id,row.state,row.state.players.map(p=>p.pid),row.created_at);
   return row;
  }
 
@@ -756,7 +792,7 @@ function memoryStore(){
  return {
   subs,
   async getProfile(i){return profiles.has(i)?c(profiles.get(i)):null},
-  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null,extra_hashes:[]},d);profiles.set(p.id,p);return c(p)},
+  async insertProfile(d){const p=Object.assign({id:id(),kind:'player',created_at:new Date().toISOString(),games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,move_hash:null,move_expires:null,move_box:null,extra_hashes:[],achievements:null},d);profiles.set(p.id,p);return c(p)},
   async updateProfile(i,d){Object.assign(profiles.get(i),d)},
   async findProfileByMove(h){for(const p of profiles.values())if(p.move_hash===h)return c(p);return null},
   async findProfileByName(n){const l=String(n).toLowerCase();for(const p of profiles.values())if(p.kind!=='table'&&p.name.toLowerCase()===l)return c(p);return null},

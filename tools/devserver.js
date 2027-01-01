@@ -5,6 +5,7 @@
 const http=require('http'),fs=require('fs'),path=require('path');
 const E=require('../src/engine.js');
 const {createCore,memoryStore}=require('../server/core.js');
+const AW=require('../server/awards.js');
 const {createAdmin}=require('../server/admin.js');
 const ROOT=path.join(__dirname,'..'), PORT=+process.argv[2]||8787;
 const store=memoryStore(), core=createCore(store,E), admin=createAdmin(store,E,core);
@@ -25,7 +26,9 @@ http.createServer((req,res)=>{
   return;
  }
  if(req.method==='POST'&&req.url==='/__night'){ /* tests: add a made-up finished night */
-  let body='';req.on('data',c=>body+=c);req.on('end',async()=>{await store.saveNight(JSON.parse(body));res.end('ok')});return;
+  let body='';req.on('data',c=>body+=c);req.on('end',async()=>{const n=JSON.parse(body);await store.saveNight(n);
+   for(const pid of n.pids||[]){const p=await store.getProfile(pid);if(p&&p.achievements)await store.updateProfile(pid,{achievements:AW.recount(p.achievements)})}   /* counted again at the next look */
+   res.end('ok')});return;
  }
  if(req.method==='POST'&&req.url==='/__seen'){ /* tests: mark a player as away */
   let body='';req.on('data',c=>body+=c);req.on('end',()=>{const b=JSON.parse(body);store._setSeen(b.sid,b.pid,Date.now()-b.ago);res.end('ok')});return;

@@ -5,7 +5,10 @@ import "./engine.js";
 import "./shift.js";
 import "./redlion.js";
 import "./spike.js";
+import "./achievements.js";
+import "./secrets.js";
 import "./nights.js";
+import "./awards.js";
 import "./core.js";
 import { store } from "./store.ts";
 

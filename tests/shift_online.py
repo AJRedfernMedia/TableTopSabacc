@@ -21,6 +21,13 @@ def post(path, body):
     r = urllib.request.Request(URL + path, data=json.dumps(body).encode(), method="POST")
     return urllib.request.urlopen(r).read()
 
+async def tap_achievements(pg):
+    """an achievement earned at Game Over waits for a tap: whenever one is in the way, the player taps it"""
+    async def tap():
+        await pg.wait_for_timeout(2200)
+        if await pg.locator(".achv").count(): await pg.locator(".achv").first.click(force=True)
+    await pg.add_locator_handler(pg.locator(".achv"), tap)
+
 async def main():
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(PORT)], stdout=subprocess.PIPE); srv.stdout.readline()
     try:
@@ -29,7 +36,7 @@ async def main():
             b = await p.chromium.launch(); pages = []
             for i in range(N + 1):
                 ctx = await b.new_context(viewport={"width": 395, "height": 755} if i < N else {"width": 1024, "height": 768}, device_scale_factor=2)
-                pg = await ctx.new_page()
+                pg = await ctx.new_page(); await tap_achievements(pg)
                 pg.on("console", lambda m, i=i: ERR.append(f"{i}: {m.text}") if m.type == "error" else None)
                 pg.on("pageerror", lambda e, i=i: ERR.append(f"{i}: {e}"))
                 await pg.goto(URL + "/?api=/api"); pages.append(pg)

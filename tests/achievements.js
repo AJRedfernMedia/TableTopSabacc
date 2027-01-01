@@ -20,7 +20,7 @@ const after=(...ns)=>{const t=A.empty();ns.forEach(n=>A.fold(t,n,0,!n.live));ret
 const is=(id,want,...ns)=>{tested.add(id);const v=A.value(after(...ns),id);ok(`${id}: ${want}`,v===want,v)};
 const S='Sabacc (3’s)',X='1/2, off by 1',many=(n,f)=>Array.from({length:n},(_,i)=>f(i)),K=(...g)=>night('kessel',g);
 
-ok('36 achievements, 87 levels, 8 secrets',A.ALL.length===36&&P.LIST.reduce((n,a)=>n+(a.levels?a.levels.length:0),0)===87&&SECRETS.length===P.SECRETS);
+ok('37 achievements, 87 levels, 9 secrets',A.ALL.length===37&&P.LIST.reduce((n,a)=>n+(a.levels?a.levels.length:0),0)===87&&SECRETS.length===P.SECRETS);
 ok('the page list holds no secrets',!P.LIST.some(a=>SECRETS.some(s=>s.id===a.id||s.name===a.name)));
 is('regular',2,K(kes(true,[[S,true]])),K(kes(false,[[X,false]])));
 is('regular',0,K());is('regular',0,Object.assign(K(kes(true,[[S,true]])),{live:true}));
@@ -33,6 +33,9 @@ is('old-rivals',3,...many(3,()=>K(kes(true,[[S,true]]))));
 is('full-table',1,night('kessel',[kes(true,[[S,true]],{n:6}),kes(true,[[S,true]],{n:5})],{n:6}),night('kessel',[kes(true,[[S,true]],{n:5})],{n:5}));
 is('double-up',3,night('kessel',[kes(true,[[S,true]])],{credits:[3050,0]}),night('kessel',[kes(true,[[S,true]])],{credits:[1999,0]}));
 is('all-rounder',0,K(kes(true,[[S,true]])),night('shift',[one(true,{})]),night('redlion',[one(true,{})]),night('spike',[one(false,{})]));
+is('all-rounder',1,K(kes(true,[[S,true]])),night('shift',[one(true,{})]),night('spike',[one(true,{})]));
+is('full-circle',0,K(kes(true,[[S,true]])),night('shift',[one(true,{})]),night('redlion',[one(false,{})]),night('spike',[one(true,{})]));
+is('full-circle',1,K(kes(true,[[S,true]])),night('shift',[one(true,{})]),night('redlion',[one(true,{})]),night('spike',[one(true,{})]));
 is('all-rounder',1,K(kes(true,[[S,true]])),night('shift',[one(true,{})]),night('redlion',[one(true,{})]),night('spike',[one(true,{})]));
 is('on-a-roll',4,K(kes(true,[[X,false],[S,false],['Cheap Sabacc',true]])),night('spike',[one(true,{hand:'Sabacc'})]),K(kes(true,[['Prime Sabacc',true],['Pure Sabacc',true],[X,false],[S,true]])));
 is('card-collector',3,K(kes(true,[[S,true,{},['refund','embargo']],[S,true,{},['refund','immunity']]])));
@@ -75,7 +78,7 @@ ok('every achievement has a check',A.ALL.every(a=>tested.has(a.id)),A.ALL.filter
  const ach=async(who,c=core)=>(await call('profile.get',{},who,c)).body.profile.achievements;
  const raw=async who=>(await store.getProfile(who.pid)).achievements;
  const aj=await mk('AJ'),bob=await mk('Bob'),cat=await mk('Cat');
- ok('a new profile starts empty',JSON.stringify((await ach(aj)).got)==='{}'&&(await ach(aj)).secrets.length===0&&(await ach(aj)).total===8);
+ ok('a new profile starts empty',JSON.stringify((await ach(aj)).got)==='{}'&&(await ach(aj)).secrets.length===0&&(await ach(aj)).total===9);
  /* online: Red Lion Shift, no betting, Bob always steps aside so AJ wins on the card draw or not; then the same night is undone and replayed */
  const V=async(r)=>{if(r.status!==200)throw new Error(r.body.error);return r.body};
  const room=await V(await call('session.create',{role:'player',settings:{game:'redlion',startCredits:1000,buyIn:100,betting:false}},aj)),sid=room.session.id;

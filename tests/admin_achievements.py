@@ -19,7 +19,7 @@ async def main():
     srv = subprocess.Popen(["node", str(ROOT / "tools" / "devserver.js"), str(PORT)], stdout=subprocess.PIPE); srv.stdout.readline()
     try:
         ids = {n: post("/api", {"op": "profile.save", "name": n, "colour": c}) for n, c in NAMES.items()}
-        none = post("/admin-api", {"op": "achievements"}); check(none["on"] and len(none["players"]) == 5 and not any(p["got"] for p in none["players"]) and len(none["secrets"]) == 8, "nothing earned yet")
+        none = post("/admin-api", {"op": "achievements"}); check(none["on"] and len(none["players"]) == 5 and not any(p["got"] for p in none["players"]) and len(none["secrets"]) == 9, "nothing earned yet")
         groups = [("Ann", "Bob"), ("Ann", "Cat"), ("Bob", "Cat"), ("Ann", "Bob", "Dev"), ("Cat", "Ann")]
         for k in range(28):
             g = groups[k % 5]; n = len(g); pids = [ids[x]["pid"] for x in g]; at = f"2026-{10 + k // 10}-{1 + k % 10 * 2:02d}T22:00:00Z"

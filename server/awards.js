@@ -86,7 +86,7 @@ function fold(t,n,i,final){
 }
 /* where each stack gets its number from. Anything not named here is a count under its own id */
 const FROM={'regular':t=>t.c.nights,'winning-hand':t=>t.c.wins,'winning-streak':t=>t.b.streak,'night-champion':t=>t.c.champ,'old-rivals':t=>t.b.rival,'full-table':t=>t.c.six,'double-up':t=>t.b.multiple,
- 'all-rounder':t=>t.games.length>=4?1:0,'on-a-roll':t=>t.b.roll,'card-collector':t=>t.cards.length,'prime-time':t=>t.c.prime,'last-chip':t=>t.c.lastchip,'cold-stare':t=>t.c.cold,
+ 'all-rounder':t=>['kessel','shift','spike'].every(g=>t.games.includes(g))?1:0,'full-circle':t=>['kessel','shift','redlion','spike'].every(g=>t.games.includes(g))?1:0,'on-a-roll':t=>t.b.roll,'card-collector':t=>t.cards.length,'prime-time':t=>t.c.prime,'last-chip':t=>t.c.lastchip,'cold-stare':t=>t.c.cold,
  'pride-leader':t=>t.c.lion,'lions-share':t=>t.b.share,'know-hands':t=>t.hands.length,'zero-hero':t=>t.c.zero,'jackpot':t=>t.c.pot};
 const value=(t,id)=>(FROM[id]?FROM[id](t):t.c[id])||0;
 const level=(a,v)=>a.levels?a.levels.filter(n=>v>=n).length:v>0?1:0;
@@ -130,10 +130,11 @@ async function update(old,pid,nights,rec,final,shown){
 
 /* ---------- what a phone is sent ---------- */
 const secret=(a,id)=>{const s=SEC[id],e=a.got[id][0];return {id,name:s.name,how:s.how,art:s.art,at:e.a,k:e.k,w:e.w}};
-function pub(a){
+/* lion: whether this player has Red Lion Shift. Without it, a secret that needs it isn't counted in their total */
+function pub(a,lion=true){
  if(!a)return null;const got={},who={};
  P.LIST.forEach(x=>{const l=a.got[x.id];if(!l||!l.length)return;got[x.id]=l.map(e=>e.a);if(!x.levels)who[x.id]={k:l[0].k,w:l[0].w}});
- return {got,who,val:a.val||{},secrets:SECRETS.filter(s=>(a.got[s.id]||[]).length).map(s=>secret(a,s.id)),total:SECRETS.length,news:(a.news||[]).filter(f=>f&&f.id),upTo:a.upTo||null};
+ return {got,who,val:a.val||{},secrets:SECRETS.filter(s=>(a.got[s.id]||[]).length).map(s=>secret(a,s.id)),total:SECRETS.filter(s=>lion||!s.lion||(a.got[s.id]||[]).length).length,news:(a.news||[]).filter(f=>f&&f.id),upTo:a.upTo||null};
 }
 /* everything one night has given so far, for the shared phone at Table Top */
 function fromNight(a,ref){

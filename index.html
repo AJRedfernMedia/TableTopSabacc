@@ -667,6 +667,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .bigdice{display:flex;gap:16px;justify-content:center}
 .tline{display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;color:var(--mute)}.tline .dd,.gic .dd{width:34px;border-radius:8px;font-size:15px;box-shadow:none}.tline.l{justify-content:flex-start;gap:6px;margin-top:3px}
 .say{text-align:center;font:700 19px/1.2 var(--disp)}.flash{color:var(--sand);font-size:24px}.sh .muted b{color:var(--ink)}
+.addbox{border:1px solid var(--teal);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}.addbox span{color:var(--mute);font-size:13.5px}
 .setrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;background:#0005;border:1px solid var(--edge);text-align:left}.setrow>span{flex:1;display:flex;flex-direction:column;gap:3px}.setrow b{font:700 16px/1.2 var(--disp);color:var(--ink)}.setrow small{font-size:13px;line-height:1.4;color:var(--mute)}.setrow i{font:700 24px/1 var(--disp);color:var(--pc);transform:rotate(90deg);transition:transform .15s}.setrow.open i{transform:rotate(-90deg)}.setin{display:flex;flex-direction:column;gap:8px}.setin h3{margin:2px 0 0;font-size:18px}.lobby .setrow{padding:6px 14px}.lobby .setrow small{line-height:1.3}.rl{margin:0;text-align:center}
 .nb{padding:9px 12px;border-radius:12px;background:#0005;border:1px solid var(--edge);font-size:14px;color:var(--mute);text-align:center}.nb b{color:var(--ink)}
 .keep{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;width:100%}.keep button{min-height:46px;border-radius:10px;border:1px solid var(--edge);background:#06262b;font:800 20px var(--disp)}.keep .on{background:var(--pc);color:#151208;border-color:transparent}
@@ -863,7 +864,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.36
+   Sabacc Datapad v0.4.37
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -883,7 +884,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    cards) and src/achieveui.js (their screens and the
                    unlock animation). The server decides what is earned.
    ============================================================ */
-const VERSION='0.4.36', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.37', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -1807,7 +1808,7 @@ const LIST=[
 ['old-rivals','Old Rivals','all','Finish nights with the same player.',[5,10,20,35,50],n=>`${n} nights together`],
 ['full-table','Full Table','all','Win games with six players.',[1,3,5,10,20],n=>n===1?'Win 1 game':`Win ${n} games`],
 ['double-up','Double Up','all','Finish a night with a multiple of your Starting Credits.',[2,3,4],n=>`${n} times your start`],
-['all-rounder','All-Rounder','all','Win a game of all four types of Sabacc.'],
+['all-rounder','All-Rounder','all','Win a game of Kessel Sabacc, Coruscant Shift and Corellian Spike.'],
 ['on-a-roll','On a Roll','kessel','Reveal Sabaccs in a row, carrying on from one game to the next.',[2,4,6,8,10],n=>`${n} Sabaccs in a row`],
 ['card-collector','Card Collector','kessel','Play different Shift Cards.',[4,8,12,16],n=>n===16?'Play all 16':`Play ${n} cards`],
 ['prime-time','Prime Time','kessel','Win rounds with Prime Sabacc.',[1,3,5,10,25],n=>n===1?'Win 1 round':`Win ${n} rounds`],
@@ -1832,7 +1833,7 @@ const LIST=[
 /* the stacks whose number is a best so far, rather than a running count */
 const BEST=['winning-streak','double-up','on-a-roll','lions-share','old-rivals'];
 const TIERS=['Bronze','Silver','Gold','Platinum','Diamond'];
-const api={LIST,BEST,TIERS,SECRETS:8,BY:Object.fromEntries(LIST.map(a=>[a.id,a]))};
+const api={LIST,BEST,TIERS,SECRETS:9,BY:Object.fromEntries(LIST.map(a=>[a.id,a]))};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccAchievements=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1945,7 +1946,7 @@ const VALUES=[[1,'One'],[2,'Two'],[3,'Three'],[4,'Four'],[5,'Five'],[6,'Six']];
 const pair=(a,b)=>`<span class="gpair">${icon('v-'+a,'s')}${icon('v-'+b,'b')}</span>`;
 function guideV(tab,n){
  const gm=view==='guide'?ui[0].gg||'kessel':view==='game'?(st.variant||'kessel'):draft.variant;
- const pick=view==='guide'?gameTiles(GAMES.map(g=>g.id),gm,'gg'):'';
+ const pick=view==='guide'?gameTiles(GAMES.map(g=>g.id).filter(canSee),gm,'gg'):'';
  if(gm!=='kessel'){const tabs=gm==='spike'&&!(view==='game'&&isBasic())?[SHIFT_TABS[0],['hands','Winning Hands'],SHIFT_TABS[1]]:SHIFT_TABS,t=tabs.some(x=>x[0]===tab)?tab:'play';
   return pick+`<div class="tabs gtabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>`+({redlion:lionGuide,spike:spikeGuide}[gm]||shiftGuide)(t)}
  tab=GUIDE_TABS.some(t=>t[0]===tab)?tab:'play';
@@ -2921,7 +2922,7 @@ const G={
 'double-up':n=>`${stack(-19,34,22,3)}${stack(22,34,22,6)}<text x="-18" y="-10" text-anchor="middle" font-family="Oxanium" font-weight="800" font-size="31" ${M}>${n}×</text>`,
 'old-rivals':`${bust(-27,19,1)}${bust(27,19,1)}<path ${M} stroke="var(--D)" stroke-width="3" d="M7-50-13-19H-1L-7 6 14-27H2Z"/>`,
 'full-table':`<path ${M} d="M-15-26H15L30 0 15 26H-15L-30 0Z"/><path ${S(3,'D')} d="M-11-19H11L22 0 11 19H-11L-22 0Z"/>${ring(6,a=>{const p=pol(41,a+0);return `<circle cx="${p[0]}" cy="${p[1]}" r="8" ${M}/>`})}`,
-'all-rounder':`<g ${M}><path d="M-4-4H-43A39 39 0 0 1-4-43Z"/><path d="M4-4V-43A39 39 0 0 1 43-4Z"/><path d="M-4 4V43A39 39 0 0 1-43 4Z"/><path d="M4 4H43A39 39 0 0 1 4 43Z"/></g><circle cx="-18" cy="-18" r="8.5" ${D}/><path ${D} d="M18-28 28-10H8Z"/><rect x="-26" y="10" width="16" height="16" ${D}/>${`<path ${D} d="M18 7 27 18 18 29 9 18Z"/>`}`,
+'all-rounder':`<g ${M}><path d="M0.0 -5.0L-34.6 -25.0A40 40 0 0 1 34.6 -25.0Z"/><path d="M4.3 2.5L38.9 -17.5A40 40 0 0 1 4.3 42.5Z"/><path d="M-4.3 2.5L-4.3 42.5A40 40 0 0 1 -38.9 -17.5Z"/></g><circle cy="-26" r="9" ${D}/><path ${D} d="M21 4 31 22H11Z"/><rect x="-29" y="6" width="16" height="16" ${D}/>`,
 'winning-streak':n=>`<path ${M} d="M4-50C8-30 36-18 36 12 36 34 20 47 0 47S-36 34-36 12C-36-4-26-13-21-26-14-20-11-14-10-7-1-18 5-32 4-50Z"/>${T(n,n>9?32:34,n>9?38:48,'D')}`,
 'cheap-shot':`${mini(-18,3,80,-10,inCard('dice-6',190))}${mini(18,3,80,10,inCard('dice-6',190),'H')}`,
 'double-agent':`${val('imposter',0,0,108)}`,
@@ -3009,7 +3010,7 @@ const QS=new URLSearchParams(location.search), DEV=QS.get('api'), SLOT=QS.get('s
 const API=DEV||SUPA.url+'/functions/v1/game';
 const SITE='https://ajredfernmedia.github.io/TableTopSabacc/';
 const ONLINE_OK=!!DEV||/(^|\.)github\.io$/.test(location.hostname);
-const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, DEF_KEY='sabacc-new-games'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
+const PKEY='kessel-sabacc-profile'+SLOT, SKEY='kessel-sabacc-session'+SLOT, RAISE_KEY='sabacc-shift-raise'+SLOT, DEF_KEY='sabacc-new-games'+SLOT, LION_KEY='sabacc-red-lion'+SLOT, TKEY='kessel-sabacc-table'+SLOT;
 const CODE_SYM={S:'sylop',I:'imp'}, KEYPAD=['S','1','2','3','4','5','6','I'];
 const loadJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const saveJSON=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -3040,7 +3041,7 @@ function busy(on){net.busy=on;document.getElementById('app').classList.toggle('b
 function useView(v){
  if(net.view&&net.view.session.id===v.session.id&&v.session.version<net.view.session.version)return;   /* an older answer arrived late */
  const prev=mode==='online'?st:null,was=net.view;
- net.view=v; net.sid=v.session.id; mode='online';
+ net.view=v; net.sid=v.session.id; mode='online'; if(v.added){net.added=net.sid;loadSite()}   /* joining this game let the player into Red Lion Shift */
  net.saved={sid:v.session.id,code:v.session.code,as:v.me.role==='table'&&net.table&&v.me.pid===net.table.pid?'table':'player'}; saveJSON(SKEY,net.saved);
  if(v.session.status==='ended'&&(!v.state||v.state.screen!=='final')){leaveOnline(true);view='title';flash('That game was closed.');return}
  if(v.state){st=v.state;net.pend.forEach(a=>{try{st=rulesOf(st)(st,a)}catch(e){}});if(net.as!=null&&!(v.me.host&&v.absent.includes(net.as)&&proxyNeeded(net.as)))net.as=null;if(view!=='game')view='game';afterChange(prev,st)}
@@ -3113,6 +3114,10 @@ function siteBanner(){const s=net.site;if(!s)return '';
 const onlineOff=()=>!!(net.site&&net.site.online&&net.site.online.on===false);
 /* site settings and the announcement. The profile goes with the request, because some announcements are only for some players. */
 let siteNo=0;
+/* Red Lion Shift can be kept to chosen players (v0.4.37). The server says whether this phone's player has it; the last answer
+   is kept for when there's no signal. A server from before this, or a page with no server, shows every game. */
+const lionOn=()=>{if(!ONLINE_OK)return true;if(net.site)return !net.site.access||!!net.site.access.redlion;try{return localStorage.getItem(LION_KEY)==='1'}catch(e){return false}};
+const canSee=id=>id!=='redlion'||lionOn();
 /* what new games start with comes from the admin portal, and is kept on the phone for Table Top without a signal.
    A game whose settings have been changed on this phone keeps those, until the admin portal's own values for it change.
    Even then they stay put while a game is being set up, and the new values are used the next time. */
@@ -3130,6 +3135,8 @@ function loadSite(){
  if(!ONLINE_OK)return Promise.resolve();const n=++siteNo;siteAt=Date.now();
  return api('site.get',{},'player').then(x=>{if(n!==siteNo)return;const same=JSON.stringify(x)===JSON.stringify(net.site);net.site=x;
   if(x.play)try{localStorage.setItem(RAISE_KEY,x.play.shiftRaise?'1':'');localStorage.setItem(RAISE_KEY+'-lion',x.play.lionRaise?'1':'');localStorage.setItem(RAISE_KEY+'-spike',x.play.spikeRaise?'1':'')}catch(e){}
+  try{localStorage.setItem(LION_KEY,lionOn()?'1':'')}catch(e){}
+  if(!canSee(draft.variant)&&SETUP.includes(view)){draft.variant='kessel';view='choose'}   /* taken away while setting a game up */
   ttSync();const d={kessel:x.defaults,...x.gameDefaults};try{localStorage.setItem(DEF_KEY,JSON.stringify(d))}catch(e){}useDefaults(d);if(!same)siteRender()}).catch(()=>{if(n===siteNo)siteAt=0});   /* try again as soon as anything asks */
 }
 /* don't redraw under someone who is typing a name: wait until they have finished */
@@ -3146,7 +3153,7 @@ function siteOnView(){if(view===siteView)return;const first=siteView===null;site
 addEventListener('pageshow',e=>{if(e.persisted)freshSite()});addEventListener('online',freshSite);
 setInterval(()=>{if(SETUP.includes(view))freshSite()},60000);
 /* signed out: the last player's announcement goes at once, then whatever a guest may see is loaded */
-function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null});loadSite()}
+function dropSite(){if(net.site)net.site=Object.assign({},net.site,{announcement:null},net.site.access?{access:{redlion:false}}:{});try{localStorage.removeItem(LION_KEY)}catch(e){}loadSite()}
 function startOnline(){
  if(!ONLINE_OK)return;
  loadSite();
@@ -3462,6 +3469,7 @@ function lobbyV(){
  <div class="lplayers">${order.map(row).join('')||'<p class="muted">No players yet.</p>'}</div>
  ${tb.length?`<p class="muted">${tb.length===1?'1 Table Screen':tb.length+' Table Screens'} connected${tb.some(m=>m.host)?', hosting the game':''}${tb.some(m=>m.pid===me.pid)?' (this device)':''}.</p>`:''}
  ${host?(roomGame()==='kessel'?setRow(s,settingsV(s,'lstep')):setsFor(roomGame(),s,'lb')):setRow(s,'',s.game==='spike'?spikeLead(s):betLead(s),true)}
+ ${net.added===S.id?'<div class="addbox"><b>Red Lion Shift Added</b><span>It’s now in Choose Your Game, so you can host it too.</span></div>':''}
  ${me.role==='player'?'<button class="btn ghost" data-a="lrole" data-r="table">Switch This Phone to the Table Screen</button>':ps.length<6?'<button class="btn ghost" data-a="lrole" data-r="player">Join as a Player Instead</button>':''}
  <div class="row"><button class="btn ghost" data-a="leave">Leave</button>${host?`<button class="btn primary" data-a="start" ${ps.length>=2?'':'disabled'}>Start Game</button>`:'<p class="muted wait">Waiting for the host to start…</p>'}</div>
  </div>`;
@@ -3957,7 +3965,7 @@ function onlineHandle(a,el,seat,u){
   .catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false;
  case 'hrole':net.hostRole=el.dataset.r;break;
  case 'host-go':{if(net.busy)return false;draft.open=false;const as=net.hostRole==='table'?'table':'player';if(as==='player'&&needProfile('host'))break;
-  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,deck:true,settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
+  busy(true);(async()=>{if(as==='table')await ensureTable();return api('session.create',{role:as,deck:true,...(as==='table'&&net.profile?{owner:{pid:net.profile.pid,key:net.profile.key}}:{}),settings:draft.variant==='kessel'?clone(draft.settings):Object.assign({game:draft.variant},draft.on[draft.variant])},as)})().then(useView).catch(e=>flash(e.message)).finally(()=>{busy(false);render()});return false}
  case 'scan':openScanner();return false;
  case 'key':if(net.code.length<6)net.code+=el.dataset.k;break;
  case 'key-del':net.code=net.code.slice(0,-1);break;
@@ -4063,7 +4071,7 @@ const nextLine=x=>x?`<p class="then">Next: <b>${x}</b></p>`:'',waitLine=x=>`<p c
 
 /* ---------- Choose Your Game, and the Coruscant Shift settings ---------- */
 function chooseV(){
- const list=GAMES.filter(g=>!draft.host||gameOK(g.id)),cats=[...new Set(list.map(g=>g.cat))];
+ const list=GAMES.filter(g=>canSee(g.id)&&(!draft.host||gameOK(g.id))),cats=[...new Set(list.map(g=>g.cat))];
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">Choose Your Game</span></header>
  ${cats.map(c=>`<section class="gcat"><h3>${c}</h3>${list.filter(g=>g.cat===c).map(g=>`<button class="vc ${draft.variant===g.id?'on':''}" data-a="game" data-g="${g.id}" aria-pressed="${draft.variant===g.id}"><span class="art">${g.art()}</span><span class="vt"><b>${g.name}</b><span>${g.text}</span><span class="tags">${g.tags.map(t=>`<i>${t}</i>`).join('')}</span></span></button>`).join('')}</section>`).join('')}
  <div class="row foot"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="game-ok">Continue</button></div></div>`;
@@ -4767,17 +4775,19 @@ function shiftNetHandle(a,el){
    older server), and then nothing about achievements is shown. The server decides what is earned; this only shows it.
    A secret's name, rule and artwork are only ever in net.ach.secrets, once it has been earned. */
 const ACH=SabaccAchievements,ACH_HEAD={all:'Every Game',kessel:'Kessel Sabacc',shift:'Coruscant Shift',redlion:'Red Lion Shift',spike:'Corellian Spike',secret:'Secret Achievements'};
+/* without access to Red Lion Shift its achievements are left out, unless this player has earned some */
+const achLion=()=>lionOn()||ACH.LIST.some(a=>a.group==='redlion'&&((net.ach&&net.ach.got[a.id])||[]).length), achSeen=()=>achLion()?ACH.LIST:ACH.LIST.filter(a=>a.group!=='redlion');
 const ACH_COL=['#e7a574','#cfd9de','#efbb45','#7fb2ff','#a8f0ff'];
 document.body.insertAdjacentHTML('beforeend',ACH_DEFS);
 const achHas=id=>((net.ach.got||{})[id]||[]).length, achSec=id=>(net.ach.secrets||[]).find(s=>s.id===id);
 const achDay=(t,long)=>new Date(t).toLocaleDateString('en-GB',long?{day:'numeric',month:'short',year:'numeric'}:Object.assign({day:'numeric',month:'short'},new Date(t).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'}));
 const achList=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'';
 const achCard=(a,w)=>a.group==='secret'?medal(a,'on',w):a.levels?medal(a,achHas(a.id)?'on':'lock',w,achHas(a.id)):medal(a,achHas(a.id)?'on':'lock',w);
-const achCount=()=>{const n=ACH.LIST.filter(a=>achHas(a.id)).length,s=(net.ach.secrets||[]).length;return {n,s,of:ACH.LIST.length,line:`${n} of ${ACH.LIST.length} earned${s?`, plus ${plural(s,'secret')}`:''}`}};
+const achCount=()=>{const n=achSeen().filter(a=>achHas(a.id)).length,s=(net.ach.secrets||[]).length;return {n,s,of:achSeen().length,line:`${n} of ${achSeen().length} earned${s?`, plus ${plural(s,'secret')}`:''}`}};
 const achTile=(a,sub,on=true)=>`<button class="ach ${on?'':'off'} ${a.group==='secret'?'sec':''}" data-a="ac-one" data-id="${a.id}">${achCard(a,62)}<b>${esc(a.name)}</b><small>${sub||''}</small></button>`;
 /* the newest four, each once, at the level it has reached */
 function achLatest(){
- const l=ACH.LIST.filter(a=>achHas(a.id)).map(a=>{const d=net.ach.got[a.id];return {a,t:Date.parse(d[d.length-1]),r:a.levels?d.length:3.5}}).concat((net.ach.secrets||[]).map(s=>({a:Object.assign({group:'secret'},s),t:Date.parse(s.at),r:4.5})));
+ const l=achSeen().filter(a=>achHas(a.id)).map(a=>{const d=net.ach.got[a.id];return {a,t:Date.parse(d[d.length-1]),r:a.levels?d.length:3.5}}).concat((net.ach.secrets||[]).map(s=>({a:Object.assign({group:'secret'},s),t:Date.parse(s.at),r:4.5})));
  return l.sort((x,y)=>y.t-x.t||y.r-x.r).slice(0,4);
 }
 function achPanel(item){
@@ -4789,14 +4799,14 @@ function achPanel(item){
 /* All Achievements: one section open at a time, so the page stays short */
 function achieveV(){
  if(!net.ach)return profileV();
- const c=achCount(),st2=ACH.LIST.filter(a=>a.levels),lev=st2.reduce((n,a)=>n+achHas(a.id),0),all=st2.reduce((n,a)=>n+a.levels.length,0),op=net.achOpen===undefined?'all':net.achOpen;
+ const c=achCount(),st2=achSeen().filter(a=>a.levels),lev=st2.reduce((n,a)=>n+achHas(a.id),0),all=st2.reduce((n,a)=>n+a.levels.length,0),op=net.achOpen===undefined?'all':net.achOpen;
  const sub=a=>{const v=net.ach.val[a.id]||0,h=achHas(a.id),next=a.levels&&a.levels[h];return !next||!v||v>=next?'':a.id==='double-up'?`Next: ${next}×`:`${v} of ${next}`};
- const grp=g=>{const sec=g==='secret',l=sec?net.ach.secrets:ACH.LIST.filter(a=>a.group===g),o=op===g,got=sec?l.length:l.filter(a=>achHas(a.id)).length,of=sec?net.ach.total:l.length;
+ const grp=g=>{const sec=g==='secret',l=sec?net.ach.secrets:achSeen().filter(a=>a.group===g),o=op===g,got=sec?l.length:l.filter(a=>achHas(a.id)).length,of=sec?net.ach.total:l.length;
   const tiles=()=>sec?l.map(s=>achTile(Object.assign({group:'secret'},s))).join('')+Array.from({length:of-l.length},()=>`<button class="ach sec off" data-a="ac-one" data-id="?">${medal({group:'secret'},'hidden',62)}<b>Secret</b><small></small></button>`).join(''):l.map(a=>achTile(a,sub(a),achHas(a.id)>0)).join('');
   return `<div class="sub fold"><button class="fh" data-a="ac-fold" data-g="${g}" aria-expanded="${o}"><h3>${ACH_HEAD[g]}</h3><small>${got} of ${of}</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${o?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg></button>${o?`<div class="agrid">${tiles()}</div>`:''}</div>`};
  return `<div class="pane scroll page achpage"><header class="who"><span class="nm">Achievements</span></header>
   <div class="stats"><div><b>${c.n}/${c.of}</b><span>Earned</span></div><div><b>${lev}/${all}</b><span>Levels Reached</span></div><div><b>${c.s}/${net.ach.total}</b><span>Secrets Found</span></div></div>
-  ${Object.keys(ACH_HEAD).map(grp).join('')}<div class="row"><button class="btn ghost" data-a="ac-back">Back</button></div></div>${achSheet()}`;
+  ${Object.keys(ACH_HEAD).filter(g=>g!=='redlion'||achLion()).map(grp).join('')}<div class="row"><button class="btn ghost" data-a="ac-back">Back</button></div></div>${achSheet()}`;
 }
 function achSheet(){
  const id=net.achSheet;if(!id||!net.ach)return '';
@@ -5102,7 +5112,7 @@ function handle(el,seat){
  case 'next':dispatch({type:'NEXT'});return;
  case 'newgame':dispatch({type:'NEW_GAME'});return;
  case 'endnight':ask(seat,'End the Night?','The player with the most Galactic Credits wins. A game in progress is cancelled and its buy-ins are returned.','End Night',()=>{view='game';dispatch({type:'END_NIGHT'})});break;
- case 'newnight':draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);touch(draft.variant);ttNewNight();view='names';break;
+ case 'newnight':if(!canSee(st.variant)){draft.variant='kessel';draft.host=false;ttFresh();view='choose';break}draft.names=st.players.map(p=>p.name);draft.variant=st.variant||'kessel';draft[st.variant||'settings']=clone(st.settings);touch(draft.variant);ttNewNight();view='names';break;
  case 'reset':ask(seat,'Clear the Saved Night?','All players, credits and game history on this phone are deleted.','Clear',()=>{st=null;past=[];tt.night={gid:null,as:null,from:null,log:[],dirty:false};save();view='title'});break;
  case 'menu':u.menu=!u.menu;break;
  case 'sound':Sfx.toggle();break;

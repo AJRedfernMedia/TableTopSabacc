@@ -47,7 +47,7 @@ const nextLine=x=>x?`<p class="then">Next: <b>${x}</b></p>`:'',waitLine=x=>`<p c
 
 /* ---------- Choose Your Game, and the Coruscant Shift settings ---------- */
 function chooseV(){
- const list=GAMES.filter(g=>!draft.host||gameOK(g.id)),cats=[...new Set(list.map(g=>g.cat))];
+ const list=GAMES.filter(g=>canSee(g.id)&&(!draft.host||gameOK(g.id))),cats=[...new Set(list.map(g=>g.cat))];
  return `<div class="pane page scroll choose"><header class="who"><span class="nm">Choose Your Game</span></header>
  ${cats.map(c=>`<section class="gcat"><h3>${c}</h3>${list.filter(g=>g.cat===c).map(g=>`<button class="vc ${draft.variant===g.id?'on':''}" data-a="game" data-g="${g.id}" aria-pressed="${draft.variant===g.id}"><span class="art">${g.art()}</span><span class="vt"><b>${g.name}</b><span>${g.text}</span><span class="tags">${g.tags.map(t=>`<i>${t}</i>`).join('')}</span></span></button>`).join('')}</section>`).join('')}
  <div class="row foot"><button class="btn ghost" data-a="title">Back</button><button class="btn primary" data-a="game-ok">Continue</button></div></div>`;

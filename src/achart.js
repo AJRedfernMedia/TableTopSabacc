@@ -31,7 +31,7 @@ const G={
 'double-up':n=>`${stack(-19,34,22,3)}${stack(22,34,22,6)}<text x="-18" y="-10" text-anchor="middle" font-family="Oxanium" font-weight="800" font-size="31" ${M}>${n}×</text>`,
 'old-rivals':`${bust(-27,19,1)}${bust(27,19,1)}<path ${M} stroke="var(--D)" stroke-width="3" d="M7-50-13-19H-1L-7 6 14-27H2Z"/>`,
 'full-table':`<path ${M} d="M-15-26H15L30 0 15 26H-15L-30 0Z"/><path ${S(3,'D')} d="M-11-19H11L22 0 11 19H-11L-22 0Z"/>${ring(6,a=>{const p=pol(41,a+0);return `<circle cx="${p[0]}" cy="${p[1]}" r="8" ${M}/>`})}`,
-'all-rounder':`<g ${M}><path d="M-4-4H-43A39 39 0 0 1-4-43Z"/><path d="M4-4V-43A39 39 0 0 1 43-4Z"/><path d="M-4 4V43A39 39 0 0 1-43 4Z"/><path d="M4 4H43A39 39 0 0 1 4 43Z"/></g><circle cx="-18" cy="-18" r="8.5" ${D}/><path ${D} d="M18-28 28-10H8Z"/><rect x="-26" y="10" width="16" height="16" ${D}/>${`<path ${D} d="M18 7 27 18 18 29 9 18Z"/>`}`,
+'all-rounder':`<g ${M}><path d="M0.0 -5.0L-34.6 -25.0A40 40 0 0 1 34.6 -25.0Z"/><path d="M4.3 2.5L38.9 -17.5A40 40 0 0 1 4.3 42.5Z"/><path d="M-4.3 2.5L-4.3 42.5A40 40 0 0 1 -38.9 -17.5Z"/></g><circle cy="-26" r="9" ${D}/><path ${D} d="M21 4 31 22H11Z"/><rect x="-29" y="6" width="16" height="16" ${D}/>`,
 'winning-streak':n=>`<path ${M} d="M4-50C8-30 36-18 36 12 36 34 20 47 0 47S-36 34-36 12C-36-4-26-13-21-26-14-20-11-14-10-7-1-18 5-32 4-50Z"/>${T(n,n>9?32:34,n>9?38:48,'D')}`,
 'cheap-shot':`${mini(-18,3,80,-10,inCard('dice-6',190))}${mini(18,3,80,10,inCard('dice-6',190),'H')}`,
 'double-agent':`${val('imposter',0,0,108)}`,

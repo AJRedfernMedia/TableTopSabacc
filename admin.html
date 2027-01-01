@@ -114,7 +114,7 @@ th{font-size:12.5px;color:var(--mute);font-weight:600}
 /* settings cards: closed rows that say what is in them, and a Save button that stays at the bottom of the screen */
 .sfold{margin:0}.sfold>summary{min-height:44px}.sft{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.sfh{display:flex;align-items:center;gap:8px}.sfs{font-size:13.5px;line-height:1.4;color:var(--mute)}.sfb{margin-top:12px}.pill.new{background:var(--sand);color:#151208;border-color:transparent}.pill.new[hidden]{display:none}
 .savebar{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#04141a00,#04141a 30%)}
-.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{flex:none;position:relative;top:-1.5px}@media(max-width:360px){.set4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input,.annd .tog input{margin:0}.tog+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
+.gname{color:var(--sand)}.gsub{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsub h3{font-size:15px}.gsub .pill{flex:none;position:relative;top:-1.5px}@media(max-width:360px){.set4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.gsub+*{margin-top:-4px}.tog:has(small){align-items:flex-start}.tog:has(small) input,.annd .tog input{margin:0}.lhow{margin-left:auto;text-align:right}.tog+.gsub,.annpick+.gsub,.set4+.gsub{border-top:1px solid #ffffff14;padding-top:12px}
 .stack{display:flex;flex-direction:column;gap:12px}
 /* achievements (v0.4.34): src/achadmin.js */
 .achs h4:not(:first-child){margin:14px 0 6px}.arow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}.at,.at button{display:flex;flex-direction:column;align-items:center;gap:2px}.at button{all:unset;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.at b{font:700 12.5px/1.15 var(--disp);margin-top:4px}.at small,.av small{color:var(--mute);font-size:12px}.asec{color:#b39bff!important}
@@ -284,7 +284,7 @@ async function load(tab){
     if(x.night)x.night=(await call('night',{id:x.night.id})).night}}
   if(S.tab==='games'){if(S.which==='nights'){S.data.nights=(await call('nights')).nights;if(S.gnight)S.gnight=(await call('night',{id:S.gnight.id})).night}else S.data.games=(await call('games',{which:S.which})).games}
   if(S.tab==='ach')S.data.ach=await call('achievements');
-  if(S.tab==='gameset')S.data.settings=await call('settings');
+  if(S.tab==='gameset'){S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
   if(S.tab==='settings'){S.data.settings=await call('settings');S.data.annPlayers=(await call('players',{q:''})).players}
   if(S.tab==='log')S.data.log=(await call('log')).entries;
   if(S.tab==='data'){S.data.all=(await call('players',{q:''})).players;
@@ -339,7 +339,7 @@ const LIST=[
 ['old-rivals','Old Rivals','all','Finish nights with the same player.',[5,10,20,35,50],n=>`${n} nights together`],
 ['full-table','Full Table','all','Win games with six players.',[1,3,5,10,20],n=>n===1?'Win 1 game':`Win ${n} games`],
 ['double-up','Double Up','all','Finish a night with a multiple of your Starting Credits.',[2,3,4],n=>`${n} times your start`],
-['all-rounder','All-Rounder','all','Win a game of all four types of Sabacc.'],
+['all-rounder','All-Rounder','all','Win a game of Kessel Sabacc, Coruscant Shift and Corellian Spike.'],
 ['on-a-roll','On a Roll','kessel','Reveal Sabaccs in a row, carrying on from one game to the next.',[2,4,6,8,10],n=>`${n} Sabaccs in a row`],
 ['card-collector','Card Collector','kessel','Play different Shift Cards.',[4,8,12,16],n=>n===16?'Play all 16':`Play ${n} cards`],
 ['prime-time','Prime Time','kessel','Win rounds with Prime Sabacc.',[1,3,5,10,25],n=>n===1?'Win 1 round':`Win ${n} rounds`],
@@ -364,7 +364,7 @@ const LIST=[
 /* the stacks whose number is a best so far, rather than a running count */
 const BEST=['winning-streak','double-up','on-a-roll','lions-share','old-rivals'];
 const TIERS=['Bronze','Silver','Gold','Platinum','Diamond'];
-const api={LIST,BEST,TIERS,SECRETS:8,BY:Object.fromEntries(LIST.map(a=>[a.id,a]))};
+const api={LIST,BEST,TIERS,SECRETS:9,BY:Object.fromEntries(LIST.map(a=>[a.id,a]))};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.SabaccAchievements=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -402,7 +402,7 @@ const G={
 'double-up':n=>`${stack(-19,34,22,3)}${stack(22,34,22,6)}<text x="-18" y="-10" text-anchor="middle" font-family="Oxanium" font-weight="800" font-size="31" ${M}>${n}×</text>`,
 'old-rivals':`${bust(-27,19,1)}${bust(27,19,1)}<path ${M} stroke="var(--D)" stroke-width="3" d="M7-50-13-19H-1L-7 6 14-27H2Z"/>`,
 'full-table':`<path ${M} d="M-15-26H15L30 0 15 26H-15L-30 0Z"/><path ${S(3,'D')} d="M-11-19H11L22 0 11 19H-11L-22 0Z"/>${ring(6,a=>{const p=pol(41,a+0);return `<circle cx="${p[0]}" cy="${p[1]}" r="8" ${M}/>`})}`,
-'all-rounder':`<g ${M}><path d="M-4-4H-43A39 39 0 0 1-4-43Z"/><path d="M4-4V-43A39 39 0 0 1 43-4Z"/><path d="M-4 4V43A39 39 0 0 1-43 4Z"/><path d="M4 4H43A39 39 0 0 1 4 43Z"/></g><circle cx="-18" cy="-18" r="8.5" ${D}/><path ${D} d="M18-28 28-10H8Z"/><rect x="-26" y="10" width="16" height="16" ${D}/>${`<path ${D} d="M18 7 27 18 18 29 9 18Z"/>`}`,
+'all-rounder':`<g ${M}><path d="M0.0 -5.0L-34.6 -25.0A40 40 0 0 1 34.6 -25.0Z"/><path d="M4.3 2.5L38.9 -17.5A40 40 0 0 1 4.3 42.5Z"/><path d="M-4.3 2.5L-4.3 42.5A40 40 0 0 1 -38.9 -17.5Z"/></g><circle cy="-26" r="9" ${D}/><path ${D} d="M21 4 31 22H11Z"/><rect x="-29" y="6" width="16" height="16" ${D}/>`,
 'winning-streak':n=>`<path ${M} d="M4-50C8-30 36-18 36 12 36 34 20 47 0 47S-36 34-36 12C-36-4-26-13-21-26-14-20-11-14-10-7-1-18 5-32 4-50Z"/>${T(n,n>9?32:34,n>9?38:48,'D')}`,
 'cheap-shot':`${mini(-18,3,80,-10,inCard('dice-6',190))}${mini(18,3,80,10,inCard('dice-6',190),'H')}`,
 'double-agent':`${val('imposter',0,0,108)}`,
@@ -602,6 +602,7 @@ const detail=sel&&sel.night?nightCard(sel.night):d&&sel.ach&&d.achievements?achP
   <p class="small muted" style="margin:0;grid-column:1/-1"><b>Invite Code:</b> the player uses it once on their own phone to take over this profile. It lasts 7 days. Getting a new one, or cancelling, stops the old code and link working.</p>`
   :`<button class="btn primary wide" data-a="p-devcode">Issue a Device Code</button><button class="btn wide" data-a="p-code">Issue a Move Code</button>
   <p class="small muted" style="margin:0;grid-column:1/-1"><b>Device Code:</b> adds another device, and their other devices stay signed in. <b>Move Code:</b> for a lost or replaced phone. It signs out every other device.</p>`}<button class="btn" data-a="p-rename">Rename</button><button class="btn" data-a="p-merge">Merge Into…</button><button class="btn" data-a="p-reset">Reset Stats</button><button class="btn danger" data-a="p-delete">Delete Player</button></div>
+  ${lionPlayer(d)}
   ${achPlayer(d)}
   ${deepStats(d)}
   <h3>Online Game Rooms</h3><p class="muted small" style="margin:0">Rooms still open, or closed before the night was ended. Finished nights are in the Nights History above.</p>
@@ -665,7 +666,7 @@ const SUMS={
  online:v=>v('onlineOn')?'On':'Off: New online games are stopped',
  kessel:v=>[`${fmt(v('startCredits'))} credits`,`${fmt(v('buyIn'))} buy-in`,plural(+v('chips'),'chip'),plural(+v('tokens'),'Shift Card')],
  shift:v=>[...both(v,'shift'),v('shift.betting')==='true'?`Betting On, ${v('shiftRaise')==='1'?'One Raise':'Match or Fold'} · ${plural(+v('shift.chips'),'chip')}`:'Betting Off',`Deals Each: ${v('shift.deals')} online, ${v('shift.dealsTable')} on Table Top`],
- redlion:v=>[...both(v,'redlion'),v('redlion.betting')==='true'?`Betting On, ${v('lionRaise')==='1'?'One Raise':'Match or Fold'}`:'Betting Off'],
+ redlion:v=>[...(v('lionTo')?[v('lionTo')==='all'?'Everyone':`Selected Players: ${app.querySelectorAll('[name=lionPid]:checked').length}`]:[]),...both(v,'redlion'),v('redlion.betting')==='true'?`Betting On, ${v('lionRaise')==='1'?'One Raise':'Match or Fold'}`:'Betting Off'],
  spike:v=>[...both(v,'spike'),v('spike.rules')==='basic'?'Basic Rules':`Full Rules, ${v('spike.betting')==='true'?`Betting On, ${v('spikeRaise')==='1'?'One Raise':'Match or Junk'}`:'Betting Off'}`]};
 const both=(v,k)=>v(k+'.startCredits')==null?[]:[`${fmt(v(k+'.startCredits'))} credits`,`${fmt(v(k+'.buyIn'))} buy-in`];
 const changed=x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.tagName==='SELECT'?x.selectedIndex!==Math.max(0,[...x.options].findIndex(o=>o.defaultSelected)):'defaultValue' in x&&x.value!==x.defaultValue;
@@ -680,6 +681,19 @@ function siteV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading�
   <label class="tog"><input type="checkbox" name="onlineOn" ${on?'checked':''}><span>Allow Online Games<small>For every game. Off stops new games and joins, but not Table Top or games under way.</small></span></label>
   <label class="offmsg" ${on?'hidden':''}>Message Players See<input name="offMsg" value="${esc(s.online.message)}" maxlength="240"></label>`)}
  <div class="savebar"><button class="btn primary save" type="submit">Save Site Settings</button></div></form>`}
+/* who can see Red Lion Shift (v0.4.37). Only drawn when the server can keep it. A tick says who has it now; only changed ticks are saved */
+const LION_BY={join:x=>x.from?`Joined ${x.from}’s game`:'Joined by code',played:()=>'Played before'};
+const lionHow=x=>x?x.on?(LION_BY[x.by]||(()=>''))(x):'Turned off':'';
+const lionCan=s=>!!(s.access&&(S.data.annPlayers||[]).every(p=>p.lion!==undefined));
+function lionWho(s,sub,both){if(!lionCan(s))return '';const list=S.data.annPlayers||[],sel=s.access.redlion==='selected',on=p=>!!(p.lion&&p.lion.on);
+ return `${sub('Who Can See It',both)}
+  <label class="tog"><input type="radio" name="lionTo" value="all" ${sel?'':'checked'}><span>Everyone<small>Anyone who opens the Datapad.</small></span></label>
+  <label class="tog"><input type="radio" name="lionTo" value="selected" ${sel?'checked':''}><span>Selected Players<small>Plus anyone who joins one of their games by code or QR.</small></span></label>
+  <fieldset class="annpick lionpick" ${sel?'':'hidden'}><legend>Players with Access <span class="lioncount">(${list.filter(on).length} of ${list.length})</span></legend><div>${list.map(p=>`<label class="tog"><input type="checkbox" name="lionPid" value="${esc(p.id)}" ${on(p)?'checked':''}><b style="color:${esc(p.colour)}">${esc(p.name)}</b><span class="small muted lhow">${esc(lionHow(p.lion))}</span></label>`).join('')||'<p class="small muted" style="margin:0">No players yet.</p>'}</div>
+  <p class="small muted" style="margin:0">Anyone who has already played it is added when you switch to Selected Players.</p></fieldset>`}
+/* the same switch on a player's own page; it saves straight away */
+function lionPlayer(d){const x=d.player.lion;if(x===undefined||!d.lionTo)return '';const all=d.lionTo==='all',since=x?`${x.on?'On':'Off'} since ${new Date(x.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.`:'';
+ return `<h3>Game Access</h3><div class="dbox"><label class="tog"><input type="checkbox" data-lion ${all||x&&x.on?'checked':''} ${all?'disabled':''}><span>Red Lion Shift<small>${all?'On for everyone. To choose players, open Game Settings.':esc(x?`${since}${x.on&&x.by!=='admin'?` ${lionHow(x)}.`:x.on?'':' Joining a game by code won’t turn it back on.'}`:'Off. Joining a game of it by code turns it on.')}</small></span></label></div>`}
 function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loading…</p>';const d=s.defaults,p=s.play||{};
  const num=(k,l,min,max,step)=>`<label>${l}<input type="number" inputmode="numeric" name="${k}" value="${d[k]}" min="${min}" max="${max}" step="${step}"></label>`;
  const sub=(t,where)=>`<div class="gsub"><h3>${t}</h3><span class="pill">${where}</span></div>`,both='Online and Table Top';
@@ -700,7 +714,7 @@ function gameSetV(){const s=S.data.settings;if(!s)return '<p class="muted">Loadi
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="shiftRaise" value="0" ${p.shiftRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
   <label class="tog"><input type="radio" name="shiftRaise" value="1" ${p.shiftRaise?'checked':''}><span>One Raise<small>One per betting step, up to 3 chips each.</small></span></label>`,'gname')}
- ${p.lionRaise===undefined?'':fold('redlion','Red Lion Shift','',`
+ ${p.lionRaise===undefined?'':fold('redlion','Red Lion Shift','',`${lionWho(s,sub,both)}
   ${start('redlion')}
   ${sub('After the First Bet',both)}
   <label class="tog"><input type="radio" name="lionRaise" value="0" ${p.lionRaise?'':'checked'}><span>Match or Fold<small>Nobody can raise.</small></span></label>
@@ -767,7 +781,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.36';   /* tools/build.py writes the app version here */
+const VERSION='0.4.37';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -802,6 +816,10 @@ app.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;i
 /* Show To: the player list opens only for Selected players, and counts the ticks */
 app.addEventListener('change',e=>{const el=e.target,f=el.form;if(!f||!['annTo','annPid'].includes(el.name))return;
  const box=f.querySelector('.annpick');box.hidden=f.elements.annTo.value!=='selected';box.querySelector('.anncount').textContent=`(${box.querySelectorAll('input:checked').length} selected)`});
+/* Red Lion Shift: the list opens for Selected Players; the switch on a player's page saves at once */
+app.addEventListener('change',async e=>{const el=e.target;
+ if(el.name==='lionTo'||el.name==='lionPid'){const b=el.form.querySelector('.lionpick'),l=[...b.querySelectorAll('input')];b.hidden=el.form.elements.lionTo.value!=='selected';b.querySelector('.lioncount').textContent=`(${l.filter(x=>x.checked).length} of ${l.length})`}
+ if(el.dataset.lion!==undefined&&S.sel){const nm=S.sel.data.player.name,on=el.checked;el.disabled=true;try{await call('player.access',{id:S.sel.id,on});flash(on?`${nm} now has Red Lion Shift.`:`${nm} no longer has Red Lion Shift.`)}catch(x){}load('players')}});
 /* the message only matters while online play is off */
 app.addEventListener('change',e=>{if(e.target.name==='onlineOn')e.target.form.querySelector('.offmsg').hidden=e.target.checked});
 /* a field that needs fixing inside a closed panel: open it, so the browser can show what is wrong */
@@ -824,8 +842,9 @@ app.addEventListener('submit',async e=>{
    S.data.settings=await call('settings.save',{announcement:annOf(fd),online:{on:!!fd.get('onlineOn'),message:fd.get('offMsg')},defaults:c.defaults,play:c.play});flash('Site settings saved.');render()}
   if(kind==='games'){const c=S.data.settings,n=k=>Number(fd.get(k));
    const gd={};for(const [k,v] of fd.entries()){const [g,f]=k.split('.');if(f)(gd[g]=gd[g]||{})[f]=f==='betting'?v==='true':['rules','colours'].includes(f)?v:Number(v)}
-   S.data.settings=await call('settings.save',{announcement:c.announcement,online:c.online,...(Object.keys(gd).length?{gameDefaults:gd}:{}),
-    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1',...(fd.has('lionRaise')?{lionRaise:fd.get('lionRaise')==='1'}:{}),...(fd.has('spikeRaise')?{spikeRaise:fd.get('spikeRaise')==='1'}:{})}});flash('Game settings saved.');render()}
+   const lion=fd.has('lionTo')?{access:{redlion:fd.get('lionTo'),set:Object.fromEntries([...e.target.querySelectorAll('[name=lionPid]')].filter(changed).map(x=>[x.value,x.checked]))}}:{};
+   S.data.settings=await call('settings.save',{...lion,announcement:c.announcement,online:c.online,...(Object.keys(gd).length?{gameDefaults:gd}:{}),
+    defaults:{startCredits:n('startCredits'),buyIn:n('buyIn'),chips:n('chips'),tokens:n('tokens')},play:{proxyDraw:!!fd.get('proxyDraw'),shiftRaise:fd.get('shiftRaise')==='1',...(fd.has('lionRaise')?{lionRaise:fd.get('lionRaise')==='1'}:{}),...(fd.has('spikeRaise')?{spikeRaise:fd.get('spikeRaise')==='1'}:{})}});if(lion.access)S.data.annPlayers=(await call('players',{q:''})).players;flash('Game settings saved.');render()}
  }catch(err){}
  if(btn&&btn.isConnected)btn.disabled=false;
 });

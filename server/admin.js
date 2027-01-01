@@ -24,6 +24,9 @@ function createAdmin(store,E,core){
   let a=p.achievements;if(!(a&&a.t)&&store.nightsFor)a=await A.update(a||null,p.id,()=>store.nightsFor(p.id,1000),null);
   return {got:Object.fromEntries(Object.entries((a&&a.got)||{}).filter(([,l])=>l.length).map(([id,l])=>[id,l.map(e=>e.a)])),val:(a&&a.val)||{}};
  }
+ /* Red Lion Shift (v0.4.37): what is saved about a player's access. null: never had it; undefined: the database can't hold it yet */
+ const lionOf=p=>p.access===undefined?undefined:(p.access&&p.access.redlion)||null;
+ const setLion=(p,on,by)=>store.updateProfile(p.id,{access:Object.assign({},p.access,{redlion:{on,at:new Date().toISOString(),by}})});
  class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
  const fail=(m,s)=>{throw new AdminError(m,s)};
  const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
@@ -114,7 +117,7 @@ function createAdmin(store,E,core){
   /* ---------- player support ---------- */
   async players(req){
    const ps=await store.listProfiles({q:str(req.q,40),limit:200}), seen=await store.lastSeenFor(ps.map(p=>p.id));
-   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p)}))};
+   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),lion:lionOf(p)}))};
   },
   async achievements(){   /* every player's, for the Achievements page */
    const ps=(await store.listProfiles({limit:5000})).filter(p=>p.kind!=='table'), on=!!A&&(!ps.length||ps.some(hasAch)), players=[];
@@ -126,7 +129,7 @@ function createAdmin(store,E,core){
    const ss=await store.listSessions({member:p.id,limit:20});
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
-    moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p)},games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
+    moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p),lion:lionOf(p)},lionTo:(await core.site()).access.redlion,games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
     achievements:hasAch(p)?Object.assign(await achOf(p),{secrets:secrets()}):undefined,nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
   },
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the invite code and lasts SETUP_DAYS */
@@ -164,6 +167,12 @@ function createAdmin(store,E,core){
    await logIt(admin,'Renamed a player',{from:p.name,to:name});
    return {ok:true};
   },
+  async 'player.access'(req,admin){   /* lets a player into Red Lion Shift, or takes it away */
+   const p=await player(req.id), on=req.on===true;
+   if(p.access===undefined)fail('Game access needs the newer database.',409);
+   if(on!==!!(lionOf(p)&&lionOf(p).on)){await setLion(p,on,'admin');await logIt(admin,on?'Gave access to Red Lion Shift':'Removed access to Red Lion Shift',{player:p.name})}
+   return {ok:true};
+  },
   async 'player.reset'(req,admin){
    const p=await player(req.id);
    await store.updateProfile(p.id,{games:0,games_won:0,rounds:0,rounds_won:0,nights:0,nights_won:0,credits_net:0,tt_games:0,tt_games_won:0,tt_rounds:0,tt_rounds_won:0,tt_nights:0,tt_nights_won:0,tt_credits_net:0});
@@ -185,6 +194,7 @@ function createAdmin(store,E,core){
    await store.addStats(b.id,{games:s.games,games_won:s.gamesWon,rounds:s.rounds,rounds_won:s.roundsWon,nights:s.nights,nights_won:s.nightsWon,credits_net:s.creditsNet,
     tt_games:s.ttGames,tt_games_won:s.ttGamesWon,tt_rounds:s.ttRounds,tt_rounds_won:s.ttRoundsWon,tt_nights:s.ttNights,tt_nights_won:s.ttNightsWon,tt_credits_net:s.ttCreditsNet});
    if(hasAch(b)&&a.achievements)await store.updateProfile(b.id,{achievements:A.merge(b.achievements,a.achievements)});
+   if(lionOf(a)&&!(lionOf(b)&&lionOf(b).on)&&(lionOf(a).on||!lionOf(b)))await store.updateProfile(b.id,{access:Object.assign({},b.access,{redlion:lionOf(a)})});   /* either one had it */
    await store.reassignHost(a.id,b.id);
    const ann=(await core.site()).announcement;   /* an announcement chosen for the old profile follows to the new one */
    if(ann.pids.includes(a.id))await store.setSetting('announcement',Object.assign({},ann,{pids:[...new Set(ann.pids.map(x=>x===a.id?b.id:x))]}));
@@ -321,8 +331,10 @@ function createAdmin(store,E,core){
     if(!dry){
      await store.deleteRows('sessions',rmS);await store.deleteRows('nights',rmN);await store.deleteRows('tabletop',rmT);
      await store.deleteRows('profiles',rmP.map(p=>p.id));
-     const col=cur.profiles.some(hasAch);   /* a backup from before achievements: they are worked out again from the nights it holds */
-     await store.upsertRows('profiles',B.profiles.map(p=>{const q=Object.assign({},p);if(col)q.achievements=p.achievements||null;else delete q.achievements;return q}));
+     const curP=cur.profiles, col=cur.profiles.some(hasAch);   /* a backup from before achievements: they are worked out again from the nights it holds */
+     await store.upsertRows('profiles',B.profiles.map(p=>{const q=Object.assign({},p);if(col)q.achievements=p.achievements||null;else delete q.achievements;
+      if(!curP.some(c=>c.access!==undefined))delete q.access;else if(p.access===undefined)q.access=(curP.find(c=>c.id===p.id)||{}).access||null;   /* a backup from before game access: what each player has now is kept */
+      return q}));
      await store.upsertRows('sessions',B.sessions.map(ended));
      await store.upsertRows('tabletop',B.tabletop.filter(t=>kp.has(t.owner)));
      if(store.dumpTable){const cc=(await store.dumpTable('tabletop_claims')).map(c=>c.hash);await store.deleteRows('tabletop_claims',cc,'hash')}
@@ -388,8 +400,20 @@ function createAdmin(store,E,core){
    const cur=await core.site(),rule=cur.play,keep=k=>req.play&&k in req.play?!!req.play[k]:rule[k];   /* an older admin page leaves the betting rules it doesn't know as they are */
    const next={announcement:ann,online:{on:o.on!==false,message:str(o.message,240).trim()},defaults:core.cleanSettings(req.defaults||{}),gameDefaults:core.gameDefaults(Object.assign({},cur.gameDefaults,req.gameDefaults)),play:{proxyDraw:!!(req.play&&req.play.proxyDraw),shiftRaise:keep('shiftRaise'),lionRaise:keep('lionRaise'),spikeRaise:keep('spikeRaise')}};
    if(next.announcement.on&&!next.announcement.title&&!next.announcement.notes)fail('Give the announcement a title, or switch it off.');
+   /* who can see Red Lion Shift, and only the players whose tick was changed, so someone let in meanwhile keeps it */
+   const x=req.access;let ticks=[];
+   if(x){
+    if(!['all','selected'].includes(x.redlion))fail('Choose who can see Red Lion Shift.');
+    next.access={redlion:x.redlion};
+    for(const id of Object.keys(x.set||{}).slice(0,500)){const p=await store.getProfile(str(id,60));if(p&&p.kind!=='table'&&p.access!==undefined)ticks.push([p,x.set[id]===true])}
+   }
    for(const k in next)await store.setSetting(k,next[k]);
-   await logIt(admin,'Changed site settings',next);
+   for(const [p,on] of ticks)await setLion(p,on,'admin');
+   if(x&&x.redlion==='selected'&&cur.access.redlion==='all'&&store.recentNights){   /* whoever has already played it keeps it */
+    const ids=new Set((await store.recentNights(1000)).filter(n=>N.gameOf(n)==='redlion').flatMap(n=>n.pids||[]));
+    for(const id of ids){const p=await store.getProfile(id);if(p&&p.kind!=='table'&&p.access!==undefined&&!lionOf(p))await setLion(p,true,'played')}
+   }
+   await logIt(admin,'Changed site settings',Object.assign({},next,ticks.length?{redLionShift:ticks.map(([p,on])=>`${p.name}: ${on?'On':'Off'}`).join(', ')}:{}));
    return core.site();
   },
   async log(){return {entries:await store.listLog(150)}}

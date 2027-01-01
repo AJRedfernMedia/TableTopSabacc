@@ -26,7 +26,7 @@ All work is saved on the `preview` branch. **Never push to `main` until the owne
 
 1. Merge `preview` into `main` (fast-forward when possible) and push `main`.
 2. Tell the owner which version is now live; the site updates within a minute or two.
-3. **Version 1.0 only:** set `V1` in `server/awards.js` to the moment 1.0 goes live and redeploy `game` and `admin` that day (ask first, as always). It ends the extra secret for early players: whoever has it keeps it, and nobody can earn it afterwards.
+3. **Version 1.0 only:** set `V1` in `server/awards.js` to the moment 1.0 goes live and redeploy `game` and `admin` that day (ask first, as always). It ends one extra secret and starts another, which lasts a month: whoever has one keeps it.
 
 ## House style
 

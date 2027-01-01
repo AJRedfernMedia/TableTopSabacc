@@ -709,7 +709,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 .ach{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-row:span 3;grid-template-rows:subgrid;justify-items:center;text-align:center;row-gap:3px}.ach:focus-visible{outline:2px solid var(--teal);border-radius:8px}
 .ach b{margin-top:3px;font:700 12.5px/1.15 var(--disp);color:var(--ink)}.ach.off b{color:var(--mute)}.ach.sec b{color:#b39bff}.ach small{margin-bottom:9px;min-height:4px;font-size:12px;line-height:1.2;color:var(--mute)}.latest .ach small{margin-bottom:4px}
 .medal{display:block;height:auto}
-.fold{padding:0 12px!important;gap:0!important}.fh{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;min-height:46px}.fh h3{flex:1;margin:0}.fh small{color:var(--mute);font:600 13.5px Barlow,sans-serif}.fh svg{width:18px;height:18px;color:var(--mute)}.fh:focus-visible{outline:2px solid var(--teal)}.fold .agrid{padding:2px 0 4px}.xtra{display:flex;align-items:center;gap:10px;margin:4px 0 8px;color:#b39bff;font:700 12.5px/1 var(--disp)}.xtra:before,.xtra:after{content:'';flex:1;height:1px;background:#8a6cff55}.xnote{grid-column:2/5;grid-row:1/4;align-self:center;margin:0 6px 12px;font-size:14px;line-height:1.35;color:var(--mute)}
+.fold{padding:0 12px!important;gap:0!important}.fh{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;min-height:46px}.fh h3{flex:1;margin:0}.fh small{color:var(--mute);font:600 13.5px Barlow,sans-serif}.fh svg{width:18px;height:18px;color:var(--mute)}.fh:focus-visible{outline:2px solid var(--teal)}.fold .agrid{padding:2px 0 4px}.xtra{display:flex;align-items:center;gap:10px;margin:4px 0 8px;color:#b39bff;font:700 12.5px/1 var(--disp)}.xtra:before,.xtra:after{content:'';flex:1;height:1px;background:#8a6cff55}.agrid .xnote{grid-column:2/5;grid-row:1/4;align-self:center;margin:0 6px 12px}.xnote{margin:0 0 12px;font-size:14px;line-height:1.35;color:var(--mute)}
 .asheet{align-items:center;text-align:center}.asheet h3{font-size:22px}.asheet .tier{font:700 13px var(--disp)}.asheet p{margin:0;text-wrap:balance}.asheet .when{width:100%;border-top:1px solid var(--edge);padding-top:10px;color:var(--mute);font-size:14px}.asheet .btn{width:100%}
 .lv{width:100%;display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:10px;background:#0003;text-align:left}.lv div{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:9px 12px}.lv div+div{border-top:1px solid var(--edge)}.lv i{width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--lc);justify-self:center}.lv .got i{background:var(--lc)}.lv b{font:600 15px Barlow,sans-serif}.lv small{color:var(--mute);font-size:13px}.lv div:not(.got) b{color:var(--mute)}
 /* the moment one is earned: above the app and its other animations, on the whole screen or one half */
@@ -864,7 +864,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
 <script>
 {
 /* ============================================================
-   Sabacc Datapad v0.4.39
+   Sabacc Datapad v0.4.40
    Structure:
    1. RULES DATA and 2. ENGINE live in src/engine.js, which the
                    online server runs too. reduce(state, action) is
@@ -884,7 +884,7 @@ b.pos{color:var(--good)}b.neg{color:var(--blood)}
                    cards) and src/achieveui.js (their screens and the
                    unlock animation). The server decides what is earned.
    ============================================================ */
-const VERSION='0.4.39', KEY='kessel-sabacc-tracker-v0';
+const VERSION='0.4.40', KEY='kessel-sabacc-tracker-v0';
 /* The live site is GitHub Pages at /TableTopSabacc/. Anywhere else (the
    preview site, the Claude test copy, the dev server) shows a Preview tag
    beside the version, so the tag can never appear on the live build. */
@@ -4780,6 +4780,7 @@ const ACH=SabaccAchievements,ACH_HEAD={all:'Every Game',kessel:'Kessel Sabacc',s
 const achLion=()=>lionOn()||ACH.LIST.some(a=>a.group==='redlion'&&((net.ach&&net.ach.got[a.id])||[]).length), achSeen=()=>achLion()?ACH.LIST:ACH.LIST.filter(a=>a.group!=='redlion');
 const ACH_COL=['#e7a574','#cfd9de','#efbb45','#7fb2ff','#a8f0ff'];
 document.body.insertAdjacentHTML('beforeend',ACH_DEFS);
+const ACH_X='Extras aren’t part of your secrets total.';
 const achHas=id=>((net.ach.got||{})[id]||[]).length, achExtra=()=>net.ach.extras||[], achSecs=()=>(net.ach.secrets||[]).concat(achExtra()), achSec=id=>achSecs().find(s=>s.id===id);
 const achDay=(t,long)=>new Date(t).toLocaleDateString('en-GB',long?{day:'numeric',month:'short',year:'numeric'}:Object.assign({day:'numeric',month:'short'},new Date(t).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'}));
 const achList=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'';
@@ -4804,7 +4805,7 @@ function achieveV(){
  const sub=a=>{const v=net.ach.val[a.id]||0,h=achHas(a.id),next=a.levels&&a.levels[h];return !next||!v||v>=next?'':a.id==='double-up'?`Next: ${next}×`:`${v} of ${next}`};
  const grp=g=>{const sec=g==='secret',l=sec?net.ach.secrets:achSeen().filter(a=>a.group===g),o=op===g,ex=sec&&achExtra().length,got=sec?l.length:l.filter(a=>achHas(a.id)).length,of=sec?net.ach.total:l.length;
   const tiles=()=>sec?l.map(s=>achTile(Object.assign({group:'secret'},s))).join('')+Array.from({length:of-l.length},()=>`<button class="ach sec off" data-a="ac-one" data-id="?">${medal({group:'secret'},'hidden',62)}<b>Secret</b><small></small></button>`).join(''):l.map(a=>achTile(a,sub(a),achHas(a.id)>0)).join('');
-  return `<div class="sub fold"><button class="fh" data-a="ac-fold" data-g="${g}" aria-expanded="${o}"><h3>${ACH_HEAD[g]}</h3><small>${got} of ${of}${ex?' + Extra':''}</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${o?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg></button>${o?`<div class="agrid">${tiles()}</div>${ex?`<div class="xtra"><span>Extra</span></div><div class="agrid">${achExtra().map(s=>achTile(Object.assign({group:'secret'},s))).join('')}<p class="xnote">${esc(achExtra()[0].note||'')}</p></div>`:''}`:''}</div>`};
+  return `<div class="sub fold"><button class="fh" data-a="ac-fold" data-g="${g}" aria-expanded="${o}"><h3>${ACH_HEAD[g]}</h3><small>${got} of ${of}${ex?ex>1?` + ${ex} Extras`:' + Extra':''}</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${o?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg></button>${o?`<div class="agrid">${tiles()}</div>${ex?`<div class="xtra"><span>Extra</span></div><div class="agrid">${achExtra().map(s=>achTile(Object.assign({group:'secret'},s))).join('')}${ex===1?`<p class="xnote">${ACH_X}</p>`:''}</div>${ex>1?`<p class="xnote">${ACH_X}</p>`:''}`:''}`:''}</div>`};
  return `<div class="pane scroll page achpage"><header class="who"><span class="nm">Achievements</span></header>
   <div class="stats"><div><b>${c.n}/${c.of}</b><span>Earned</span></div><div><b>${lev}/${all}</b><span>Levels Reached</span></div><div><b>${c.s}/${net.ach.total}</b><span>Secrets Found</span></div></div>
   ${Object.keys(ACH_HEAD).filter(g=>g!=='redlion'||achLion()).map(grp).join('')}<div class="row"><button class="btn ghost" data-a="ac-back">Back</button></div></div>${achSheet()}`;

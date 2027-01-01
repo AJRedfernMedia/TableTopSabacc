@@ -8,9 +8,10 @@ GAME = sys.argv[1] if len(sys.argv) > 1 else "kessel"; PORT = 8960 + ["kessel", 
 def check(ok, what):
     print("PASS" if ok else "FAIL", what)
     if not ok: errs.append(what)
-# counts every piece of an animation as it is made, so nothing depends on catching it on screen
-WATCH = """window.__c={};new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{const k=n.firstChild&&n.firstChild.className;if(k)__c[k]=(__c[k]||0)+1}))).observe(document,{childList:true,subtree:true});
- const o=Element.prototype.animate;Element.prototype.animate=function(){if(!this.closest('#motion')){const k=this.matches('.lrow')?'row':this.matches('.splash')?'splash':this.matches('.st tr')?'st':this.matches('.shc')||this.closest('.hi')?'flip':'';if(k)__c[k]=(__c[k]||0)+1}return o.apply(this,arguments)}"""
+# counts every piece of an animation as it is made, so nothing depends on catching it on screen. A redraw gives an animation a new element
+# and it carries on from where it was, which isn't a second one: those go in __on. The first slide in the Lobby always gets such a redraw
+WATCH = """window.__c={};window.__on={};new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{const k=n.firstChild&&n.firstChild.className;if(k)__c[k]=(__c[k]||0)+1}))).observe(document,{childList:true,subtree:true});
+ const o=Element.prototype.animate;Element.prototype.animate=function(){if(!this.closest('#motion')){const k=this.matches('.lrow')?'row':this.matches('.splash')?'splash':this.matches('.st tr')?'st':this.matches('.shc')||this.closest('.hi')?'flip':'';const an=o.apply(this,arguments);if(k)queueMicrotask(()=>{const c=an.currentTime>30?__on:__c;c[k]=(c[k]||0)+1;if(k==='row'&&!window.__re){window.__re=1;setTimeout(()=>__ks.render(),120)}});return an}return o.apply(this,arguments)}"""
 sys.path.insert(0, str(ROOT / "tests"))
 from motion_fly import FLY
 async def main():
@@ -49,7 +50,7 @@ async def main():
                 for ch in code: await pg.click(f"[data-a=key][data-k='{ch}']")
                 if pg is TB: await pg.click("[data-a=jrole][data-r=table]")
                 await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
-            await settle(); await A.wait_for_timeout(1100); c = await new(); check(c[0].get("row") == 1 and not c[1].get("row"), "a new player slides into the host’s Lobby, once")
+            await settle(); await A.wait_for_timeout(1100); c = await new(); on = await A.evaluate("__on.row||0"); check(c[0].get("row") == 1 and on >= 1 and not c[1].get("row"), f"a new player slides into the host’s Lobby, once, and carries on through a redraw {c[0].get('row'), on, c[1].get('row')}")
             await A.click("[data-a=start]"); await TB.wait_for_function("__ks.state")
             if GAME == "kessel":
                 for i, pg in enumerate((A, B)): await act(pg, {"type": "DEAL", "seat": i}); await act(pg, {"type": "READY", "seat": i})

@@ -1,3 +1,7 @@
-"""Shared by motion_test.py and motion_online.py: notes what is on the screen where each flying chip starts and lands."""
+"""Shared by the motion tests. FLY notes what is on the screen where each flying chip starts and lands."""
 FLY = """window.__fly=[];{const at=(x,y)=>{const e=document.elementFromPoint(x,y);return e?(e.closest('[data-chips],[data-cr],[data-inpot],.nxl,.sct,.crn,.mc,.scp,.potbar,.tpl,.mp,.st')||{className:'nothing: '+e.className}):{className:'off screen'}},say=e=>e.dataset&&e.dataset.chips!=null?'chips '+e.textContent:e.dataset&&e.dataset.cr!=null?'credits '+e.textContent:e.className;
 const o=Element.prototype.animate;Element.prototype.animate=function(){const r=o.apply(this,arguments);if(this.matches('.coin1')){const b=this.getBoundingClientRect(),w=this.parentNode;__fly.push([say(at(b.x+b.width/2,b.y+b.height/2)),say(at(parseFloat(w.style.left),parseFloat(w.style.top)))])}return r}}"""
+# __watch(name, test): looks at every frame, from inside the page, and keeps how long it took (ms) for the test to come true in __when[name].
+# __made counts every flying piece as it is made, by class; set it to {} before the thing being tested.
+# A busy computer can only make a time longer, so "never before" checks don't depend on how quickly this script gets round to looking.
+WATCH_FRAMES = """window.__made={};new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{const k=n.firstChild&&n.firstChild.classList&&n.classList.contains('mw')&&n.firstChild.classList[0];if(k)__made[k]=(__made[k]||0)+1}))).observe(document,{childList:true,subtree:true});window.__when={};window.__watch=(k,f)=>{const s=performance.now();delete __when[k];(function t(){if(f())__when[k]=performance.now()-s;else requestAnimationFrame(t)})()}"""

@@ -36,6 +36,17 @@ const ERRORS=[],ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(c||x==null?'':' 
  r=await join(cat,await host(bob));ok('joining again plays that game and no more',r.session&&!r.added&&!await has(cat));
  ok('a switch to a player in the lobby counts too',await(async()=>{const a=await mk('Gus'),rm=await host(bob);await join(table,rm,'table');const x=await api('lobby.switch',table,{sid:rm.session.id,other:a});return x.added==='redlion'&&await has(a)})());
  await adm('player.access',{id:cat.pid,on:true});ok('and can give it back',await has(cat)&&(await rec(cat)).by==='admin');
+ // three choices (v0.4.38)
+ const ned=await mk('Ned'),st=(p,state)=>adm('player.access',{id:p.pid,state});
+ ok('a new player starts on Unlocks When They Join',(await adm('player',{id:ned.pid})).player.lion===null&&(await adm('player',{id:ned.pid})).lionJoin&&(await adm('players',{q:''})).lionJoin);
+ await st(ned,'off');ok('Off: joining adds nothing',!(await join(ned,await host(bob))).added&&!await has(ned)&&(await rec(ned)).on===false);
+ await st(ned,'join');ok('Unlocks When They Join: nothing recorded, still hidden',(await store.getProfile(ned.pid)).access===null&&!await has(ned)&&(await host(ned)).status===403);
+ ok('and the next join unlocks it',(await join(ned,await host(bob))).added==='redlion'&&await has(ned));
+ await st(ned,'join');ok('from On it is hidden again',!await has(ned));await st(ned,'on');ok('On',await has(ned));
+ ok('a wrong choice changes nothing',(await st(ned,'toString')).status===400&&await has(ned));
+ await save('selected',{[ned.pid]:false});ok('unticked in the list: unlocks when they join, not Off',(await rec(ned))===undefined&&(await join(ned,await host(bob))).added==='redlion');
+ await st(ned,'off');await save('selected',{[bob.pid]:true});ok('saving the list leaves Off alone',(await rec(ned)).on===false);
+ await save('selected',{[ned.pid]:false});ok('even when it is sent as not ticked',(await rec(ned)).on===false);
  // saving settings
  await save();ok('an older admin page leaves the choice alone',(await adm('settings')).access.redlion==='selected'&&await has(bob));
  r=await save('selected',{[dev.pid]:false});ok('only changed ticks are saved',!await has(dev)&&await has(cat)&&(await rec(cat)).by==='admin');

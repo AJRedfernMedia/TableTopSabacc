@@ -27,6 +27,8 @@ function createAdmin(store,E,core){
  /* Red Lion Shift (v0.4.37): what is saved about a player's access. null: never had it; undefined: the database can't hold it yet */
  const lionOf=p=>p.access===undefined?undefined:(p.access&&p.access.redlion)||null;
  const setLion=(p,on,by)=>store.updateProfile(p.id,{access:Object.assign({},p.access,{redlion:{on,at:new Date().toISOString(),by}})});
+ const clearLion=p=>{const a=Object.assign({},p.access);delete a.redlion;return store.updateProfile(p.id,{access:Object.keys(a).length?a:null})};   /* nothing recorded: it unlocks when they join a game of it */
+ const LION={on:'On',join:'Unlocks When They Join',off:'Off'}, lionState=p=>lionOf(p)?lionOf(p).on?'on':'off':'join';
  class AdminError extends Error{constructor(m,status=400){super(m);this.status=status}}
  const fail=(m,s)=>{throw new AdminError(m,s)};
  const str=(x,n=200)=>String(x==null?'':x).slice(0,n);
@@ -117,7 +119,7 @@ function createAdmin(store,E,core){
   /* ---------- player support ---------- */
   async players(req){
    const ps=await store.listProfiles({q:str(req.q,40),limit:200}), seen=await store.lastSeenFor(ps.map(p=>p.id));
-   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),lion:lionOf(p)}))};
+   return {players:ps.map(p=>({id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,setUp:isSetUp(p),created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),lion:lionOf(p)})),lionJoin:true};
   },
   async achievements(){   /* every player's, for the Achievements page */
    const ps=(await store.listProfiles({limit:5000})).filter(p=>p.kind!=='table'), on=!!A&&(!ps.length||ps.some(hasAch)), players=[];
@@ -129,7 +131,7 @@ function createAdmin(store,E,core){
    const ss=await store.listSessions({member:p.id,limit:20});
    const nights=store.nightsFor&&N?await store.nightsFor(p.id,300):[];
    return {player:{id:p.id,name:p.name,colour:p.colour,avatar:p.avatar,created:p.created_at||null,lastSeen:seen[p.id]?new Date(seen[p.id]).toISOString():null,stats:stats(p),
-    moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p),lion:lionOf(p)},lionTo:(await core.site()).access.redlion,games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
+    moveCodeOut:!!codeOut(p),code:codeOut(p),setUp:isSetUp(p),lion:lionOf(p)},lionTo:(await core.site()).access.redlion,lionJoin:true,games:ss.filter(s=>!(s.state&&s.state.screen==='final')).map(s=>summary(s,{})),
     achievements:hasAch(p)?Object.assign(await achOf(p),{secrets:secrets()}):undefined,nights:nights.slice(0,60).map(n=>N.summary(n,p.id)),insights:N.insights(nights,p.id),others:{shift:N.shiftInsights(nights,'shift',p.id),redlion:N.shiftInsights(nights,'redlion',p.id),spike:N.shiftInsights(nights,'spike',p.id)}};
   },
   async 'player.code'(req,admin){   /* a move code; for a player nobody has set up yet it is the invite code and lasts SETUP_DAYS */
@@ -167,10 +169,11 @@ function createAdmin(store,E,core){
    await logIt(admin,'Renamed a player',{from:p.name,to:name});
    return {ok:true};
   },
-  async 'player.access'(req,admin){   /* lets a player into Red Lion Shift, or takes it away */
-   const p=await player(req.id), on=req.on===true;
+  async 'player.access'(req,admin){   /* Red Lion Shift: on, off, or unlocks when they join. An admin page from before v0.4.38 sends only on or off */
+   const p=await player(req.id), to=req.state===undefined?(req.on===true?'on':'off'):req.state;
+   if(!Object.prototype.hasOwnProperty.call(LION,to))fail('Choose On, Unlocks When They Join or Off.');
    if(p.access===undefined)fail('Game access needs the newer database.',409);
-   if(on!==!!(lionOf(p)&&lionOf(p).on)){await setLion(p,on,'admin');await logIt(admin,on?'Gave access to Red Lion Shift':'Removed access to Red Lion Shift',{player:p.name})}
+   if(to!==lionState(p)){await (to==='join'?clearLion(p):setLion(p,to==='on','admin'));await logIt(admin,'Changed Red Lion Shift access',{player:p.name,to:LION[to]})}
    return {ok:true};
   },
   async 'player.reset'(req,admin){
@@ -408,12 +411,12 @@ function createAdmin(store,E,core){
     for(const id of Object.keys(x.set||{}).slice(0,500)){const p=await store.getProfile(str(id,60));if(p&&p.kind!=='table'&&p.access!==undefined)ticks.push([p,x.set[id]===true])}
    }
    for(const k in next)await store.setSetting(k,next[k]);
-   for(const [p,on] of ticks)await setLion(p,on,'admin');
+   for(const [p,on] of ticks){if(on)await setLion(p,true,'admin');else if(lionState(p)==='on')await clearLion(p)}   /* unticked: it unlocks when they join. Only a player's own page sets Off */
    if(x&&x.redlion==='selected'&&cur.access.redlion==='all'&&store.recentNights){   /* whoever has already played it keeps it */
     const ids=new Set((await store.recentNights(1000)).filter(n=>N.gameOf(n)==='redlion').flatMap(n=>n.pids||[]));
     for(const id of ids){const p=await store.getProfile(id);if(p&&p.kind!=='table'&&p.access!==undefined&&!lionOf(p))await setLion(p,true,'played')}
    }
-   await logIt(admin,'Changed site settings',Object.assign({},next,ticks.length?{redLionShift:ticks.map(([p,on])=>`${p.name}: ${on?'On':'Off'}`).join(', ')}:{}));
+   await logIt(admin,'Changed site settings',Object.assign({},next,ticks.length?{redLionShift:ticks.map(([p,on])=>`${p.name}: ${on?LION.on:LION.join}`).join(', ')}:{}));
    return core.site();
   },
   async log(){return {entries:await store.listLog(150)}}

@@ -30,6 +30,9 @@ http.createServer((req,res)=>{
    for(const pid of n.pids||[]){const p=await store.getProfile(pid);if(p&&p.achievements)await store.updateProfile(pid,{achievements:AW.recount(p.achievements)})}   /* counted again at the next look */
    res.end('ok')});return;
  }
+ if(req.method==='POST'&&req.url==='/__room'){ /* tests: add a made-up game room */
+  let body='';req.on('data',c=>body+=c);req.on('end',async()=>{const s=await store.insertSession(JSON.parse(body));res.end(s.id)});return;
+ }
  if(req.method==='POST'&&req.url==='/__seen'){ /* tests: mark a player as away */
   let body='';req.on('data',c=>body+=c);req.on('end',()=>{const b=JSON.parse(body);store._setSeen(b.sid,b.pid,Date.now()-b.ago);res.end('ok')});return;
  }

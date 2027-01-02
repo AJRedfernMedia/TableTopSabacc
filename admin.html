@@ -55,6 +55,11 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 /* one line always: too many to fit scroll sideways, out to the edges of the screen */
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 calc(-16px - env(safe-area-inset-right)) 10px calc(-16px - env(safe-area-inset-left));padding:4px calc(16px + env(safe-area-inset-right)) 4px calc(16px + env(safe-area-inset-left))}
 .tabs::-webkit-scrollbar{display:none}
+/* Last Month: choosing ended games to delete */
+.gpick{cursor:pointer}.gpick.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}.gpick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--teal)}
+.gpick>.row:first-child{color:var(--ink)}.gopen{opacity:.55}
+.gbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px;padding:10px;border:1px solid var(--edge);border-radius:14px;background:#0a262b;box-shadow:0 6px 24px #000a}.gbar .btn{min-height:46px}.gbar .btn:last-child{flex:1}
+.btn:disabled{opacity:.45}
 .tabs button{flex:none;white-space:nowrap;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;font-weight:600}
 .tabs button.on{background:var(--teal);color:#06262b;border-color:transparent}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
@@ -291,7 +296,8 @@ async function load(tab){
   if(S.tab==='overview'){S.data.overview=await call('overview');S.data.settings=await call('settings');await loadAnn()}
   if(S.tab==='players'){S.data.players=(await call('players',{q:S.q})).players;if(S.sel&&S.sel.kind==='player'){const x=S.sel;x.data=await call('player',{id:x.id});if(x.code&&!x.data.player.code)x.code=null;   /* used, cancelled or run out since */
     if(x.night)x.night=(await call('night',{id:x.night.id})).night}}
-  if(S.tab==='games'){if(S.which==='nights'){S.data.nights=(await call('nights')).nights;if(S.gnight)S.gnight=(await call('night',{id:S.gnight.id})).night}else S.data.games=(await call('games',{which:S.which})).games}
+  if(S.tab==='games'){if(S.which==='nights'){S.data.nights=(await call('nights')).nights;if(S.gnight)S.gnight=(await call('night',{id:S.gnight.id})).night}else{const r=await call('games',{which:S.which});S.data.games=r.games;S.data.canDelete=!!r.canDelete;
+   if(S.gpick)S.gpick=new Set(ended().filter(x=>S.gpick.has(x.id)).map(x=>x.id))}}
   if(S.tab==='ach')S.data.ach=await call('achievements');
   if(S.tab==='gameset'){S.data.settings=await call('settings');await loadAnn()}
   if(S.tab==='settings'){S.data.settings=await call('settings');await loadAnn()}
@@ -666,13 +672,27 @@ function nightsListV(){const list=S.data.nights;
   <div class="small">${n.players.map((p,i)=>`<span style="margin-right:14px"><b style="color:${esc(p.colour)}">${esc(p.name)}</b> <span class="muted">${fmt(p.credits)} cr</span>${n.winner===i?' <span class="pill live">Won</span>':''}</span>`).join('')}</div>
   ${n.note?`<p class="muted small" style="margin:0">${esc(n.note)}</p>`:''}</div>`).join(''):'';
  return list?(rows||'<p class="muted">No finished nights yet.</p>'):'<p class="muted">Loading…</p>'}
-function gamesV(){const list=S.data.games;
- const g=list?list.map(x=>`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${gameTag(x.game)} · ${esc(x.where.replace('choosing tokens','choosing Shift Cards'))}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated).replace('Just','just'))}</span></div>
+/* Last Month: ended games can be deleted one at a time, or several at once with Select Games. Open games never can.
+   Only drawn when the server can do it. An ended game whose night was never saved says so, as deleting it loses that night for good */
+const ended=()=>(S.data.games||[]).filter(x=>x.status==='ended'), noOne=x=>!x.players.length;
+const canDel=()=>S.which==='recent'&&!!S.data.canDelete;
+const unsavedNight=x=>x.status==='ended'&&x.canEndNight;
+function delAsk(l){const one=l.length===1,u=l.filter(unsavedNight).length;
+ return ask({title:one?`Delete game ${l[0].code}?`:`Delete ${l.length} ended games?`,
+  text:`${one?'It is':'They are'} removed from this list for good. Stats, achievements and the Nights History don’t change. The weekly chart no longer counts ${one?'it':'them'}, and a player’s Last Seen can show an earlier date.${u?one?' This night was never saved. To keep it, tap Cancel and use End Night first.':` ${u===1?'One of these nights was':`${u} of these nights were`} never saved. To keep ${u===1?'it':'them'}, tap Cancel and use End Night first.`:''}${one?'':' Type DELETE to confirm.'}`,
+  ok:one?'Delete Game':`Delete ${l.length} Games`,danger:true,...(one?{}:{input:'Type DELETE'})})}
+function pickBar(){const l=ended();if(!canDel()||!l.length)return '';
+ if(!S.gpick)return `<div class="row"><button class="btn sm" data-a="gd-start">Select Games</button><span class="muted small">Choose ended games to delete.</span></div>`;
+ const e=l.filter(noOne).length;
+ return `<div class="row"><b class="small">Select:</b>${e?`<button class="btn sm" data-a="gd-empty">No Players (${e})</button>`:''}<button class="btn sm" data-a="gd-all">All Ended (${l.length})</button><button class="btn sm" data-a="gd-none" ${S.gpick.size?'':'disabled'}>None</button></div>`}
+function gamesV(){const list=S.data.games,del=canDel(),pick=del&&S.gpick;
+ const g=list?list.map(x=>pick?`<${x.status==='ended'?`label class="card stack gpick ${pick.has(x.id)?'on':''}"`:'div class="card stack gopen"'} style="gap:8px"><div class="row">${x.status==='ended'?`<input type="checkbox" data-gd="${esc(x.id)}" ${pick.has(x.id)?'checked':''}>`:''}<h3>${esc(x.code)}</h3><span class="pill">${x.status==='ended'?'Ended':'Still Open'}</span><span class="muted small">${gameTag(x.game)}</span><span class="muted small" style="margin-left:auto">${esc(when(x.updated))}</span></div>
+  <div class="small">${x.players.map(p=>`<b style="color:${esc(p.colour)};margin-right:14px">${esc(p.name)}</b>`).join('')||'<span class="muted">No players</span>'}${unsavedNight(x)?' <span class="pill">Night Not Saved</span>':''}</div></${x.status==='ended'?'label':'div'}>`:`<div class="card stack" style="gap:8px"><div class="row"><h3>${esc(x.code)}</h3><span class="pill ${x.status==='playing'?'live':x.status==='lobby'?'lobby':''}">${esc(x.status==='playing'?'Playing':x.status==='lobby'?'Lobby':'Ended')}</span><span class="muted small">${gameTag(x.game)} · ${esc(x.where.replace('choosing tokens','choosing Shift Cards'))}</span><span class="muted small" style="margin-left:auto">Updated ${esc(when(x.updated).replace('Just','just'))}</span></div>
   <div class="small">${x.players.map(p=>`<span style="margin-right:14px"><span class="dot ${p.online?'on':''}"></span><b style="color:${esc(p.colour)}">${esc(p.name)}</b>${p.credits!=null?` <span class="muted">${fmt(p.credits)} cr</span>`:''}${x.status!=='ended'?`${p.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${p.pid}">Make Host</button>`}${x.status==='lobby'?` <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${p.pid}" data-n="${esc(p.name)}">Remove</button>`:''}`:''}</span>`).join('')}
   ${x.tables.map(t=>`<span style="margin-right:14px"><span class="dot ${t.online?'on':''}"></span>${esc(t.name)}${x.status!=='ended'?`${t.pid===x.hostPid?' <span class="pill">Host</span>':` <button class="btn sm" data-a="g-host" data-id="${x.id}" data-pid="${t.pid}">Make Host</button>`} <button class="btn sm" data-a="g-remove" data-id="${x.id}" data-pid="${t.pid}" data-n="${esc(t.name)}">Remove</button>`:''}</span>`).join('')}</div>
-  <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span><span style="margin-left:auto;display:flex;gap:6px">${x.canEndNight?`<button class="btn sm" data-a="g-endnight" data-id="${x.id}" data-code="${esc(x.code)}">End Night</button>`:''}${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}">Close Room</button>`:''}</span></div></div>`).join(''):'';
+  <div class="row small"><span class="muted">Host: ${esc(x.host)}${x.pot!=null?` · Pot ${fmt(x.pot)} cr`:''}</span><span style="margin-left:auto;display:flex;gap:6px">${x.canEndNight?`<button class="btn sm" data-a="g-endnight" data-id="${x.id}" data-code="${esc(x.code)}">End Night</button>`:''}${x.status!=='ended'?`<button class="btn sm danger" data-a="g-end" data-id="${x.id}" data-code="${esc(x.code)}">Close Room</button>`:''}${del&&x.status==='ended'?`<button class="btn sm danger" data-a="gd-one" data-id="${x.id}" aria-label="Delete game ${esc(x.code)}">Delete</button>`:''}</span></div></div>`).join(''):'';
  return `<div class="tabs"><button class="${S.which==='live'?'on':''}" data-a="which" data-w="live">Open Games</button><button class="${S.which==='recent'?'on':''}" data-a="which" data-w="recent" title="Games started in the last 5 weeks">Last Month</button><button class="${S.which==='nights'?'on':''}" data-a="which" data-w="nights" title="Every finished night, online and Table Top">Finished Nights</button></div>
-  <div class="stack">${S.which==='nights'?nightsListV():list?(g||'<p class="muted">No games here.</p>'):'<p class="muted">Loading…</p>'}</div>`}
+  <div class="stack">${S.which==='nights'?nightsListV():list?(pickBar()+g||'<p class="muted">No games here.</p>')+(pick?`<div class="gbar"><button class="btn" data-a="gd-x">Cancel</button><button class="btn danger" data-a="gd-go" ${pick.size?'':'disabled'}>${pick.size?`Delete ${plural(pick.size,'Game')}`:'Choose Games to Delete'}</button></div>`:''):'<p class="muted">Loading…</p>'}</div>`}
 /* the announcement fields, used on Site Settings and in the Overview's Announcement panel (both save the same setting) */
 const annOf=fd=>({on:!!fd.get('annOn'),title:fd.get('annTitle'),date:fd.get('annDate'),notes:fd.get('annNotes'),location:fd.get('annLoc'),map:fd.get('annMap'),from:fd.get('annFrom'),until:fd.get('annUntil'),to:fd.get('annTo')||undefined,pids:fd.getAll('annPid')});
 const annWho=a=>a.to==='players'?'All players with a profile':a.to==='selected'?`${(a.pids||[]).length} selected ${(a.pids||[]).length===1?'player':'players'}`:'Everyone';
@@ -823,7 +843,7 @@ function logV(){const l=S.data.log;if(!l)return '<p class="muted">Loading…</p>
 
 /* a move code as a link to the tracker on this same site copy (live or preview), drawn as a QR code */
 /* the Preview tag shows everywhere except the live site (same test as the player page) */
-const VERSION='0.4.42';   /* tools/build.py writes the app version here */
+const VERSION='0.4.43';   /* tools/build.py writes the app version here */
 const verV=()=>`<p class="verline">Sabacc Datapad v${VERSION}</p>`;
 const IS_LIVE=/(^|\.)github\.io$/i.test(location.hostname)&&/^\/TableTopSabacc(\/|$)/i.test(location.pathname);
 const PREVIEW_TAG=IS_LIVE?'':'<span class="pv-tag">Preview</span>';
@@ -871,6 +891,8 @@ app.addEventListener('change',async e=>{const el=e.target;
 app.addEventListener('change',e=>{if(e.target.name==='onlineOn')e.target.form.querySelector('.offmsg').hidden=e.target.checked});
 /* a field that needs fixing inside a closed panel: open it, so the browser can show what is wrong */
 app.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
+/* a tick on an ended game: redraws the count, and keeps your place */
+app.addEventListener('change',e=>{const i=e.target.dataset.gd;if(!i||!S.gpick)return;e.target.checked?S.gpick.add(i):S.gpick.delete(i);render();const b=app.querySelector(`[data-gd="${i}"]`);if(b)b.focus({preventScroll:true})});
 app.addEventListener('input',followDate);app.addEventListener('change',followDate);
 app.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.f,btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
@@ -904,11 +926,11 @@ app.addEventListener('click',async e=>{
   case 'enrol':return startEnrol();
   case 'menu':S.menu=!S.menu;return render();
   case 'menu-x':S.menu=false;return render();
-  case 'tab':achReset();S.sel=null;S.newp=null;S.menu=false;if(['gameset','settings'].includes(el.dataset.t))S.data.settings=null;   /* wait for fresh values: a redraw would wipe anything typed early */
+  case 'tab':achReset();S.gpick=null;S.sel=null;S.newp=null;S.menu=false;if(['gameset','settings'].includes(el.dataset.t))S.data.settings=null;   /* wait for fresh values: a redraw would wipe anything typed early */
    return load(el.dataset.t);
-  case 'go':S.sel=null;S.menu=false;if(el.dataset.w&&S.which!==el.dataset.w){S.which=el.dataset.w;S.data.games=null}load(el.dataset.t);return window.scrollTo(0,0);
+  case 'go':S.gpick=null;S.sel=null;S.menu=false;if(el.dataset.w&&S.which!==el.dataset.w){S.which=el.dataset.w;S.data.games=null}load(el.dataset.t);return window.scrollTo(0,0);
   case 'reload':await reload();{const b=app.querySelector('[data-a=reload]');if(b)b.focus({preventScroll:true})}return;
-  case 'which':S.which=el.dataset.w;S.data.games=null;S.data.nights=null;S.gnight=null;return load('games');
+  case 'which':S.gpick=null;S.which=el.dataset.w;S.data.games=null;S.data.nights=null;S.gnight=null;return load('games');
   case 'ac-fold':case 'ac-g':case 'ac-x':case 'ac-pick':case 'ac-all':case 'ac-all-x':return achTap(a,el);
   case 'pick-player':achReset();S.newp=null;S.sel={kind:'player',id:el.dataset.id,data:await call('player',{id:el.dataset.id})};return render();
   case 'p-night':sel.night=(await call('night',{id:el.dataset.id})).night;render();return window.scrollTo(0,0);
@@ -947,6 +969,15 @@ app.addEventListener('click',async e=>{
   case 'g-endnight':{if(!await ask({title:`End the night in room ${el.dataset.code}?`,text:'This does what the host’s End Night does: A game in progress is stopped and its buy-ins returned, the final standings are counted in everyone’s stats, and the night is added to their Nights History. Anyone still in the room sees the final screen.',ok:'End Night'}))return;
    await call('game.endnight',{id:el.dataset.id});flash('Night ended and saved.');
    if(el.dataset.back==='player'&&sel){sel.data=await call('player',{id:sel.id});return render()}return load('games')}
+  case 'gd-start':S.gpick=new Set();return render();
+  case 'gd-x':S.gpick=null;return render();
+  case 'gd-empty':S.gpick=new Set(ended().filter(noOne).map(x=>x.id));return render();
+  case 'gd-all':S.gpick=new Set(ended().map(x=>x.id));return render();
+  case 'gd-none':S.gpick=new Set();return render();
+  case 'gd-one':case 'gd-go':{const l=ended().filter(x=>a==='gd-one'?x.id===el.dataset.id:S.gpick.has(x.id));if(!l.length)return;
+   const v=await delAsk(l);if(v==null)return;if(l.length>1&&v.trim()!=='DELETE'){flash('That wasn’t DELETE in capitals, so nothing was deleted.',true);return}
+   const r=await call('game.delete',{ids:l.map(x=>x.id)});S.gpick=null;
+   flash(`${plural(r.deleted,'game')} deleted.${r.kept?` ${r.kept} left alone: already gone, or open again.`:''}`);return load('games')}
   case 'g-host':await call('game.host',{id:el.dataset.id,to:el.dataset.pid});flash('Host changed.');return load('games');
   case 'g-remove':{if(!await ask({title:`Remove ${el.dataset.n}?`,text:'They can join again with the code.',ok:'Remove',danger:true}))return;await call('game.remove',{id:el.dataset.id,pid:el.dataset.pid});flash('Removed.');return load('games')}
   case 'backup':await saveBackup('sabacc-backup');flash('Backup downloaded.');return;

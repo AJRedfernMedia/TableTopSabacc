@@ -2,7 +2,7 @@
 
 A table-side companion for Sabacc (called Table Top Sabacc before v0.4.0). You play with real cards at the table; the Datapad handles turns, chips, the pot and Galactic Credits. It plays **Kessel Sabacc**, the card game from *Star Wars Outlaws*, and also **Coruscant Shift**, **Red Lion Shift** and **Corellian Spike**.
 
-**Current version:** v0.4.40. Two ways to play:
+**Current version:** v0.4.41. Two ways to play:
 
 - **Table Top**: two players on one phone, sitting at either end, each with their own half of the screen.
 - **Online**: 2 to 6 players, each on their own phone, joined with a 6-symbol game code. A phone or tablet can also sit in the middle as the **table screen**.

@@ -694,7 +694,7 @@ function seatCard(i,big){
  const dealt=big&&net.view.me.role==='table'&&g.phase==='deal'&&g.dealer===i&&helper();
  return `<div class="seatc ${on?'on':''} ${iced(i)?'iced':q.out?'out':''} ${r&&r.win?'won':''}" data-p="${i}" style="--oc:${p.colour}">
  <div class="sct">${avatarIc(m||p,'av sm')}<b>${name(i)}${me?' <small>(You)</small>':''}</b><span class="dot ${off?'off':''}"></span></div>
- <div class="scs">${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dmark" aria-label="Dealer">D</span>':''}${esc(statusOf(i))}${off?' · Offline':''}</div>
+ <div class="scs">${g.dealer===i&&['deal','play','preveal'].includes(g.phase)?'<span class="dmark" aria-label="Dealer">D</span>':''}${!big&&g.phase==='pick'&&!q.ready&&!q.out&&!q.sitOut?(off?'Offline':'Choosing Cards'):esc(statusOf(i))+(off?' · Offline':'')}</div>
  <div class="scr"><span class="omc"><i></i><span data-chips="${i}">${q.chips}</span></span>${pot?`<span class="scp">Pot ${pot}</span>`:''}<span class="sctk">${toks}</span></div>
  ${big?`<div class="scx"><span><span data-cr="${i}">${fmt(p.credits)}</span> cr</span>${r?`<span class="h">${handIcons(q.hand)}${esc(hl(r.e.label))}</span>`:''}</div>${r?'':impLine(q)}`:''}
  ${dealt?`<button class="btn sdealt" data-a="dealt">Dealt</button>`:''}

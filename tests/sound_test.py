@@ -101,6 +101,10 @@ async def main():
             for q in (A, B, T): await log(q, 0)
             i = await A.evaluate("SpikeEngine.actor(__ks.state.game)"); await act(phones[i], {"type": "MOVE", "seat": i, "m": "junk"}); await T.wait_for_function("__ks.state.game.phase==='result'"); await A.wait_for_timeout(900); l = [[x for x in await log(q, 0) if x != "turn"] for q in (A, B, T)]
             check((await G(A))["phase"] == "result" and l[1 - i] == ["win"] and l[i] == [] and l[2] == ["win"], f"the winner’s phone and the Table Screen cheer, the loser’s doesn’t {l}"); await act(A, {"type": "NEXT"}); await T.wait_for_function("__ks.state.game.phase==='over'"); await A.wait_for_timeout(900); l = [[x for x in await log(q, 0) if x != "turn"] for q in (A, B, T)]; check(l[1 - i] == ["pot"] and l[i] == [] and l[2] == ["pot"], f"and hear the pot {l}"); await B.evaluate("__ks.sfx.set('turn');__ks.render()")
+            for q in (A, B):   # a first win earns achievements, whose pop-up covers the speaker until it is tapped away
+                for _ in range(40):
+                    if not await q.locator(".achv").count(): break
+                    await q.evaluate("document.querySelectorAll('.achv').forEach(e=>e.click())"); await q.wait_for_timeout(250)
             await B.click(".spkb"); check(await level(B) == "off", "the speaker mutes a phone"); await shot(B, "phone-off"); await B.click(".spkb"); check(await level(B) == "turn", "and goes back to My Turn Only"); await A.click(".spkb"); await A.click(".spkb"); check(await level(A) == "all", "or to All Sounds")
             await A.reload(); await A.wait_for_timeout(900); check(await log(A) == [], "reloading mid-game plays nothing")
 

@@ -9,6 +9,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; PORT = 8981; errs = []
 SHOTS = ROOT / "tests" / "shots"; SHOTS.mkdir(exist_ok=True)
 GEOM = """()=>[...document.querySelectorAll('.seatc')].map(c=>{const B=c.getBoundingClientRect(),n=c.querySelector('.sct b'),d=c.querySelector('.dot').getBoundingClientRect(),N=n.getBoundingClientRect(),m=c.querySelector('.dmark,.dtag'),M=m&&m.getBoundingClientRect();
  return {name:Math.round(N.width),dot:d.left>=N.right-1&&d.right<=B.right+.5&&d.left>=B.left,mark:!m||(M.right<=B.right&&M.left>=B.left),dealer:!!m}})"""
+PICK = """()=>{const R=e=>e.getBoundingClientRect(),s=R(document.querySelector('.strip')),T=[...document.querySelectorAll('.tools button')].map(R);
+ return {left:Math.round(s.left),right:Math.round(s.right),cut:[...document.querySelectorAll('.strip .sct b,.strip .scs')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent),
+  hit:[...document.querySelectorAll('.who>*,.strip')].filter(e=>{const r=R(e);return T.some(t=>t.left<r.right&&t.right>r.left&&t.top<r.bottom&&t.bottom>r.top)}).map(e=>e.className)}}"""
 
 async def run(b, game, port):   # a server each, so the four Anns do not clash
     P = []
@@ -22,6 +25,15 @@ async def run(b, game, port):   # a server each, so the four Anns do not clash
         for ch in (await A.evaluate("__ks.net.view"))["session"]["code"]: await pg.click(f"[data-a=key][data-k='{ch}']")
         await pg.click("[data-a=join-go]"); await pg.wait_for_selector(".lobby")
     await A.wait_for_timeout(1200); await A.click("[data-a=start]"); await A.wait_for_function("__ks.state")
+    if game == "kessel":   # choosing Shift Cards, then locked in: the row is as wide as the buttons under it, and nothing in it is cut short
+        for w in (395, 375):
+            await A.set_viewport_size({"width": w, "height": 755}); await A.wait_for_timeout(200)
+            for when in ("choosing", "locked in"):
+                if when == "locked in": await A.evaluate("__ks.dispatch({type:'DEAL',seat:0})"); await A.wait_for_timeout(250); await A.evaluate("__ks.dispatch({type:'READY',seat:0})"); await A.wait_for_function("__ks.state.game.ps[0].ready"); await A.wait_for_timeout(300)
+                q = await A.evaluate(PICK); ok = q["left"] == 16 and q["right"] == w - 16 and not q["cut"] and not q["hit"]
+                print(("PASS" if ok else "FAIL"), f"kessel, {when} Shift Cards at {w}px: row {q['left']} to {q['right']}, cut short {q['cut']}, under a button {q['hit']}"); ok or errs.append(f"kessel {when} {w} {q}")
+            await A.evaluate("__ks.dispatch({type:'UNREADY',seat:0})"); await A.wait_for_function("!__ks.state.game.ps[0].ready"); await A.wait_for_timeout(300)
+        await A.set_viewport_size({"width": 395, "height": 755})
     for i, pg in enumerate(P if game == "kessel" else []):
         for t in ("DEAL", "READY"): await pg.evaluate("a=>{__ks.dispatch(a)}", {"type": t, "seat": i}); await A.wait_for_timeout(250)
     for js, a in (("phase==='coin'", "FLIP"), ("coin!=null", "COIN_OK")): await A.wait_for_function("__ks.state.game." + js); await A.evaluate("t=>{__ks.dispatch({type:t})}", a)

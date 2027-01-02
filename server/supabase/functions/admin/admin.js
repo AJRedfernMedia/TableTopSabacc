@@ -266,13 +266,24 @@ function createAdmin(store,E,core){
    const now=Date.now(), out=[];
    for(const s of ss){const pres=await store.presence(s.id);const x=summary(s,{});
     x.players.forEach(m=>{m.online=now-(pres[m.pid]||0)<core.ONLINE_MS});x.tables.forEach(m=>{m.online=now-(pres[m.pid]||0)<core.ONLINE_MS});out.push(x)}
-   return {games:out};
+   return {games:out,canDelete:!!store.deleteEnded};
   },
   async 'game.end'(req,admin){
    const s=await session(req.id); if(!live(s))return {ok:true};
    await bump(s,{status:'ended'});
    await logIt(admin,'Ended a game',{code:s.code});
    return {ok:true};
+  },
+  /* deletes game rooms that have ended (v0.4.43). Stats, achievements and the Nights History are kept elsewhere, so none of them change.
+     A room that is open, or was opened again meanwhile, is never touched: the database itself checks it has ended */
+  async 'game.delete'(req,admin){
+   if(!store.deleteEnded)fail('Deleting games needs the newer server.',409);
+   const ids=[...new Set((Array.isArray(req.ids)?req.ids:[]).map(x=>str(x,60)))];
+   if(!ids.length)fail('Choose at least one ended game to delete.');
+   if(ids.length>200)fail('Choose up to 200 games at a time.');
+   const gone=await store.deleteEnded(ids);
+   if(gone.length)await logIt(admin,gone.length===1?'Deleted an ended game':'Deleted ended games',{games:gone.length,codes:gone.map(s=>s.code).join(', ')});
+   return {deleted:gone.length,kept:ids.length-gone.length};
   },
   /* ends a night left open and adds it to the Nights History, as the host's End Night would */
   /* restore from a backup file. mode 'missing' (Bring Back Missing): adds back players, rooms, Table Top records

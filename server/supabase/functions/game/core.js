@@ -849,6 +849,7 @@ function memoryStore(){
   async getNight(i){return nights.has(i)?c(nights.get(i)):null},
   async deleteNight(i){nights.delete(i)},
   async deleteSession(i){sessions.delete(i);pres.delete(i)},
+  async deleteEnded(ids){const out=[];for(const i of ids){const s=sessions.get(i);if(s&&s.status==='ended'){out.push({id:i,code:s.code});await this.deleteSession(i)}}return out},
   async deleteTabletop(i){tts.delete(i)},
   async recentNights(n){return this.nightsFor(null,n)},
   async nightsFor(pid,n){return [...nights.values()].filter(x=>(pid==null||x.pids.includes(pid))).sort((a,b)=>b.ended_at<a.ended_at?-1:1).slice(0,n||100).map(c)},

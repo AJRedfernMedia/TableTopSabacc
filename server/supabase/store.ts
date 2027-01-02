@@ -112,6 +112,10 @@ export const store = {
   async getNight(id: string) { return isId(id) ? must(await db.from("nights").select("*").eq("id", id).maybeSingle()) : null; },
   async deleteNight(id: string) { if (isId(id)) must(await db.from("nights").delete().eq("id", id)); },
   async deleteSession(id: string) { if (isId(id)) must(await db.from("sessions").delete().eq("id", id)); },
+  async deleteEnded(ids: string[]) {   // only rooms that have ended, checked by the database as it deletes
+    const ok = ids.filter(isId);
+    return ok.length ? must(await db.from("sessions").delete().in("id", ok).eq("status", "ended").select("id,code")) as Row[] : [];
+  },
   async deleteTabletop(id: string) { if (isId(id)) must(await db.from("tabletop").delete().eq("id", id)); },
   async recentNights(n: number) {   // every night, newest first (admin Finished Nights)
     return must(await db.from("nights").select("*").order("ended_at", { ascending: false }).limit(n || 100)) as Row[];
